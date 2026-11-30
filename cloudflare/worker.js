@@ -292,7 +292,7 @@ async function sendMail(env, to, m) {
 /* ---------------- Dog Cards (v2.11): no free text anywhere ---------------- */
 // The game keeps the lists (game/src/40_dogcards.js: DC_WORDS_A, DC_WORDS_B, DC_DOG_NAMES, DC_OUTFITS, and PawGenes BREEDS). They are
 // append-only, so a card is only indices into them. When a list grows, raise its count here in the same release (test_v211_cards checks).
-const DC_LIM = { a: 40, b: 40, n: 120, breed: 40, outfit: 59 }; // v2.12: 35 breeds (80 pet names + 35 breed words), 50 outfits; v2.21: 40 breeds (+5 breed words), deployed with the v2.21 launch; v2.24: 57 outfits (+ the Golden Name Tag and the Tokyo Street six); v2.25.5 gift codes: +1 outfit (the Follower Star Bandana, appended last: 57 -> 58; a game copy meeting an older Worker drops it from its card, 40_dogcards.js DC_OUTFITS_OLD); v2.30: + the Friendship Bandana (the invite gift, V230.md 3): 58 -> 59, deployed with the v2.30 launch
+const DC_LIM = { a: 40, b: 40, n: 120, breed: 40, outfit: 70 }; // v2.12: 35 breeds (80 pet names + 35 breed words), 50 outfits; v2.21: 40 breeds (+5 breed words), deployed with the v2.21 launch; v2.24: 57 outfits (+ the Golden Name Tag and the Tokyo Street six); v2.25.5 gift codes: +1 outfit (the Follower Star Bandana, appended last: 57 -> 58; a game copy meeting an older Worker drops it from its card, 40_dogcards.js DC_OUTFITS_OLD); v2.30: + the Friendship Bandana (the invite gift, V230.md 3): 58 -> 59, deployed with the v2.30 launch; v2.34 Nice City (V234.md 5): + the six Nice City Sunset looks, then the five Nice City coin wearables: 59 -> 70, deployed before the v2.34 game
 // v2.19 Friends. Part 2 (game/src/50_friends.js) builds FR_GIFTS in this order and must keep FR_LIM in step (its test checks lengths):
 //   notes 12: the twelve FR_NOTES lines in V219.md section 4
 //   gifts 47: every FOOD row in table order except Fresh Water (33) + Wild Berries and Duck's Picnic Sandwich (walk t) +
@@ -303,7 +303,9 @@ const DC_LIM = { a: 40, b: 40, n: 120, breed: 40, outfit: 59 }; // v2.12: 35 bre
 //             (game/src/50_friends.js FR_DECOR_OLD 32). Sakura adds its yard items after the toys.
 //   houses 15: every HOUSES row (v2.24: + the Golden Paw Cottage, the Supporter House)
 //   v2.33: notes 13 (+ "Thank you for helping!", Say thanks), taken only while the Helping paws gate is open (FR_NOTES_OLD before it)
-const FR_LIM = { notes: 13, gifts: 47, decor: 36, houses: 15 }; // v2.25.5: + the Paw-Print Pennant; v2.26: + the four yard toys (after the Pennant); v2.33: + note 12
+//   v2.34 Nice City (V234.md 5), appended: gifts 49 (+ Frozen Mango Pops, Banana Palm Biscuits), decor 42 (+ the six Nice City decorations at
+//             36-41), houses 16 (+ the Sunset Bungalow at 15). Deployed before the v2.34 game; an older game copy only sends smaller indices.
+const FR_LIM = { notes: 13, gifts: 49, decor: 42, houses: 16 }; // v2.25.5: + the Paw-Print Pennant; v2.26: + the four yard toys (after the Pennant); v2.33: + note 12; v2.34: + Nice City
 const DC_COAT = { B: ['B', 'b'], D: ['D', 'd'], E: ['E', 'e'], S: ['S', 'sp'], M: ['M', 'm'], Bl: ['Bl', 'bl'], A: ['at', 'a'], I: ['I', 'i'] }; // allele tokens (mods/genes.js LOCI; v2.21: A = TAN, the Aussie's copper, sent by the game only with MS2_LIVE; I = RED_I, the fox red Lab and dark golden, optional)
 const DC_DOGS = 4, DC_MAX = 2048, DC_DAYS = 30, DC_ID = /^[A-Za-z0-9_-]{22}$/;
 const dcInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
@@ -674,7 +676,7 @@ async function hpSend(env, me, them, body) {
 // Checkout opened before the change (open up to 23.5 hours) is still paid at the old price, and the webhook grants only a known price id.
 // The game never sends a price: checkout looks the item up here.
 const SHOP_ITEMS = {
-  supporter: { usd: 499, once: true, coins: 2000 }, tokyo: { usd: 299, once: true }, cozy: { usd: 299, once: true },
+  supporter: { usd: 499, once: true, coins: 2000 }, tokyo: { usd: 299, once: true }, cozy: { usd: 299, once: true }, nicecity: { usd: 299, once: true }, // nicecity: v2.34 Nice City Sunset (V234.md 5)
   robo: { usd: 199, once: true }, sprinkler: { usd: 99, once: true }, bowl: { usd: 99, once: true }, comfort: { usd: 299, once: true },
   coins_1k: { usd: 99, once: false, coins: 2000, old: 1000 }, coins_3k: { usd: 199, once: false, coins: 5000, old: 3000 }, coins_8k: { usd: 499, once: false, coins: 14000, old: 8000 }
 };

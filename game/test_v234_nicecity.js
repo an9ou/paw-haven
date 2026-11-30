@@ -348,9 +348,107 @@ run('v234_nicecity', async (t) => {
   /* ---------------- G (part D): the Kind shop pack ---------------- */
   sec('G. the Kind shop pack "Nice City Sunset" (part D)');
   {
-    // part D fills this section: the pack card and six look cards, coin buys at 1,500 each, ksGrant of a faked nicecity purchase gives the six (once),
-    // a refund takes them back (worn ones to Nothing), owned-by-coins looks stay (V234.md 10 G)
-    console.log('  note: section G is part D\'s (52_kindshop.js)');
+    // the pack card and six look cards, coin buys at 1,500 each, ksGrant of a faked nicecity purchase gives the six (once), a refund takes them back
+    // (worn ones to Nothing), owned-by-coins looks stay (V234.md 10 G). shopCash 'ok': the Pay buttons show as for a signed-in account (no Worker here)
+    const KSP = { ncTest: true, shopTest: true, shopCash: 'ok' }, NICE = Object.keys(PACK);
+    const laterG = async () => { if (await t.until(() => !!document.querySelector('#modal .confirm .no'), null, 2500)) await t.p.click('#modal .confirm .no'); };
+    const lookTab = () => ev((NICE) => {
+      const g = document.querySelector('#modal .panel.ks .ks-grid'), cards = g ? [...g.children] : [], i = cards.findIndex((c) => c.dataset.ks === 'nicecity'), c = cards[i];
+      const tab = document.querySelector('#modal [data-kstab="looks"]'), txt = (e) => (e ? e.textContent.trim() : '');
+      return { packs: cards.filter((x) => x.dataset.ks).map((x) => x.dataset.ks), after: cards.slice(i + 1, i + 7).map((x) => x.dataset.kslookcard), sel: !!tab && tab.getAttribute('aria-selected') === 'true',
+        name: c ? txt(c.querySelector('b')) : '', line: c ? txt(c.querySelector('.desc')) : '', gets: c ? [...c.querySelectorAll('.ks-gets li')].map(txt) : [],
+        cash: c ? txt(c.querySelector('[data-kscash="nicecity"]')) : '', yours: !!(c && c.querySelector('.ks-yours')), refunded: !!(c && c.querySelector('.ks-refunded')), or: c ? txt(c.querySelector('.ks-or')) : '',
+        art: !!(c && c.querySelector('.art svg')),
+        looks: NICE.map((n) => { const e = g && g.querySelector(`[data-kslookcard="${n}"]`); if (!e) return 'missing'; return (e.querySelector('[data-kslook]') ? txt(e.querySelector('[data-kslook]')) : e.querySelector('.ks-yours') ? 'Yours' : '?') + (e.querySelector('.art svg') ? '' : ' (no art)'); }) };
+    }, NICE);
+    await t.newGame({ prefs: KSP, map215: true }, { bond: { level: 8, pts: 1600 }, coins: 50000 });
+    t.p.on('pageerror', (e) => errs.push(e.message));
+    await t.until(() => !!(window.__paw && window.__paw.ks && window.__paw.nc), null, 8000);
+    const K0 = await ev(() => { const K = window.__paw.ks; return { item: K.items.nicecity, nice: K.nice, look: K.LOOK }; });
+    ok(K0.item && K0.item.usd === '2.99' && K0.item.tab === 'looks' && JSON.stringify(K0.item.looks) === JSON.stringify(NICE) && JSON.stringify(K0.nice) === JSON.stringify(NICE) && K0.look === 1500, 'KS_ITEMS.nicecity: US$2.99, the Looks tab, the six looks in the contract order; KS_LOOK_COINS 1,500: ' + JSON.stringify(K0));
+    await ev(() => window.__paw.ks.open('looks')); await t.until(() => !!document.querySelector('#modal .panel.ks [data-ks="nicecity"]'), null, 4000);
+    let L = await lookTab();
+    ok(L.sel && JSON.stringify(L.packs) === '["tokyo","cozy","nicecity"]', 'the Looks tab lists Tokyo Street, Cozy Winter, then Nice City Sunset: ' + JSON.stringify(L.packs));
+    ok(L.name === 'Nice City Sunset' && L.line === 'Six sunny outfits, with pool slides for the Feet slot. Looks only.' && JSON.stringify(L.gets) === JSON.stringify(NICE) && L.cash === 'US$2.99' && /1,500 coins each/.test(L.or) && L.art, 'the pack card: its name, line, the six looks, US$2.99, "or 1,500 coins each", and a picture (a fallback until the part C card): ' + JSON.stringify([L.name, L.line, L.gets, L.cash, L.or, L.art]));
+    ok(JSON.stringify(L.after) === JSON.stringify(NICE) && L.looks.every((x) => x === 'or 1,500 coins'), 'six look cards follow it, each "or 1,500 coins" with a picture: ' + JSON.stringify(L.looks));
+    await ev(() => document.querySelector('#modal [data-ks="nicecity"]').scrollIntoView({ block: 'start' }));
+    await shot('ks_looks_desktop');
+    // the confirm sheet
+    await ev(() => window.__paw.ks.confirm('nicecity')); await t.p.waitForSelector('.buyveil .ks-confirm');
+    const Cf = await ev(() => { const b = document.querySelector('.ks-confirm'); return { h: b.querySelector('h3').textContent, price: b.querySelector('.ks-price').textContent, gets: [...b.querySelectorAll('.ks-gets li')].map((x) => x.textContent), have: !!b.querySelector('.ks-have'), pay: !!b.querySelector('.ks-pay'), art: !!b.querySelector('.bb-art svg') }; });
+    ok(Cf.h === 'Nice City Sunset' && Cf.price === 'US$2.99' && JSON.stringify(Cf.gets) === JSON.stringify(NICE) && !Cf.have && Cf.pay && Cf.art, 'the confirm sheet: the pack, US$2.99, exactly the six looks, Pay with Stripe: ' + JSON.stringify(Cf));
+    await shot('ks_confirm_desktop');
+    await t.p.click('.ks-confirm .ks-no'); await t.until(() => !document.querySelector('.buyveil'), null, 2000);
+    // coin buys: two of the six at 1,500 each, through the shop's coin window
+    const c0 = await ev(() => window.__paw.S.coins);
+    for (const n of ['Flamingo Shirt', 'Little Pool Slides']) { await ev((n) => { window.__paw.ks.coinBuy(n); }, n); await t.win(); await laterG(); }
+    const B1 = await ev(() => { const P = window.__paw, S = P.S; return { c: S.coins, inv: S.inv.clothes.filter((n) => ['Flamingo Shirt', 'Little Pool Slides'].includes(n)), coin: S.shop.coin.slice(), packOwned: P.ks.owned('nicecity') }; });
+    ok(c0 - B1.c === 3000 && B1.inv.length === 2 && B1.coin.includes('Flamingo Shirt') && B1.coin.includes('Little Pool Slides') && !B1.packOwned, 'coin buys: the Flamingo Shirt and the Little Pool Slides for 1,500 each (spent ' + (c0 - B1.c) + '); the pack is not "Yours" with two of six');
+    await ev(() => { window.__paw.ks.coinBuy('Flamingo Shirt'); }); await t.p.waitForSelector('.buyveil .bb-yes');
+    ok(await ev(() => document.querySelector('.buyveil .bb-yes').disabled), 'a second coin buy of an owned look is refused (the coin window is disabled)');
+    await t.p.click('.buyveil .bb-no'); await t.until(() => !document.querySelector('.buyveil'), null, 2000);
+    ok(await ev(async () => (await window.__paw.ks.coinBuy('nicecity')) === false), 'the pack itself is never for coins (only each look)');
+    await t.closeX(); await t.modalGone();
+    // a faked purchase: ksGrant gives the six once; the Delivered! card and Gerald's letter say where they are
+    const G1 = await ev((NICE) => {
+      const P = window.__paw, S = P.S, K = P.ks, c = S.coins, r = K.grant([{ id: 'cs_test_nice_g1', item: 'nicecity', at: Date.now(), coins: 0, refunded: false }]);
+      const o = { granted: r.granted.length, items: r.items.join(), d: S.coins - c, owned: S.shop.owned.includes('nicecity'), packYours: K.owned('nicecity'), count: NICE.map((n) => S.inv.clothes.filter((x) => x === n).length), line: K.gotLine('nicecity'), log: S.shop.log.some((e) => e.id === 'cs_test_nice_g1' && e.item === 'nicecity') };
+      K.grantToast(r); return o;
+    }, NICE);
+    ok(G1.granted === 1 && G1.items === 'nicecity' && G1.d === 0 && G1.owned && G1.packYours && G1.count.every((k) => k === 1) && G1.log, 'ksGrant of a nicecity purchase: the six looks (the two coin ones not twice), no coins, owned, in My purchases: ' + JSON.stringify(G1));
+    ok(/^Nice City Sunset: Flamingo Shirt, Neon Windbreaker, Neon Sun Visor, Sunset Shades, Paper Flower Lei,? and Little Pool Slides$/.test(G1.line), 'the delivery line: ' + G1.line);
+    ok(await t.until(() => { const r = document.querySelector('#modal .ks-got-row[data-ks="nicecity"]'); return !!r && /Find them in the Wardrobe\./.test(r.querySelector('.ks-where').textContent) && r.querySelectorAll('.ks-gets li').length === 6; }, null, 3000), 'the Delivered! card: Nice City Sunset, its six looks, "Find them in the Wardrobe."');
+    ok(await ev(() => (window.__paw.S.mail || []).some((m) => m.id === 'ks_got_cs_test_nice_g1' && /Nice City Sunset: Flamingo Shirt/.test(m.text))), "Gerald's delivery letter names the pack and its looks");
+    await t.p.click('#ksGotOk'); await t.modalGone();
+    const G2 = await ev(() => { const P = window.__paw, S = P.S, n = S.inv.clothes.length, r = P.ks.grant([{ id: 'cs_test_nice_g1', item: 'nicecity', at: Date.now(), coins: 0, refunded: false }]); return { n: r.granted.length, same: S.inv.clothes.length === n }; });
+    ok(G2.n === 0 && G2.same, 'the same purchase again (a second poll, a synced save) grants nothing');
+    await ev(() => window.__paw.ks.open('looks')); await t.until(() => !!document.querySelector('#modal .panel.ks [data-ks="nicecity"]'), null, 4000);
+    L = await lookTab();
+    ok(L.yours && !L.cash && L.looks.every((x) => x === 'Yours'), 'the pack card and its six look cards say "Yours": ' + JSON.stringify(L.looks));
+    await t.closeX(); await t.modalGone();
+    await ev(() => window.__paw.shop.wardrobe());
+    ok(await t.until((NICE) => NICE.every((n) => !!document.querySelector(`#modal [data-eq="${n}"]`)), NICE, 3000), 'the six are in the Wardrobe');
+    await t.closeX(); await t.modalGone();
+    // a full refund takes the six back, worn ones go to Nothing; the two bought with coins stay (and stay worn)
+    const R = await ev((NICE) => {
+      const P = window.__paw, S = P.S, d = S.dogs[0], c = S.coins;
+      Object.assign(d.outfit, { head: 'Neon Sun Visor', eyes: 'Sunset Shades', neck: 'Paper Flower Lei', body: 'Flamingo Shirt', feet: 'Little Pool Slides' });
+      const r = P.ks.grant([{ id: 'cs_test_nice_g1', item: 'nicecity', at: Date.now(), coins: 0, refunded: true }]);
+      return { refunded: r.refunded.length, letter: !!r.letter, d: S.coins - c, owned: S.shop.owned.includes('nicecity'), outfit: Object.assign({}, d.outfit), inv: NICE.filter((n) => S.inv.clothes.includes(n)), debt: S.shop.coinDebt, log: (S.shop.log.find((e) => e.id === 'cs_test_nice_g1') || {}).r };
+    }, NICE);
+    ok(R.refunded === 1 && !R.owned && R.d === 0 && R.debt === 0 && !R.letter && R.log === true, 'a full refund: the pack is no longer owned, no coins move (it carried none), no refund letter, My purchases marks it refunded: ' + JSON.stringify(R));
+    ok(JSON.stringify(R.inv) === '["Flamingo Shirt","Little Pool Slides"]', 'the four pack-only looks are taken back; the two bought with coins stay: ' + JSON.stringify(R.inv));
+    ok(R.outfit.head === null && R.outfit.eyes === null && R.outfit.neck === null && R.outfit.body === 'Flamingo Shirt' && R.outfit.feet === 'Little Pool Slides', 'worn pack looks go back to Nothing; the coin ones stay on: ' + JSON.stringify(R.outfit));
+    await ev(() => window.__paw.ks.open('looks')); await t.until(() => !!document.querySelector('#modal .panel.ks [data-ks="nicecity"]'), null, 4000);
+    L = await lookTab();
+    ok(L.cash === 'US$2.99' && !L.refunded && !L.yours && JSON.stringify(L.looks) === JSON.stringify(['Yours', 'or 1,500 coins', 'or 1,500 coins', 'or 1,500 coins', 'or 1,500 coins', 'Yours']), 'after the refund the pack is for sale again (only the Supporter Pack is never for sale again), each look keeps its coin price, the coin ones "Yours": ' + JSON.stringify(L.looks));
+    await t.closeX(); await t.modalGone();
+    // the Nice City clothes stall's "Kind shop" button opens the Looks tab with the pack in view
+    await ev(() => window.__paw.nc.sheet('clothes')); await t.until(() => !!document.querySelector('#modal .nc-pop [data-ncks]'), null, 4000);
+    await t.p.click('#modal .nc-pop [data-ncks]');
+    ok(await t.until(() => { const p = document.querySelector('#modal .panel.ks'), tab = p && p.querySelector('[data-kstab="looks"]'), c = p && p.querySelector('[data-ks="nicecity"]'); if (!c || tab.getAttribute('aria-selected') !== 'true') return false; const r = c.getBoundingClientRect(); return r.top >= -1 && r.top < innerHeight - 60; }, null, 3000), 'the stall\'s Kind shop button opens the Looks tab with the Nice City Sunset card in view');
+    await t.closeX(); await t.modalGone();
+    await t.ctx.close();
+    // phone (iPhone 15 at 360 x 640): the Looks tab and the confirm sheet
+    await t.newGame({ prefs: KSP, map215: true, device: 'iPhone 15' }, { bond: { level: 8, pts: 1600 }, coins: 50000 });
+    t.p.on('pageerror', (e) => errs.push(e.message));
+    await t.p.setViewportSize({ width: 360, height: 640 }); await t.sleep(600);
+    await t.until(() => !!(window.__paw && window.__paw.ks), null, 8000);
+    await ev(() => window.__paw.ks.open('looks')); await t.until(() => !!document.querySelector('#modal .panel.ks [data-ks="nicecity"]'), null, 4000);
+    await ev(() => document.querySelector('#modal [data-ks="nicecity"]').scrollIntoView({ block: 'start' })); await t.sleep(250);
+    const Ph = await ev(() => {
+      const c = document.querySelector('#modal [data-ks="nicecity"]'), r = c.getBoundingClientRect(), pay = c.querySelector('[data-kscash="nicecity"]').getBoundingClientRect(), vw = innerWidth;
+      const looks = [...document.querySelectorAll('#modal [data-kslookcard] [data-kslook]')].map((b) => b.getBoundingClientRect()).filter((x) => x.width);
+      return { lay: document.documentElement.getAttribute('data-layout'), side: document.documentElement.scrollWidth <= vw + 1, fit: r.left >= -1 && r.right <= vw + 1, pay: [Math.round(pay.width), Math.round(pay.height)], look44: looks.every((x) => x.height >= 44) };
+    });
+    ok(Ph.lay === 'phone' && Ph.side && Ph.fit && Ph.pay[1] >= 44 && Ph.pay[0] >= 44 && Ph.look44, 'phone: the pack card fits at 360 px, no sideways scroll, its Pay and the look buttons are 44 px: ' + JSON.stringify(Ph));
+    await shot('ks_looks_phone');
+    await ev(() => window.__paw.ks.confirm('nicecity')); await t.p.waitForSelector('.buyveil .ks-confirm');
+    const PC = await ev(() => { const bx = document.querySelector('.ks-confirm').getBoundingClientRect(), y = document.querySelector('.ks-confirm .ks-pay').getBoundingClientRect(), n = document.querySelector('.ks-confirm .ks-no').getBoundingClientRect(); const top = (r) => { const e = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return !!e && !!e.closest('.ks-confirm'); }; return { fit: bx.left >= -1 && bx.right <= innerWidth + 1 && bx.top >= -1 && bx.bottom <= innerHeight + 1, pay: [y.width, y.height], no: [n.width, n.height], on: top(y) && top(n), lis: document.querySelectorAll('.ks-confirm .ks-gets li').length }; });
+    ok(PC.fit && PC.pay[1] >= 44 && PC.no[1] >= 44 && PC.on && PC.lis === 6, 'phone: the confirm sheet fits the screen, Pay with Stripe and Not now are 44 px and on top, the six looks listed: ' + JSON.stringify(PC));
+    await shot('ks_confirm_phone');
+    await t.p.click('.ks-confirm .ks-no'); await t.closeX(); await t.modalGone();
+    await t.ctx.close();
   }
 
   /* ---------------- P: phone ---------------- */
