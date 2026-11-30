@@ -87,4 +87,5 @@
 59b_letters.js
 60_helps.js
 60b_sleep.js
+61_nicecity.js
 23_boot.js

@@ -72,7 +72,8 @@ function mpMapOpts() {
     const st = mpSticker(k); if (st) stickers[k] = { kind: st, text: st === 'new' ? tt('map215.sticker_new', 'new') : tt('map215.sticker_moved', 'moved') };
   });
   const e = envNow();
-  const clear = typeof ffMapSpot === 'function' && ffReady() ? [FF_CLEAR] : undefined; // v2.32.1: the map's filler houses and trees leave room for the Fun Fair sign
+  const clear0 = (typeof ffMapSpot === 'function' && ffReady() ? [FF_CLEAR] : []).concat(typeof ncMapClear === 'function' ? ncMapClear() : []); // v2.34: and for the Nice City Boardwalk (61_nicecity.js)
+  const clear = clear0.length ? clear0 : undefined; // v2.32.1: the map's filler houses and trees leave room for the Fun Fair sign
   return { v215: true, names, labels, lock, stickers, hide, clear, title: tt('town.map_title', 'Doodle Doggo Town'), label: tt('map215.map_label', 'Town map: tap a building to go there'),
     season: e.season, halloween: !!e.halloween, lights: !!e.lights, newyear: !!e.newyear, jp: !!e.jp, snow: weatherNow() === 'snow' };
 }
@@ -80,8 +81,9 @@ function mpMapArt() {
   const raw = art('scene', 'map', mpMapOpts());
   const tent = typeof fmMapTent === 'function' ? fmMapTent() : ''; // v2.17.1: the Festive Market's tent (49_market.js), only while a market is open
   const fair = typeof ffMapSpot === 'function' ? ffMapSpot() : ''; // v2.32.1: the Fun Fair sign (49_funfair.js), once the Fun Fair is on
-  const areas = PA().MAP215_AREAS.concat(tent ? [{ id: 'fmarket', x: 1010, y: 720 }] : [], fair ? [{ id: 'ffair', x: FF_SPOT[0], y: FF_SPOT[1] }] : []);
-  return { W: 2400, H: 1500, v215: true, areas, svg: `<g id="sceneG" data-scene="map" data-noenv="1" class="${mpLabels() ? '' : 'mp-nolab'}">${place(tent || fair ? raw.replace('<g class="mf-buildings">', '<g class="mf-buildings">' + fair + tent) : raw, 0, 0, 2400, 1500)}</g><g id="mpWalkG"></g>` };
+  const nc = typeof ncMapSpot === 'function' ? ncMapSpot() : '', ncAt = nc ? ncSpot() : null; // v2.34: the Nice City Boardwalk (61_nicecity.js), always there once the place is
+  const areas = PA().MAP215_AREAS.concat(tent ? [{ id: 'fmarket', x: 1010, y: 720 }] : [], fair ? [{ id: 'ffair', x: FF_SPOT[0], y: FF_SPOT[1] }] : [], nc ? [{ id: 'nicecity', x: ncAt[0], y: ncAt[1] }] : []);
+  return { W: 2400, H: 1500, v215: true, areas, svg: `<g id="sceneG" data-scene="map" data-noenv="1" class="${mpLabels() ? '' : 'mp-nolab'}">${place(tent || fair || nc ? raw.replace('<g class="mf-buildings">', '<g class="mf-buildings">' + nc + fair + tent) : raw, 0, 0, 2400, 1500)}</g><g id="mpWalkG"></g>` };
 }
 
 /* ---- the wait for world F (split build): a short paper wobble, then the map. A failed load draws the old map once (the next visit tries again) ---- */
@@ -137,7 +139,7 @@ function mpAt(pts, cum, s) {
 // the walk itself: then(k) runs once, at the end or when the walk is skipped (a tap anywhere, the Skip chip, Escape). Motion off: no walk at all
 function mpTravel(k, then) {
   const fin = then || (() => pickArea(k));
-  const g = $('#mpWalkG .mp-walker', view), from = mpHere(), r = from !== k ? (from === 'fmarket' || k === 'fmarket' ? (typeof fmRoute === 'function' ? fmRoute(from, k) : null) : mpRoute(from, k)) : null; // v2.17.1: the market's leg goes through the Square
+  const g = $('#mpWalkG .mp-walker', view), from = mpHere(), r = from !== k ? (from === 'fmarket' || k === 'fmarket' ? (typeof fmRoute === 'function' ? fmRoute(from, k) : null) : from === 'nicecity' || k === 'nicecity' ? (typeof ncRoute === 'function' ? ncRoute(from, k) : null) : mpRoute(from, k)) : null; // v2.17.1: the market's leg goes through the Square; v2.34: the boardwalk's through its seafront road node (61_nicecity.js)
   if (motionOff() || !g || !r || r.pts.length < 2) { fin(); return false; }
   const R = PawArt.MAP_ROADS, n0 = R.nodes[from], pts = [[n0[0] + MP_STAND_DX, n0[1]]].concat(r.pts), cum = [0];
   for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));

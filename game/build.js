@@ -14,7 +14,9 @@ const D = __dirname, P = path.join(D, '..');
 const cat = (dir) => fs.readFileSync(path.join(D, dir, 'ORDER.txt'), 'utf8').split('\n').map((s) => s.trim()).filter(Boolean).map((f) => fs.readFileSync(path.join(D, dir, f), 'utf8')).join('');
 // v2.15: worlds F (the v2.15 map) and G (the new places) join when their files exist (the art lanes add them). In the split build they are lazy
 // chunks (tools/split.js make().lazy, artChunk in 00_core.js), so the split art leaves them out; every one-file build keeps them inline
-const ART = ['dogs/pawart_dogs.js', 'world/pawart_world_a.js', 'world/pawart_world_b.js', 'world/pawart_world_c.js', 'world/pawart_world_d.js', 'world/pawart_world_e.js', 'world/pawart_world_f.js', 'world/pawart_world_g.js', 'world/pawart_shop.js'].filter((f) => f.startsWith('dogs/') || /_[a-e]\.js$/.test(f) || f.endsWith('_shop.js') || fs.existsSync(path.join(P, f)));
+const ART = ['dogs/pawart_dogs.js', 'world/pawart_world_a.js', 'world/pawart_world_b.js', 'world/pawart_world_c.js', 'world/pawart_world_d.js', 'world/pawart_world_e.js', 'world/pawart_world_f.js', 'world/pawart_world_g.js', 'world/pawart_shop.js', 'world/pawart_world_n.js'].filter((f) => f.startsWith('dogs/') || /_[a-e]\.js$/.test(f) || f.endsWith('_shop.js') || fs.existsSync(path.join(P, f)));
+// v2.34: world N (the Nice City Boardwalk, V234.md 7) joins after the shop art when its file exists; it wraps PawArt.prop / item / house / bed, so it loads last.
+// In the split build it rides in the rest file (tools/split.js REST.art)
 // v2.14: the i18n slot = game/i18n/msg.js (+ the generated game/i18n/packed.js once it exists), raw text, before the art and modules
 const I18N = () => ['game/i18n/msg.js', 'game/i18n/packed.js'].filter((f) => fs.existsSync(path.join(P, f))).map((f) => fs.readFileSync(path.join(P, f), 'utf8')).join('\n');
 const MODS = ['mods/genes.js', 'mods/pawaudio.js', 'mods/walkrun.js', 'mods/toys.js', 'mods/garden.js', 'mods/kitchen.js', 'mods/qr.js'];
@@ -35,7 +37,9 @@ if (fs.existsSync(path.join(P, 'game/i18n/packed.js'))) {
   if (!pk || !Array.isArray(pk.keys) || Object.keys(pk).some((k) => Array.isArray(pk[k]) && k !== 'keys' && pk[k].length > pk.keys.length)) throw new Error('game/i18n/packed.js is broken: run node tools/i18n_pack.js');
 }
 // the franchise names, in English and in the local spellings (V214.md 10)
-const BANNED = /nintendo|pok[eé]mon|animal crossing|任天堂|ポケモン|ポケットモンスター|どうぶつの森|宝可梦|寶可夢|精灵宝可梦|神奇宝贝|神奇寶貝|动物森友会|動物森友會|集合啦|닌텐도|포켓몬|동물의 숲|นินเทนโด|โปเกมอน|แอนิมอล ครอสซิง/i;
+// v2.34 Nice City (V234.md 1): the look-alike-of-a-mood rule. None of the names of the open-world crime games, their maker, their places or their
+// lettering, in English and the local spellings, anywhere in the build (art, game, the inline English)
+const BANNED = /nintendo|pok[eé]mon|animal crossing|任天堂|ポケモン|ポケットモンスター|どうぶつの森|宝可梦|寶可夢|精灵宝可梦|神奇宝贝|神奇寶貝|动物森友会|動物森友會|集合啦|닌텐도|포켓몬|동물의 숲|นินเทนโด|โปเกมอน|แอนิมอล ครอสซิง|grand theft auto|\bgta\s?\d*\b|vice city|rockstar games|\brockstar\b|leonida|los santos|liberty city|vinewood|vercetti|pricedown|グランド・セフト・オート|バイスシティ|侠盗猎车手|俠盜獵車手|罪恶都市|罪惡都市|그랜드 테프트 오토|바이스 시티/i;
 if (mode === 'publish') {
   const rd = (f) => { const s = fs.readFileSync(path.join(P, f), 'utf8'); if (/<\/script/i.test(s)) throw new Error('</script in ' + f); return s; };
   const art = ART.map(rd).join('\n'), mods = MODS.map(rd).join('\n');

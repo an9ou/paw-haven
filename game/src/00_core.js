@@ -53,7 +53,10 @@ const FOOD = [
   // v2.11 Tokyo Trip (V211.md section 5.3): the Nakamise treats in Asakusa, served there like the café (tokyo + fest 'tokyo': never in a town shop or stall)
   { n: 'Sweet Potato Strip', fest: 'tokyo', tokyo: true, price: 15, hunger: 10, happy: 10, snack: true, v211: true, tip: 'Steamed and dried plain sweet potato, nothing added. Cut it into small strips so it is not a choking piece.', note: '+10 Hunger, +10 Happiness. A chewy Asakusa favourite, made for dogs.' },
   { n: 'Dog Senbei', fest: 'tokyo', tokyo: true, price: 12, hunger: 5, happy: 10, snack: true, v211: true, tip: 'A plain rice cracker made for dogs, with no salt and no soy sauce. The ones people eat are far too salty.', note: '+5 Hunger, +10 Happiness. A crunchy round rice cracker.' },
-  { n: 'Frozen Pupsicle', price: 22, hunger: 15, happy: 20, energy: 10, cool: 60, snack: true, v24: true, tip: 'Frozen plain yoghurt and fruit, no xylitol ever. Let it soften a little for small dogs.', note: '+15 Hunger, +20 Happiness, +10 Energy. Cools a hot dog for 1 game hour.' }
+  { n: 'Frozen Pupsicle', price: 22, hunger: 15, happy: 20, energy: 10, cool: 60, snack: true, v24: true, tip: 'Frozen plain yoghurt and fruit, no xylitol ever. Let it soften a little for small dogs.', note: '+15 Hunger, +20 Happiness, +10 Energy. Cools a hot dog for 1 game hour.' },
+  // v2.34 Nice City (V234.md 2): sold only at Rosa's stalls on the Nice City Boardwalk, all year (fest 'nicecity' keeps them off every shop and stall, nc is what the stall reads)
+  { n: 'Frozen Mango Pops', fest: 'nicecity', nc: true, cold: true, price: 12, hunger: 10, happy: 10, snack: true, tip: 'Mango with the stone and skin taken out, blended with plain yoghurt and frozen. The stone is a choking risk, so not one goes in.', note: '+10 Hunger, +10 Happiness. Cold little paws of mango and plain yoghurt.' },
+  { n: 'Banana Palm Biscuits', fest: 'nicecity', nc: true, price: 10, hunger: 10, happy: 5, snack: true, tip: 'Oat flour and mashed banana, with no sugar and no sweetener. Sweeteners like xylitol are not safe for dogs, so these have none.', note: '+10 Hunger, +5 Happiness. Little biscuits shaped like palm trees.' }
 ];
 const TOYS = [
   { n: 'Tennis Ball', price: 40, bond: 1, note: 'Ball play: 2 coins per return.' },
@@ -89,6 +92,10 @@ const TOYS = [
   { n: 'Squeaky Ghost', fest: 'halloween', ed: 2026, fm: true, price: 50, bond: 1, note: 'Fetch: a soft little ghost that squeaks when it lands. Ball play, 2 coins a return.' },
   /* v2.11 Tokyo Trip: the Tokyo Tower souvenir stand only (tokyo + fest 'tokyo'), with its own play game in mods/toys.js */
   { n: 'Shinkansen Plush', fest: 'tokyo', tokyo: true, price: 80, bond: 1, v211: true, note: 'Zoom: a soft bullet train to roll along the ground and chase. +Happiness.' },
+  /* v2.34 Nice City (V234.md 2): Rosa's toy stall only (fest 'nicecity', nc). The flamingo and the pineapple play older toy games (mods/toys.js HM_TOY_GAME), the ball is ball play (NC_BALLS, 61_nicecity.js) */
+  { n: 'Squeaky Flamingo', fest: 'nicecity', nc: true, price: 1000, bond: 1, note: 'Squeeze: a pink flamingo with a bendy neck that squeaks. +Happiness.' },
+  { n: 'Pineapple Plush', fest: 'nicecity', nc: true, price: 1000, bond: 1, note: 'Nap buddy: a soft plush pineapple, nothing spiky. +10% nap Energy.' },
+  { n: 'Sunset Beach Ball', fest: 'nicecity', nc: true, price: 1200, bond: 1, note: 'Fetch: a light striped beach ball in sunset colours. 2 coins per return.' }
 ];
 const CLOTHES = [
   { n: 'Red Bandana', slot: 'neck', price: 50, bond: 1, perk: '+1 dog friend on every walk.' },
@@ -183,7 +190,20 @@ const CLOTHES = [
   // shop, market, stall, level and Bond list off them; bond 1 keeps them off the Bond-up cards). Looks only: the perk is flavour. Drawn in dogs/pawart_dogs.js (NECK2)
   { n: 'Follower Star Bandana', slot: 'neck', price: 0, bond: 1, promo: true, reward: true, perk: 'Thank you for following: a sky-blue bandana with crayon stars and a tiny paw print. Only from a code.' },
   // v2.30 "Better together" (V230.md 3): the friend invite gift, for the new player and the friend who invited them. Never sold or earned otherwise
-  { n: 'Friendship Bandana', slot: 'neck', price: 0, bond: 1, promo: true, reward: true, perk: 'A matching bandana for two friends: lavender with two little hearts side by side. From a friend\'s invite.' }
+  { n: 'Friendship Bandana', slot: 'neck', price: 0, bond: 1, promo: true, reward: true, perk: 'A matching bandana for two friends: lavender with two little hearts side by side. From a friend\'s invite.' },
+  // v2.34 Nice City (V234.md 2): Rosa's clothes stall only, all year, for coins (fest 'nicecity', nc). Looks only: the perks are flavour. Drawn in dogs/pawart_dogs.js
+  { n: 'Flamingo Suit', slot: 'body', fest: 'nicecity', nc: true, price: 1800, bond: 2, perk: 'A fluffy pink flamingo suit with folded wings. Standing on one leg is optional.' },
+  { n: 'Palm Tree Hat', slot: 'head', fest: 'nicecity', nc: true, price: 1200, bond: 1, perk: 'A straw hat with a little felt palm tree on top. Shade for the dog and for one very small imaginary crab.' },
+  { n: 'Neon Sweatband', slot: 'head', fest: 'nicecity', nc: true, price: 1000, bond: 1, perk: 'A striped pink and teal sweatband, for very serious jogging or a very serious nap.' },
+  { n: 'Beach Towel Poncho', slot: 'body', fest: 'nicecity', nc: true, price: 1400, bond: 1, perk: 'A hooded beach towel in sunset stripes, for after the Splash Pool. It is a towel, not a raincoat.' },
+  { n: 'Sunset Bandana', slot: 'neck', fest: 'nicecity', nc: true, price: 1000, bond: 1, perk: 'An orange and pink bandana with a little palm tree in the corner. Goes with everything, mostly sunsets.' },
+  // v2.34 Kind shop pack "Nice City Sunset" (V234.md 5, 52_kindshop.js): exactly like Tokyo Street (ks, reward, bond 1), each also for coins in the Kind shop
+  { n: 'Flamingo Shirt', slot: 'body', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: a loose holiday shirt with pink flamingos and palm leaves. One button is always undone. Nobody knows which.' },
+  { n: 'Neon Windbreaker', slot: 'body', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: a crinkly jacket in teal, pink and purple. It rustles when the dog wags, so it rustles a lot.' },
+  { n: 'Neon Sun Visor', slot: 'head', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: a pink sun visor with a teal brim. The ears go over the top, for air.' },
+  { n: 'Sunset Shades', slot: 'eyes', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: square shades with sunset-striped lenses. The dog looks very relaxed and slightly famous.' },
+  { n: 'Paper Flower Lei', slot: 'neck', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: a string of paper flowers. Paper, so there is nothing to nibble.' },
+  { n: 'Little Pool Slides', slot: 'feet', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: four tiny pool slides. Flip, flop, flip, flop. They come off for naps.' }
 ];
 const HOUSES = [
   { n: 'Cardboard Box', price: 0, bond: 1, comfort: 0, hd: 4, note: 'Free. Has a flap. Smells like delivery.' },
@@ -202,7 +222,9 @@ const HOUSES = [
   { n: 'Gingerbread Kennel', price: 900, bond: 3, comfort: 0.25, hd: 3, fest: 'winter', fm: true, note: 'A little brown house with white icing on the roof and gumdrops by the door. A look, not a snack: it is wood all the way through.' }, // Winter Market 2026 (docs/design/winter-market.md part 4), sold every December
   { n: 'Rocket Ship', price: 0, bond: 1, comfort: 0.55, hd: 2, v24: true, reward: true, note: 'Countdown painted on the side. Launch is cancelled, forever, for naps.' },
   // v2.24 Kind shop (V224.md 1): the Supporter House, only in the Supporter Pack (never for coins); the comfort of a mid house
-  { n: 'Golden Paw Cottage', price: 0, bond: 1, comfort: 0.32, hd: 3, ks: 'supporter', reward: true, note: 'A blue bell roof, gold trim, a heart window and a golden paw on the weathervane. A thank-you from Gerald.' }
+  { n: 'Golden Paw Cottage', price: 0, bond: 1, comfort: 0.32, hd: 3, ks: 'supporter', reward: true, note: 'A blue bell roof, gold trim, a heart window and a golden paw on the weathervane. A thank-you from Gerald.' },
+  // v2.34 Nice City (V234.md 2): Rosa's homes stand only (fest 'nicecity', nc). hd 3: never a house for 3 dogs (the Camper Van rule, V222.md 3.2)
+  { n: 'Sunset Bungalow', price: 4000, bond: 3, comfort: 0.30, hd: 3, fest: 'nicecity', nc: true, note: 'A pink and teal bungalow on little stilts, with a neon palm over the door that glows after dark. Sand in the doorway is part of the look.' }
 ];
 const SLOTS = ['head', 'eyes', 'neck', 'body', 'feet']; // v2.24: feet (the Little Sneakers, V224.md 2); the Wardrobe shows its row only with the kind shop on or shoes owned
 const SLOT_NAME = { head: 'Head', eyes: 'Eyes', neck: 'Neck', body: 'Body', feet: 'Feet' };
@@ -701,6 +723,7 @@ function mpPlainGround(name) {
 }
 function sceneArt(name, e, extra) {
   if (name === 'fmarket' && typeof fmSceneArt === 'function') return fmSceneArt(); // v2.17.1: the Festive Market (49_market.js)
+  if (name === 'nicecity' && typeof ncSceneArt === 'function') return ncSceneArt(); // v2.34: the Nice City Boardwalk (61_nicecity.js)
   const o = Object.assign({}, e || {}, extra || {});
   const tk = tkSceneArt(name, o); if (tk) return tk; // v2.11: the six Tokyo places (world D / E art, else a stand-in, 39_tokyo.js)
   if (MP_KEYS.includes(name) && !mpSceneReady(name)) return mpPlainGround(name); // v2.15: a new place whose world G scene is not there (yet)
@@ -906,6 +929,7 @@ function freshState(key, name, sex, pick) { // v2.23: pick = the chosen colour (
   if (typeof fiFields === 'function') fiFields(st); // v2.30 Better together (V230.md 4, 58_invite.js): S.fi
   if (typeof glFields === 'function') glFields(st); // v2.30 Better together (V230.md 7, 58b_goal.js): S.goal
   if (typeof v233Fields === 'function') v233Fields(st); // v2.33 Helping paws (V233.md 5, 60_helps.js): S.hp
+  if (typeof v234Fields === 'function') v234Fields(st); // v2.34 Nice City (V234.md 8, 61_nicecity.js): S.nc
   return linkDogs(st);
 }
 let S = null;
@@ -986,6 +1010,7 @@ function migrate(s) {
   if (typeof fiFields === 'function') fiFields(s); // v2.30 Better together (V230.md 4, 58_invite.js): additive, S.fi
   if (typeof glFields === 'function') glFields(s); // v2.30 Better together (V230.md 7, 58b_goal.js): additive, S.goal
   if (typeof v233Fields === 'function') v233Fields(s); // v2.33 Helping paws (V233.md 5, 60_helps.js): additive, S.hp (wrong types get defaults, arrays cut to their caps)
+  if (typeof v234Fields === 'function') v234Fields(s); // v2.34 Nice City (V234.md 8, 61_nicecity.js): additive, S.nc = { seen, letter, bought }
   return s;
 }
 /* v2.19.3 Puppy start (owner, 5 Nov 2026; V2193.md 3). Additive only: S.v stays 1, nothing is dropped; S.pupStart = 1 marks it done (a new save
@@ -1311,6 +1336,7 @@ function mpPlaceSync() {
 mpPlaceSync();
 function mpPlaceName(k) {
   if (k === 'fmarket' && PLACES[k] && typeof fmPlaceName === 'function') return fmPlaceName(); // v2.17.1: the Festive Market takes its market's name
+  if (k === 'nicecity' && PLACES[k]) return tt('nc.place', 'Nice City Boardwalk'); // v2.34: the Nice City Boardwalk (61_nicecity.js)
   if (!mpOn() || !PLACES[k]) return null;
   switch (k) {
     case 'market': return tdata('shop_name.kibble', 'Kibble Corner'); // the storefronts share their shop's name (already in every language)
@@ -1809,8 +1835,8 @@ function unlocksFor(L) {
   const u = [], lv = typeof lvOn === 'function' && lvOn(); // v2.22: with town levels the walks, shop rows, houses and Fun Fair games come with the town level card (51_levels.js), the Bond card keeps the Bond list
   if (!lv) for (const k in ROUTES) if (ROUTES[k].bond === L && L > 1) u.push(tt('core.unlock_route', '{dig, select, yes {Walk route: {route} (with digging)} other {Walk route: {route}}}', { dig: ROUTES[k].dig ? 'yes' : 'no', route: tRoute(k) }));
   TRICKS.forEach((t) => { if (t.bond === L) u.push(t.n === 'Signature' ? tt('core.unlock_signature', 'Signature trick: {trick}', { trick: tSig(S.dog.key) }) : tt('core.unlock_trick', 'Trick: {trick}', { trick: tTrick(t.n) })); });
-  if (!lv) TOYS.concat(CLOTHES).forEach((t) => { if (t.bond === L && L > 1 && !t.ed && !t.fm) u.push(tt('core.unlock_shop', 'Shop: {item}', { item: tItem(t.n) })); });
-  if (!lv) HOUSES.forEach((h) => { if (h.bond === L && L > 1 && !h.fm) u.push(tt('core.unlock_house', 'House: {house}', { house: tItem(h.n) })); });
+  if (!lv) TOYS.concat(CLOTHES).forEach((t) => { if (t.bond === L && L > 1 && !t.ed && !t.fm && !t.nc) u.push(tt('core.unlock_shop', 'Shop: {item}', { item: tItem(t.n) })); });
+  if (!lv) HOUSES.forEach((h) => { if (h.bond === L && L > 1 && !h.fm && !h.nc) u.push(tt('core.unlock_house', 'House: {house}', { house: tItem(h.n) })); });
   if (lv && typeof hbUnlocks === 'function') u.push(...hbUnlocks(L)); // part D: "New habit: {cat}" (51b_habits.js)
   if (L === 10) u.push(tt('core.unlock_badge', 'Best Friends badge (it is invisible, but it is there)'));
   if (typeof ddUnlocks === 'function') u.push(...ddUnlocks(L)); // v2.17: the Bond track gifts (48_dogdays.js)
