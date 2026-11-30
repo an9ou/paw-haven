@@ -18,7 +18,7 @@ const RULES = [
   { name: 'stud', re: /\bstuds?\b/i },
   { name: 'litter price', re: /litter price/i },
   { name: 'selling dogs', re: /\b(sell|sells|selling|sold)\b[^.!?]*\b(dog|dogs|pup|pups|puppy|puppies)\b|\b(dog|dogs|pup|pups|puppy|puppies)\b[^.!?]*\b(sell|sells|selling|sold)\b/i },
-  { name: 'franchise name', re: /nintendo|pok[eé]mon|animal crossing/i },
+  { name: 'franchise name', re: /nintendo|pok[eé]mon|animal crossing|grand theft auto|\bgta\s?\d*\b|vice city|rockstar games|\brockstar\b|leonida|los santos|liberty city|vinewood|vercetti|pricedown/i }, // v2.34 (V234.md 1): the same English list as game/build.js BANNED
 ];
 const EMOJI = /\p{Emoji_Presentation}/u; // real emoji only (text symbols like ♥ ★ ✓ are fine)
 const DIALOG = /(^|[^\w.$]|window\.)(alert|confirm|prompt)\s*\(/;
