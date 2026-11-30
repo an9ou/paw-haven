@@ -31,7 +31,7 @@ Scored with `python3 .claude/skills/ig-reel/hookscore.py` (20 options). Used: **
 
 ## Script and shots
 
-One take of the game's Town Square on 2 Dec 2026, cloudy, by day, in the game's **phone layout** (most viewers play on a phone; there the stall stands beside the fountain, `FS_STALL.phone`, with its "Winter Stall" chip). Camera C1: S 3.0 px a world unit, the fountain with its fairy lights on the left, Baker Bea's Winter Stall (x 450..840) on the right, Noodle big on the open paving in front (567 px long standing, his drawn box always at y 750..1097, 47 px or more under the fountain). Below the drawing the Square's paving goes on (its colour, its speckle, its own snow patches copied). One **review card** under Noodle (x 60..850, y 1130..1440): the game's own drawing (`PawArt.item`) and price on the left, the name, the game's lesson and Noodle's five crayon paws on the right.
+One take of the game's Town Square on 2 Dec 2026, cloudy, by day, in the game's **phone layout** (most viewers play on a phone; there the stall stands beside the fountain, `FS_STALL.phone`, with its "Winter Stall" chip). Camera C1 (second version, 30 Nov review "no big blank areas"): **S 3.6** px a world unit, so the Square fills the frame: the fountain with its fairy lights on the left, Baker Bea's Winter Stall big (x 400..800, y 290..735) on the right, the shops and the town painter's easel up top, Noodle big on the open paving of the drawing's front (567 px long standing, his drawn box always within y 824..1114, 32 px or more under the fountain's basin; the ask's face is now the wink, as the curious "?" would rise into the basin's 28 px). Below the drawing the Square's paving goes on (its colour, its speckle, its own snow patches) and **the Square's own bench and planter stand near the camera under the card**, so the bottom is scene, not blank. One **review card** under Noodle (x 60..850, y 1146..1440): the game's own drawing (`PawArt.item`) and price on the left, the name, the game's lesson and Noodle's five crayon paws on the right.
 
 | Starts | Beat | Noodle says | Card | Noodle |
 |---|---|---|---|---|
@@ -40,7 +40,7 @@ One take of the game's Town Square on 2 Dec 2026, cloudy, by day, in the game's 
 | 10.37 s | one | "One: Warm Carob Cup. Carob only looks like cocoa. Chocolate is poison to dogs!" (5.34 s) | **Warm Carob Cup**, 8 coins: "Carob only looks like cocoa. / Real chocolate is poison / to dogs." Five paws fill from 0.9 s | Sits; **yum** at 1.9 s |
 | 16.26 s | two | "Two: Snowflake Oat Cookies. No macadamia nuts, they make dogs ill!" (4.36 s) | **Snowflake Oat Cookies**, 9 coins: "Oats, egg and pumpkin, baked plain. / No macadamia nuts: / they make dogs ill." Five paws | Stands; **hearts** at 1.2 s |
 | 21.17 s | kennel | "And the Gingerbread Kennel? A look, not a snack." (2.61 s) | **Gingerbread Kennel**, 900 coins: "A look, not a snack. / Wood all the way through." No paws | Happy, then sits with a **pout** ("hmph") at 1.3 s |
-| 24.33 s | ask | "Cup or cookies? Tell me below!" (1.77 s, card +0.6 s) | "Cup or cookies?" + red "Tell me below!", red crayon arrow down | **curious** ("?") |
+| 24.33 s | ask | "Cup or cookies? Tell me below!" (1.77 s, card +0.6 s) | "Cup or cookies?" + red "Tell me below!", red crayon arrow down | **wink** |
 | 27.30 s | end card | (music fades) | Standard end card, 2.5 s | |
 
 Sound: the game's own Town Square music (`mods/pawaudio.js`, place `square`, cloudy, day) 11 dB under the voice; the game's coin chime on each price card (8, 9, 900), its xp sparkle when the paws fill, a soft tick on the other cards.
@@ -63,9 +63,10 @@ House words: no "sell", no "breed", no em dash, no itch.io; the only website is 
 
 - Captured from a fresh worktree of origin/main (d2929c18) with the test harness, the winter flags by the date (`prefs.wnTest`, fest auto), the Japan scenery on, on the **frozen page clock** (`frozen_clock.js`: freezeClock, stepClock(t0 + n x 1000/30) before every screenshot, releaseClock; frame n at n/30 + 0.0001). The game's timers were stopped for the take and the game drew the Square once (`facts.draws`). The camera drifts on a 3 px circle (one turn in 6 s).
 - **Every frame (894)** passes `centreCheck()`, `safeCheck()`, `apartCheck()` at 28 px; the card and Noodle inside x 60..850, y 270..1440; Noodle's drawn box and the card 28 px or more from every prop in the frame (the fountain, the stall, the lamps, the planter, the bench, the banner, the easel).
-- **checkFrames, one run per beat: doubled [] in all six.** Medians 0.47 / 0.47 / 0.47 / 0.47 / 0.46 / 0.46, smallest changes 0.34 / 0.34 / 0.34 / 0.28 / 0.28 / 0.33. The only jumps are the card fade-ins in the first frames of a beat, the no-sign pop and the pout face coming on.
+- **checkFrames, one run per beat: doubled [] in all six** (second version). Medians 0.51 to 0.52, smallest changes 0.30 to 0.38. The only jumps are the card fade-ins in the first frames of a beat, the no-sign pop and the pout face coming on.
 - Looked at 1x: key stills of every beat and the end card; the 10-still contact sheet of the final MP4.
 - ffprobe: h264 1080 x 1920, 30/1 fps, 894 frames, 29.80 s; AAC 44.1 kHz stereo.
+- Second version (30 Nov review): captured again with the bigger camera; the sound is the first cut's, copied unchanged (`AUDIO_FROM`, byte-identical AAC). Same hook, lines, voice and timing.
 
 ## Remake
 

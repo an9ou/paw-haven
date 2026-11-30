@@ -69,8 +69,8 @@ const allText = [NAME, LESSON, WHY, HOOK, ASK, Object.values(PRICE).map((p) => p
 const inner = (s) => s.trim().replace(/^<\?xml[^>]*>/, '').replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/<title>[^<]*<\/title>/g, '');
 const defs = ITEMS.map((it) => { const s = fs.readFileSync(path.join(CAPS, 'items', it.k + '.svg'), 'utf8'); if (!/viewBox="0 0 64 64"/.test(s) || />\?<\/text>/.test(s)) throw new Error('no item drawing for ' + it.n);
   return `<symbol id="it_${it.k}" viewBox="0 0 64 64">${inner(s)}</symbol>`; }).join('');
-// the card's box (frame px): Noodle's drawn box ends at y 1094 in every pose, the card starts 36 px under him
-const CARD = [60, 1130, 850, 1440];
+// the card's box (frame px): Noodle's drawn box ends at y 1114 in every pose, the card starts 32 px under him
+const CARD = [60, 1146, 850, 1440];
 
 const pageJs = `
 const CARD=${JSON.stringify(CARD)}, NAME=${JSON.stringify(NAME)}, LESSON=${JSON.stringify(LESSON)}, PRICE=${JSON.stringify(PRICE)}, WHY=${JSON.stringify(WHY)}, HOOK=${JSON.stringify(HOOK)}, ASK=${JSON.stringify(ASK)};
@@ -113,7 +113,7 @@ window.overlay=function(t, b, lt, i, fade, N){
 kit.build({ name: 'bakery', WORK, VO, CAPS, ROOT, ART_ROOT, VOJSON, P, CAMS,
   // the Square's things: the capture's boxes (the floor props, the stall, the banner, the easel, our snow patches)
   KEEP: {},
-  blockAt: () => [CARD], floorY: 600, defs, pageJs, allText: allText + ' No gingerbread',
+  blockAt: () => [CARD], floorY: 560, defs, pageJs, allText: allText + ' No gingerbread',   // his feet on the open paving at the drawing's front
   music: { place: 'square', time: 'day', weather: 'cloudy' },
   stingers: (P) => [{ at: P.B.one, name: 'coin', amount: 8 }, { at: P.B.two, name: 'coin', amount: 9 }, { at: P.B.kennel, name: 'coin', amount: 900 },
     { at: P.B.one + 0.9, name: 'xp' }, { at: P.B.two + 0.9, name: 'xp' }],

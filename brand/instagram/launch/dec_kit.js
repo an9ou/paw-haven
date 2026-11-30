@@ -312,7 +312,10 @@ window.bg=async function(src){ const im=$('bg'); if(im.getAttribute('href')===sr
     for (let fi = NF; fs.existsSync(path.join(FD, `f${String(fi).padStart(5, '0')}.png`)); fi++) fs.unlinkSync(path.join(FD, `f${String(fi).padStart(5, '0')}.png`));
     // ---- sound: the game's music, its stingers, Noodle on top (kept from the last full render when FRAMES is set) ----
     const mixWav = path.join(WORK, 'mix.wav');
-    if (!process.env.FRAMES || !fs.existsSync(mixWav)) {
+    // AUDIO_FROM=<an earlier cut of this Reel>: its sound is used as it is (copied, not mixed again), for a picture-only re-render
+    const audioFrom = process.env.AUDIO_FROM ? path.join(WORK, 'audio_from.mp4') : null;
+    if (audioFrom) fs.copyFileSync(path.resolve(process.env.AUDIO_FROM), audioFrom);
+    if (!audioFrom && (!process.env.FRAMES || !fs.existsSync(mixWav))) {
       const st = cfg.stingers(P).map((s) => Object.assign({}, s, { at: Math.max(0.02, s.at) }));
       const ab = await chromium.launch({ executablePath: exe, args: ['--autoplay-policy=no-user-gesture-required'] });
       const ap = await ab.newPage(); await ap.goto('about:blank'); await ap.addScriptTag({ path: path.join(cfg.ART_ROOT, 'mods', 'pawaudio.js') });
@@ -339,8 +342,8 @@ window.bg=async function(src){ const im=$('bg'); if(im.getAttribute('href')===sr
       ff(['-i', pre, '-af', `loudnorm=I=-16:TP=-1.5:LRA=11:measured_I=${ln.input_i}:measured_TP=${ln.input_tp}:measured_LRA=${ln.input_lra}:measured_thresh=${ln.input_thresh}:offset=${ln.target_offset}:linear=true,aresample=44100`, mixWav]);
     }
     const mp4 = cfg.mp4;
-    cp.execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', String(FPS), '-i', path.join(FD, 'f%05d.png'), '-i', mixWav, '-map', '0:v', '-map', '1:a',
-      '-c:v', 'libx264', '-preset', 'slow', '-tune', 'animation', '-crf', process.env.CRF || '20', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-c:a', 'aac', '-b:a', '192k',
+    cp.execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', String(FPS), '-i', path.join(FD, 'f%05d.png'), '-i', audioFrom || mixWav, '-map', '0:v', '-map', '1:a',
+      '-c:v', 'libx264', '-preset', 'slow', '-tune', 'animation', '-crf', process.env.CRF || '20', '-pix_fmt', 'yuv420p', '-r', String(FPS), ...(audioFrom ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', '192k']),
       '-movflags', '+faststart', '-t', T.toFixed(3), mp4], { stdio: 'inherit' });
     const d = +cp.execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp4]).toString();
     console.log('wrote', mp4, d.toFixed(2) + ' s', (fs.statSync(mp4).size / 1e6).toFixed(1) + ' MB');

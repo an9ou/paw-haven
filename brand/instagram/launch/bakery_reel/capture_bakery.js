@@ -13,9 +13,11 @@
 // Writes <caps>/seq/f00000.png ... (1080 x 1920), <caps>/facts.json and <caps>/items/*.svg (PawArt.item). ONLY=layout: one still per pose.
 const path = require('path');
 const kit = require('../dec_kit.js');
-const DATE = '2026-12-02', Q = 2.4, FEET = 1075;
+const DATE = '2026-12-02', Q = 2.4, FEET = 1095;
 // S px a world unit, x0 the frame's left edge (world x), OY the world's y 0 in the frame, nx Noodle's middle (frame x), his facing
-const CAMS = { C1: { place: 'square', S: 3.0, x0: 40.3, OY: -800, nx: 360, face: 'right' } };
+// (30 Nov review: the Square drawn bigger, S 3.6, so the stall reads big and the scene fills the frame; Noodle's poses stay low: his top is 32 px
+// under the fountain's basin)
+const CAMS = { C1: { place: 'square', S: 3.6, x0: 87, OY: -1012, nx: 360, face: 'right' } };
 const SWAY = { r: 3, period: 6 };
 const FLOOR = '#E7E5E3';   // the paving's colour as the game draws it (measured on the layout still, the open paving at the drawing's foot)
 const ITEMS = [
@@ -24,7 +26,9 @@ const ITEMS = [
   { k: 'kennel', n: 'Gingerbread Kennel', cat: 'houses' },
 ];
 // the Square's snow patches (white + its blue shadow), copied onto the paving in front: frame px of the middle of their foot, size x
-const PATCHES = [{ at: [170, 1540], k: 1.0 }, { at: [760, 1600], k: 0.9 }, { at: [440, 1790], k: 1.2 }, { at: [980, 1470], k: 0.8 }, { at: [90, 1890], k: 1.0 }, { at: [860, 1905], k: 1.1 }];
+const PATCHES = [{ at: [560, 1560], k: 0.9 }, { at: [980, 1500], k: 0.8 }, { at: [470, 1905], k: 1.0 }];
+// the Square's own bench and planter, near the camera under the card (frame px of the middle of their foot, x their size in the Square)
+const FG = [{ prop: 'bench', at: [230, 1905], k: 1.3 }, { prop: 'planter', at: [860, 1880], k: 1.5 }];
 const KEYS = ['hook', 'why', 'one', 'two', 'kennel', 'ask'];
 function plan(VOD) {
   return kit.makePlan({ VOD, keys: KEYS, camOf: Object.fromEntries(KEYS.map((k) => [k, 'C1'])), extra: { ask: 0.6 }, CAMS, sway: SWAY,
@@ -38,7 +42,7 @@ function plan(VOD) {
       { t: B.two + 1.2, pose: 'idle', face: 'right', expr: 'hearts' },
       { t: B.kennel - 0.06, pose: 'happy', face: 'right', expr: null },
       { t: B.kennel + 1.3, pose: 'sit', face: 'right', expr: 'pout' },
-      { t: B.ask - 0.06, pose: 'idle', face: 'right', expr: 'curious' },
+      { t: B.ask - 0.06, pose: 'idle', face: 'right', expr: 'wink' },
     ] });
 }
 module.exports = { plan, CAMS, Q, FEET, DATE, ITEMS, KEYS, FLOOR };
@@ -49,14 +53,14 @@ if (require.main === module) {
   kit.capture({ name: 'bakery_capture', DEV, OUT, VO, date: DATE, weather: 'cloudy', time: 'day', phone: true, CAMS, Q, FEET, plan, order: ['square'],
     // the town painter's easel and the banner and the stall: Noodle and the cards keep clear of them too
     propSel: { stall: '#fsStallG', banner: '#wnBannerG', easel: '#townV2' },
-    layoutPoses: [['idle', null], ['happy', null], ['sit', 'guilty'], ['sit', 'yum'], ['idle', 'hearts'], ['sit', 'pout'], ['idle', 'curious'], ['happy', 'hearts']],
+    layoutPoses: [['idle', null], ['happy', null], ['sit', 'guilty'], ['sit', 'yum'], ['idle', 'hearts'], ['sit', 'pout'], ['idle', 'wink'], ['happy', 'hearts']],
     setup: async (t, ev) => {
       const f = {};
       f.stallItems = await ev(() => window.__paw.fest.items());   // what Baker Bea's stall has on this date (26_festival.js fsStallItems)
       for (const it of ITEMS) fs.writeFileSync(path.join(OUT, 'items', it.k + '.svg'), await ev((n) => window.PawArt.item(n), it.n));
       return f;
     },
-    places: { square: { dress: (ev, cams) => ev(([cams, FLOOR, PATCHES]) => {
+    places: { square: { dress: (ev, cams) => ev(([cams, FLOOR, PATCHES, FG]) => {
       const K = window.__K, s = K.s(), sc = s.querySelector('#sceneG > svg'), kids = [...sc.children], scg = document.getElementById('sceneG');
       // the Square's paving (the base and its snowy overlay, each the whole floor from the horizon at y 345) and its speckle
       const floor = kids.filter((e) => e.tagName === 'path' && /^#(E1DED9|F5F7F8)$/.test(e.getAttribute('fill') || '') && Math.abs(K.bb(e).y - 345) < 2 && K.bb(e).width > 990 && K.bb(e).height > 250);
@@ -72,6 +76,7 @@ if (require.main === module) {
       for (const c of cams) PATCHES.forEach((pa, i) => { const [w, sh] = pairs[i % pairs.length], g = document.createElementNS(K.NS, 'g'); g.appendChild(sh.cloneNode(true)); g.appendChild(w.cloneNode(true));
         const tmp = K.g('', 'patch', c.k, document.getElementById('pack')); tmp.appendChild(g); const b = K.bb(g), [x, y] = K.wpt(c, pa.at[0], pa.at[1]), k = pa.k;
         g.setAttribute('transform', 'translate(' + x + ' ' + y + ') scale(' + k + ') translate(' + (-b.x - b.width / 2) + ' ' + (-b.y - b.height) + ')'); });
-    }, [cams, FLOOR, PATCHES]) } },
+      for (const c of cams) FG.forEach((f) => { const src = document.querySelector('#pack > .gr-prop[data-prop="' + f.prop + '"]'); if (!src) throw new Error('no ' + f.prop); K.fgClone(src, c, f.at, f.k, f.prop); });
+    }, [cams, FLOOR, PATCHES, FG]) } },
   });
 }
