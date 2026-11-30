@@ -320,13 +320,13 @@ PROP.ncpalmsign=function(b,o){const lit=!!(o&&o.lit);
   tube(b,[[50,108],[52,92],[56,76],[64,60]],'pink',lit,{w:4.2});
   [[[64,60],[50,52],[34,58],[28,68]],[[64,60],[54,44],[40,40]],[[64,60],[70,44],[84,40]],[[64,60],[80,52],[94,60],[98,70]],[[64,60],[74,62],[82,74]]].forEach(P=>tube(b,P,'teal',lit,{w:3.6}));
   [[60,66],[68,67]].forEach(([x,y])=>tube(b,E(x,y,2.6,2.6,8),'pink',lit,{w:2.6,closed:1}));
-  if(!lit)b.ex('spark',104,20,3.6,'#FFE07A')};
+};
 VB.ncpalmsign='0 0 120 146';
 // Plastic Flamingo Pair (140x180): two pink lawn flamingos on wire legs, each on one leg; one looks up, one pecks. Ground y 174
 PROP.ncflamingos=function(b){const G=174;b.shadow(42,G,24,4);b.shadow(104,G-2,22,4);
   [[38,G-1],[106,G-3]].forEach(([x,y])=>{tuft(b,x-6,y+1,4);tuft(b,x+10,y,3.4)});
   flamingo(b,40,G-48,.92,1,{leg:51});flamingo(b,104,G-38,.92,-1,{leg:38});
-  b.ex('heart',126,26,4,'#F7B2C4')};
+};
 VB.ncflamingos='0 0 140 180';
 // Felt Palm Tree (120x220): a soft felt palm (stitched fronds, a felt trunk, felt coconuts) in a pink-and-white striped pot. Ground y 214
 PROP.ncfeltpalm=function(b){const G=214;b.shadow(60,G,34,4.5);
@@ -342,7 +342,7 @@ PROP.ncfeltpalm=function(b){const G=214;b.shadow(60,G,34,4.5);
   const pot=[[30,170],[90,170],[84,210],[36,210]],str=[];for(let k=0;k<4;k++){const x=34+k*16;str.push({pts:[[x,166],[x+8,166],[x+7,214],[x-1,214]],fill:NC.fl,k:0})}
   b.sh(pot,'#FFFFFF',{k:.08,hl:0,sh:'#E7C9D2',ho:.3,base:'#FFFFFF',marks:str});
   b.sh(RR(26,162,68,12,4),NC.teal,{k:.05,hatch:0,hl:0,lw:.9,base:NC.tealL});
-  b.ex('spark',104,40,4,'#FFE07A')};
+};
 VB.ncfeltpalm='0 0 120 220';
 // Sunset Deckchair (180x150): a wooden deckchair with a sling in sunset stripes, under a small pink-and-teal parasol. Ground y 144
 PROP.ncdeckchair=function(b){const G=144;b.shadow(92,G,70,5);
@@ -357,7 +357,7 @@ PROP.ncdeckchair=function(b){const G=144;b.shadow(92,G,70,5);
   b.sh(sl,'#FFFFFF',{k:.25,hl:0,sh:'#9A6A88',ho:.25,base:'#FFFFFF',marks:bands,inner:b.st([68,86,104].map(x=>b.jl(x,44,x+(x-86)*.04,116,.3)).join(''),INK,1,.5)});
   b.ln([[44,42],[128,42]],{w:4,col:NC.woodD});b.ln([[50,112],[122,112]],{w:3.6,col:NC.woodD});
   b.ln([[52,112],[60,G]],{w:3.4,col:NC.woodD});b.ln([[120,112],[112,G]],{w:3.4,col:NC.woodD});
-  tuft(b,26,G,4);b.ex('spark',20,40,3.6,'#FFE07A')};
+  tuft(b,40,G,4)};
 VB.ncdeckchair='0 0 180 150';
 // Little Boombox (140x100): a chunky teal stereo, two big round speakers, a cassette window, three buttons, a carry handle. Plays nothing. Ground y 94
 PROP.ncboombox=function(b){const G=94;b.shadow(70,G,58,4);
@@ -368,7 +368,7 @@ PROP.ncboombox=function(b){const G=94;b.shadow(70,G,58,4);
     b.sh(E(x,y,22,22,22),NC.pink,{nofill:1,lw:.6});b.sh(E(x,y,4.6,4.6,10),NC.pinkL,{k:.05,hatch:0,hl:0,lw:.6,base:'#FFFFFF'});b.raw(b.st(`M${x-13} ${y-9}q4 -6 10 -7`,'#FFFFFF',1.6,.55),'top')});
   b.sh(RR(60,48,20,30,3),'#FFF2DA',{k:0,hatch:0,hl:0,lw:.8,base:'#FFF9EC',marks:[{pts:RR(62,58,16,10,2),fill:'#7E6E86',k:0}]});
   [[66,63],[74,63]].forEach(([x,y])=>b.sh(E(x,y,2.6,2.6,8),'#FFFFFF',{k:0,hatch:0,hl:0,lw:.5,top:1}));
-  b.ex('heart',126,12,3.6,'#F7B2C4')};
+};
 VB.ncboombox='0 0 140 100';
 // Coconut Water Bowl (120x80): a low bowl painted like half a coconut (brown fibre outside, a white rim), full of plain fresh water. Ground y 74
 PROP.nccocobowl=function(b){const G=74,cx=60,cy=40,rx=48,ry=13;b.shadow(60,G,52,4.5);
