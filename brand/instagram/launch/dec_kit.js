@@ -55,8 +55,12 @@ const KIT_PAGE = () => {
     ink(root) { const sv = s(), inv = sv.getScreenCTM().inverse(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
       const toW = (r) => { const a = new DOMPoint(r.left, r.top).matrixTransform(inv), z = new DOMPoint(r.right, r.bottom).matrixTransform(inv); return [a.x, a.y, z.x, z.y]; };
       const SH = 'path,ellipse,circle,rect,polygon,polyline,line,text,image,use'; for (const e of (root.matches(SH) ? [root] : []).concat([...root.querySelectorAll(SH)])) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
-        const fill = e.getAttribute('fill') || cs.fill, stroke = e.getAttribute('stroke') || cs.stroke; if ((/^(none|transparent)$/.test(fill) || /rgba\(0, 0, 0, 0\)/.test(fill)) && (!stroke || /^none$/.test(stroke))) continue;
-        let o = 1, hid = false; for (let q = e; q && q !== sv; q = q.parentNode) { if (q.getAttribute && q.getAttribute('opacity') != null) o *= +q.getAttribute('opacity'); if (q.style && (q.style.visibility === 'hidden' || q.style.display === 'none')) hid = true; } if (o < 0.05 || hid) continue;
+        const fill = e.getAttribute('fill') || cs.fill, stroke = e.getAttribute('stroke') || cs.stroke;
+        const noFill = /^(none|transparent)$/.test(fill) || /rgba\(0, 0, 0, 0\)/.test(fill) || +cs.fillOpacity <= 0.05, noStroke = !stroke || /^none$/.test(stroke) || +cs.strokeOpacity <= 0.05 || +cs.strokeWidth === 0;
+        if (noFill && noStroke) continue;
+        // a stroke-only hatch inside a clip-path: its box is the unclipped one (wider than it draws); the shape it is clipped to is measured on its own
+        if (noFill && (e.closest('[clip-path]') || cs.clipPath !== 'none')) continue;
+        let o = 1, hid = false; for (let q = e; q && q !== sv; q = q.parentNode) { if (q.nodeType !== 1) break; o *= +getComputedStyle(q).opacity; if (q.getAttribute('opacity') != null && !q.style.opacity) o *= 1; if (q.style && (q.style.visibility === 'hidden' || q.style.display === 'none')) hid = true; } if (o < 0.05 || hid) continue;
         const r = e.getBoundingClientRect(); if (!r.width && !r.height) continue; const w = toW(r), sw = (parseFloat(e.getAttribute('stroke-width')) || 0) / 2;
         x0 = Math.min(x0, w[0] - sw); y0 = Math.min(y0, w[1] - sw); x1 = Math.max(x1, w[2] + sw); y1 = Math.max(y1, w[3] + sw); }
       return x0 < 1e8 ? [x0, y0, x1, y1].map((v) => Math.round(v * 10) / 10) : null; },
