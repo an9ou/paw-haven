@@ -34,7 +34,7 @@ function makePlan({ VOD, keys, camOf, extra = {}, CAMS, sway = { r: 3, period: 6
 
 // ---------------- capture ----------------
 const VIEW = '#view svg.world{position:fixed!important;left:0!important;top:0!important;width:540px!important;height:960px!important;max-width:none!important;max-height:none!important;'
-  + 'z-index:2147483000!important;transform:none!important;margin:0!important}[class$="-hl"],#bowlG,#messG,#zzz,#ballLayer{display:none!important}#toasts,#devBtn{display:none!important}'
+  + 'z-index:2147483000!important;transform:none!important;translate:none!important;margin:0!important}[class$="-hl"],#bowlG,#messG,#zzz,#ballLayer{display:none!important}#toasts,#devBtn{display:none!important}'
   + '#view,#view *{overflow:visible!important}';
 // page helpers (one function, run once a place): window.__K
 const KIT_PAGE = () => {
@@ -54,16 +54,20 @@ const KIT_PAGE = () => {
     // the drawn box (world units) of what an element visibly draws
     ink(root) { const sv = s(), inv = sv.getScreenCTM().inverse(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
       const toW = (r) => { const a = new DOMPoint(r.left, r.top).matrixTransform(inv), z = new DOMPoint(r.right, r.bottom).matrixTransform(inv); return [a.x, a.y, z.x, z.y]; };
-      for (const e of root.querySelectorAll('path,ellipse,circle,rect,polygon,polyline,line,text,image,use')) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      const SH = 'path,ellipse,circle,rect,polygon,polyline,line,text,image,use'; for (const e of (root.matches(SH) ? [root] : []).concat([...root.querySelectorAll(SH)])) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
         const fill = e.getAttribute('fill') || cs.fill, stroke = e.getAttribute('stroke') || cs.stroke; if ((/^(none|transparent)$/.test(fill) || /rgba\(0, 0, 0, 0\)/.test(fill)) && (!stroke || /^none$/.test(stroke))) continue;
         let o = 1, hid = false; for (let q = e; q && q !== sv; q = q.parentNode) { if (q.getAttribute && q.getAttribute('opacity') != null) o *= +q.getAttribute('opacity'); if (q.style && (q.style.visibility === 'hidden' || q.style.display === 'none')) hid = true; } if (o < 0.05 || hid) continue;
         const r = e.getBoundingClientRect(); if (!r.width && !r.height) continue; const w = toW(r), sw = (parseFloat(e.getAttribute('stroke-width')) || 0) / 2;
         x0 = Math.min(x0, w[0] - sw); y0 = Math.min(y0, w[1] - sw); x1 = Math.max(x1, w[2] + sw); y1 = Math.max(y1, w[3] + sw); }
       return x0 < 1e8 ? [x0, y0, x1, y1].map((v) => Math.round(v * 10) / 10) : null; },
     // the props' drawn boxes: the floor props (#pack > .gr-prop), our foreground things ([data-fg]) and the Reel's own selectors (name: selector)
-    props(extra) { const o = {};
-      document.querySelectorAll('#pack > .gr-prop').forEach((e, i) => { const k = e.getAttribute('data-prop') || ('prop' + i); const b = K.ink(e); if (b) o[k] = b; });
+    props(extra, split) { const o = {};
+      // a prop made of things spread over the floor (split: e.g. the woods' mushrooms) is measured thing by thing, not as one wide box
+      document.querySelectorAll('#pack > .gr-prop').forEach((e, i) => { const k = e.getAttribute('data-prop') || ('prop' + i);
+        if ((split || []).includes(k)) { let r = e; while (r.children.length === 1 || (r.children.length === 2 && r.firstElementChild.tagName === 'defs')) r = r.lastElementChild; let n = 0; [...r.children].forEach((c, j) => { const b = K.ink(c); if (b) { o[k + ':' + j] = b; n++; } }); o['__split_' + k] = [n, r.tagName, r.children.length]; if (n) return; }
+        const b = K.ink(e); if (b) o[k] = b; });
       document.querySelectorAll('[data-fg]').forEach((e) => { if (e.style.display === 'none') return; const b = K.ink(e); if (b) o['fg:' + e.getAttribute('data-fg')] = b; });
+      Object.assign(o, K.extra || {});   // the Reel's own boxes of the drawing's things (dress sets K.extra)
       for (const [k, sel] of Object.entries(extra || {})) document.querySelectorAll(sel).forEach((e, i) => { const b = K.ink(e); if (b) o[k + (i ? ':' + i : '')] = b; });
       return o; },
     // copy a foreground thing: an SVG string at (frame px of its top left at a camera's rest, px size), or a clone of an element of the scene
@@ -106,7 +110,7 @@ function capture(cfg) {
     await cdp.send('Emulation.setDeviceMetricsOverride', cfg.phone ? { width: 540, height: 960, deviceScaleFactor: 2, mobile: false } : { width: 1280, height: 980, deviceScaleFactor: 2, mobile: false });
     await p().waitForTimeout(600); await t.calm(); await t.lu(); await settle();
     facts.layout = await ev(() => document.documentElement.dataset.layout);
-    if (facts.layout !== (cfg.phone ? 'phone' : 'desktop')) throw new Error('the layout is ' + facts.layout);
+    facts.layout = facts.layout || 'desktop'; if ((facts.layout === 'phone') !== !!cfg.phone) throw new Error('the layout is ' + facts.layout);
     facts.lang = await ev(() => document.documentElement.lang);
     facts.jst = await ev(() => window.__paw.rh.jst());
     if (facts.jst !== cfg.date) throw new Error('the game date is ' + facts.jst + ', not ' + cfg.date);
@@ -132,14 +136,14 @@ function capture(cfg) {
       await cfg.places[place].dress(ev, cams);
       await ev(NOODLE_PAGE, [id, Object.fromEntries(cams.map((c) => [c.k, c])), cfg.Q, cfg.FEET]);
       if (cfg.cueJs) await ev(cfg.cueJs);
-      for (const c of cams) { await ev((k) => window.__K.show(k), c.k); facts.props[c.k] = await ev((sel) => window.__K.props(sel), cfg.propSel || {}); }
+      for (const c of cams) { await ev((k) => window.__K.show(k), c.k); facts.props[c.k] = await ev(([sel, sp]) => window.__K.props(sel, sp), [cfg.propSel || {}, cfg.split || []]); }
       console.log('props', JSON.stringify(facts.props).slice(0, 1200));
       return cams;
     };
     if (LAYOUT) {   // one still per camera and pose, to place things
       for (const place of cfg.order) { const cams = await enter(place);
         for (const c of cams) for (const [pose, expr] of cfg.layoutPoses || [['idle', null]]) {
-          await ev((o) => window.__N.set(o), Object.assign({ cam: c.k, pose, face: c.face, expr }, cfg.layoutSet ? cfg.layoutSet(c.k) : {})); await p().waitForTimeout(250);
+          await ev((o) => { window.__N.set(o); if (window.__cue) window.__cue(o); }, Object.assign({ cam: c.k, pose, face: c.face, expr }, cfg.layoutSet ? cfg.layoutSet(c.k) : {})); await p().waitForTimeout(250);
           if (cfg.frameJs) await ev(cfg.frameJs, cfg.layoutT ? cfg.layoutT(c.k) : 99);
           const m = await ev((vb) => window.__N.frame(vb), vbOf({ x0: c.x0, y0: -c.OY / c.S, S: c.S }));
           console.log('layout', c.k, pose, expr, JSON.stringify(m.box), 'w', Math.round(m.box[2] - m.box[0]), 'h', Math.round(m.box[3] - m.box[1]), 'feet', m.feet);
@@ -172,6 +176,7 @@ function capture(cfg) {
       await releaseClock(p());
       facts.draws = (facts.draws || []).concat([[place, n0, n - 1, new Set(facts.frames.slice(n0).map((f) => f.draws)).size]]);
     }
+    if (cfg.endFacts) facts.end = await ev(cfg.endFacts);
     facts.clock = 'frozen page clock, ' + (1000 / FPS).toFixed(4) + ' ms a frame'; facts.n = to + 1; facts.vo = VOJ.dur;
     if (!process.env.FROM) fs.writeFileSync(path.join(OUT, 'facts.json'), JSON.stringify(facts));
     console.log('wrote', to + 1 - from, 'frames', JSON.stringify(facts.draws));
