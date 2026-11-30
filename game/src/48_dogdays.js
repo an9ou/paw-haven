@@ -177,8 +177,8 @@ function ddTrackRows(L, d) {
     if (!lv && typeof TK_PLACES !== 'undefined' && typeof tkOn === 'function' && tkOn()) { const tk = Object.keys(TK_PLACES).filter((k) => TK_PLACES[k].bond === L).map(ddPlaceName); if (L === TK_STATION_BOND) tk.unshift(ddPlaceName('station')); if (tk.length) add('map', tt('dd.tr_tokyo', 'Tokyo: {list}', { list: tlist(tk) })); }
     const shop = TOYS.concat(CLOTHES).filter((x) => x.bond === L && notShop(x) && !lv).map((x) => shNameAny(x.n)).concat(typeof twTools === 'function' ? twTools().filter((x) => x.bond === L).map((x) => tt('shop.gene_sniffer', 'Gene Sniffer')) : []);
     if (shop.length) add('shop', tt('dd.tr_shop', 'Shop: {list}', { list: tlist(shop) }));
-    HOUSES.forEach((h) => { if (h.bond === L && !h.reward && !h.fm && !lv) add('house', tt('core.unlock_house', 'House: {house}', { house: tItem(h.n) })); });
-    const home = BEDS.filter((b) => b.bond === L && !b.fm).map((b) => tdata('beds.' + tid(b.n) + '.n', b.n)).concat(Object.keys(HM_DECOR).filter((n) => HM_DECOR[n].bond === L && !HM_DECOR[n].fest && !HM_DECOR[n].ed).map((n) => tdata('hm_decor.' + tid(n) + '.n', n)));
+    HOUSES.forEach((h) => { if (h.bond === L && !h.reward && !h.fm && !h.nc && !lv) add('house', tt('core.unlock_house', 'House: {house}', { house: tItem(h.n) })); });
+    const home = BEDS.filter((b) => b.bond === L && !b.fm && !b.nc).map((b) => tdata('beds.' + tid(b.n) + '.n', b.n)).concat(Object.keys(HM_DECOR).filter((n) => HM_DECOR[n].bond === L && !HM_DECOR[n].fest && !HM_DECOR[n].ed).map((n) => tdata('hm_decor.' + tid(n) + '.n', n)));
     if (home.length && !lv) add('decor', tt('dd.tr_home', 'For the home: {list}', { list: tlist(home) }));
     SPOT_RULES.forEach((r, i) => { if (r && r.bond === L) add('spots', tt('dd.tr_spot', 'Room for dog number {n} (with its other rules)', { n: i })); });
     if (L === 2) { if (!lv) add('garden', tt('dd.tr_garden', 'The veggie patch')); if (typeof fwOn === 'function' && fwOn()) add('heart', tt('dd.tr_party', 'A Bond 2 party with a gift')); }

@@ -1,0 +1,25 @@
+/* v2.34 Nice City (tag nc, V234.md 3 and 4): the stall sheet is the shop sheet (.panel.shop) with the Festive Market's rules (50_market.css), by
+   selector here for .nc-pop (never .fm-pop: a market closing closes only .fm-pop sheets). Phone rules under html[data-layout="phone"] (PHONE.md):
+   taps 44 px, text 15 px, no sideways scroll. */
+.nc-pop .nc-lead{margin:0 0 6px}
+.nc-pop .nc-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.nc-pop .nc-tabs .btn{min-height:46px}
+.nc-pop .nc-grid{max-height:min(54vh,520px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+.nc-pop .nc-card.lockd{opacity:.7}
+.nc-pop .nc-card .art.house svg{max-height:96px}
+.panel.nc-pop .nc-foot{margin:0 auto 4px 10px;padding:2px 0;font-size:17px;font-weight:700}
+.panel.nc-pop .nc-ks{margin:0 10px 4px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.panel.nc-pop .nc-ks .btn{min-height:44px}
+html[data-layout="phone"] .panel.nc-pop .nc-foot{font-size:15px;margin-bottom:12px}
+html[data-layout="phone"] .panel.nc-pop .nc-ks{font-size:15px}
+html[data-layout="phone"] .nc-pop .nc-grid{max-height:none}
+html[data-layout="phone"] .nc-pop .nc-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+html[data-layout="phone"] .nc-pop .nc-tabs .btn{flex:none;font-size:16px}
+#view svg.world .nc-stall-sign{pointer-events:none}
+/* at the boardwalk (#stage.nchere, 61_nicecity.js ncArrive) wide screens hang the HUD's Next tags at the right, clear of the name board (the fmhere rule) */
+html:not([data-layout="phone"]) #stage.nchere #hud{position:relative}
+html:not([data-layout="phone"]) #stage.nchere #hud :is(.bond,#lvBtn){position:static}
+html:not([data-layout="phone"]) #stage.nchere #hud :is(.fw-next,.lv-next){left:auto;right:16px;top:calc(100% + 4px)}
+html:not([data-layout="phone"]) #stage.nchere #hud:has(#fwNext:not([hidden])) .lv-next{top:calc(100% + 49px)}
+html:not([data-layout="phone"]) #stage.nchere #hud .fw-next .fw-nlong{display:none}
+html:not([data-layout="phone"]) #stage.nchere #hud .fw-next .fw-nshort{display:inline}
