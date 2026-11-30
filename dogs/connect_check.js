@@ -29,7 +29,7 @@ const MK = [// [anchor in frame(), part that starts there]
   ['  // neck: a short tube from the chest to the head, behind the body\n', 'neck'], ['  h.shape(bp.map(B),s.col,', 'body'],
   ["  if(body&&body!=='Superhero Cape'&&body!=='Tutu'&&!sheet)drawCoat", 'outfit'], ['  drawHaunch(h,s,L,B);\n', 'legs'], ["  if(body==='Tutu')drawCoat", 'outfit'],
   ["  if(L.paw){h._legPass='raised'", 'legs'], ['  if(s.ruff&&!sheet)drawRuff', 'ruff'], ['  if(neck&&RUFF2[neck]', 'outfit'], ['  if(!sheet)drawEars(h,s,L,HT,false);', 'ears'],
-  ['  if(s.topknot&&!hat&&', 'topknot'], ['  {const hf=s.hfluff===undefined', 'head'], ['  {const a0=h.acc.length;drawFace(h,s,L,HT);', 'face'],
+  ['  if(s.topknot&&', 'topknot'], ['  {const hf=s.hfluff===undefined', 'head'], ['  {const a0=h.acc.length;drawFace(h,s,L,HT);', 'face'],
   ["  if(eyes&&pose!=='sleep'&&!sheet)", 'outfit'], ['  if(!sheet)drawEars(h,s,L,HT,true);', 'ears'], ["  if(body==='Ghost Sheet'){drawGhost", 'outfit'],
   ['  if(s.wet)wetDrops(h,s,L,B,HT,bp,hp,k,', 'fx'], ['  return {h,L};\n}\n// marks draw on both body and head', 'end']];
 const EAR = ['    let p=earPose(s,L,e);\n', "h.acc.push('<!--P:ear-->');"];
