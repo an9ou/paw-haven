@@ -178,6 +178,7 @@ function fitS(s,max,w,fam){ let z=max; while(z>20){ const k=inkOf(s,z,fam||F); i
 // a cream crayon card (the owner's own voice: the hook, the closing line, the ask), its text block centred in it
 function card(o, top, op){ const W0=o.w||790, x0=CX-W0/2, L=[];
   (o.lines||[]).forEach((l)=>L.push({s:l.s, size:fitS(l.s,l.size||66,W0-90), fill:l.fill||C_.PEN, pitch:l.pitch||(l.size||66)*1.08, op:l.op}));
+  for(let i=0;i<L.length-1;i++){ const p=inkOf(L[i].s,L[i].size,F), q=inkOf(L[i+1].s,L[i+1].size,F); L[i].pitch=Math.max(L[i].pitch, p.D+q.A+16); }   // no text on text: 16 px of ink gap at least
   const hh=o.h||(L.reduce((a,l,i)=>a+(i<L.length-1?l.pitch:l.size*0.75),0)+70);
   // a line with its own opacity (the hook's punchline fades in): every line is always laid out, so the block stays centred
   let tx=centred(L, CX, top+hh/2, F).svg; L.forEach((l,i)=>{ if(l.op==null) return; let n=-1; tx=tx.replace(/<text /g,(m)=>(++n===i?'<text opacity="'+f2(l.op)+'" ':m)); });
@@ -185,6 +186,8 @@ function card(o, top, op){ const W0=o.w||790, x0=CX-W0/2, L=[];
 // a neon parody card: plum night, a pink crayon border and a teal inner line, sunset-coloured words with a dark outline (our own look, our own fonts)
 function neon(o, top, op, tf){ const W0=o.w||790, x0=CX-W0/2, L=[];
   (o.lines||[]).forEach((l)=>L.push({s:l.s, size:fitS(l.s,l.size||80,W0-100,l.fam||F), fill:l.fill||C_.ORANGE, pitch:l.pitch||(l.size||80)*1.02, fam:l.fam||F}));
+  // no text on text (owner): each line's pitch at least its ink's descent + the next line's ink ascent + 18 px
+  for(let i=0;i<L.length-1;i++){ const a=inkOf(L[i].s,L[i].size,L[0].fam), b=inkOf(L[i+1].s,L[i+1].size,L[0].fam); L[i].pitch=Math.max(L[i].pitch, a.D+b.A+18); }
   const hh=o.h||(L.reduce((a,l,i)=>a+(i<L.length-1?l.pitch:l.size*0.75),0)+72);
   // one family per box (centred() measures with one face): the lines share the first line's family
   const t=centred(L, CX, top+hh/2, L[0].fam).svg.replace(/<text /g,'<text stroke="'+C_.PLUM+'" stroke-width="10" stroke-linejoin="round" paint-order="stroke" ');
@@ -237,7 +240,7 @@ function frame(t){
       const k=b.k==='hook'?'noodle_idle_curious_right':'noodle_crouch_curious_right', d=DR[k];
       a+=N(k,kf(k,t,b.at),b.k==='hook'?atFeet(k,NCX+8,WFEET,NZ):[d.x0,186,78,WFEET,NZ],sway());   // low and long: the crouch from x 66, clear of the dig patch
       // the hook: the apology from frame 0, the punchline fades in at 1.0 s
-      if(b.k==='hook') ov+=card({lines:[{s:WD.hook[0],size:58},{s:WD.hook[1],size:58,pitch:86},{s:WD.hook[2],size:78,fill:C_.RED,op:sm((lt-1.0)/0.12)}], w:660}, CARD_TOP, 1).svg;   // 660 wide: clear of the line where it leaves the cottage
+      if(b.k==='hook') ov+=card({lines:[{s:WD.hook[0],size:56},{s:WD.hook[1],size:56,pitch:82},{s:WD.hook[2],size:74,fill:C_.RED,op:sm((lt-1.0)/0.12)}], w:660}, CARD_TOP, 1).svg;   // 660 wide: clear of the line where it leaves the cottage
       else ov+=card({lines:[{s:WD.meanwhile[0],size:68},{s:WD.meanwhile[1],size:68}]}, CARD_TOP, cop).svg;
     } else if(b.k==='title'||b.k==='sneak'){
       // along the fence, Noodle low and sneaky (crouch, the game's curious face), creeping left under the washing to the red sock
@@ -288,8 +291,15 @@ function frame(t){
   $('scnov').innerHTML=so; $('art').innerHTML=a; $('ov').innerHTML=ov; $('ec').innerHTML=ec;
   return check(t, b, fade); }
 // ---- the checks ----
+// no text touching text (owner, 30 Nov 2026): in every box, the ink boxes of any two lines (canvas measureText, the same measure as centreCheck)
+// keep at least gap px apart
+function inkApartCheck(root,gap){ const bad=[], n=(e,a)=>parseFloat(e.getAttribute(a)||0);
+  root.querySelectorAll('g[data-box]').forEach((g)=>{ const ts=[...g.querySelectorAll(':scope>text')].map((e)=>{ const k=inkOf(e.textContent,n(e,'font-size'),e.getAttribute('font-family')), x=n(e,'x'), y=n(e,'y'); return {s:e.textContent,l:x-k.L,r:x+k.R,t:y-k.A,b:y+k.D}; });
+    for(let i=0;i<ts.length;i++) for(let j=i+1;j<ts.length;j++){ const a=ts[i], c=ts[j], g2=Math.max(c.l-a.r, a.l-c.r, c.t-a.b, a.t-c.b); if(g2<gap) bad.push('"'+a.s+'" and "'+c.s+'" '+g2.toFixed(1)+' px'); } });
+  return bad; }
 function check(t, b, fade){
   const bad=centreCheck($('st')); if(bad.length) return 'not centred: '+bad.join('; ');
+  const tt=inkApartCheck($('st'),12); if(tt.length) return 'text on text: '+tt.join('; ');
   const outS=safeCheck($('st')); if(outS.length) return 'outside SAFE: '+outS.join('; ');
   const near=apartCheck($('st'),28); if(near.length) return 'too close: '+near.join('; ')+' | '+[...$('st').querySelectorAll('[data-apart]')].map((e)=>{ const r=e.getBoundingClientRect(); return e.getAttribute('data-apart')+' '+[r.left,r.top,r.right,r.bottom].map(Math.round); }).join('; ');
   if(fade<=0) return '';
