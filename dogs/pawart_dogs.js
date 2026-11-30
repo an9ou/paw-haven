@@ -2153,7 +2153,8 @@ function ncFlamingo(h,c,z,cl){cl=cl||hmCl;const nk=[[c[0]+z*.7,c[1]-z*.2],[c[0]+
 // stripe bands across the garment just outlined (body-local x from x0 to x1 for each col), kept inside its line, an ink seam at each inner edge
 function ncBlocks(h,s,B,bands,f){const b=s.body,yy=x=>b.ry*(f+.08)*Math.sqrt(Math.max(0,1-Math.pow(x/(b.rx*(f+.04)),2)))+2;
   h.part(true);bands.forEach(([x0,x1,col,sl])=>{const a0=b.rx*x0,a1=b.rx*x1,d=(sl||0)*b.rx;h.shape([[a0+d,-yy(a0)-2],[a1+d,-yy(a1)-2],[a1-d,yy(a1)+2],[a0-d,yy(a0)+2]].map(B).map(hmCl),col,{noline:1,ox:0,oy:0,step:7,famp:.6})});h.part(false);
-  bands.forEach(([x0,,,sl],i)=>{if(!i)return;const a=b.rx*x0,d=(sl||0)*b.rx,y=yy(a)*.9;h.line([[a+d,-y],[a+d*.3,-y*.3],[a-d*.3,y*.3],[a-d,y]].map(B).map(hmCl),1.8,INK,.5)})}
+  const seams=[];bands.forEach(([x0,x1,,sl])=>[x0,x1].forEach(x=>{if(x>-1&&x<1&&!seams.some(q=>Math.abs(q[0]-x)<1e-6))seams.push([x,sl])}));// only the edges between two bands
+  seams.forEach(([x0,sl])=>{const a=b.rx*x0,d=(sl||0)*b.rx,y=yy(a)*.9;h.line([[a+d,-y],[a+d*.3,-y*.3],[a-d*.3,y*.3],[a-d,y]].map(B).map(hmCl),1.8,INK,.5)})}
 
 /* 1. Flamingo Shirt: a loose teal holiday shirt, a pale collar, white buttons down the front, two pink flamingos and two palm leaves */
 BODY2['Flamingo Shirt']=function(h,s,L,B,p){const b=s.body,f=s.fluff?1.12:1.08,lp=p.map(q=>[q[0]*1.03,q[1]*1.04]);
