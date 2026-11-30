@@ -64,7 +64,7 @@ const now = () => Math.floor(Date.now() / 1000);
     const q = (sql, ...a) => DB.raw.prepare(sql).get(...a);
     const n = (sql, ...a) => DB.raw.prepare(sql).get(...a).n;
     const hook = (ev, sig) => { const raw = typeof ev === 'string' ? ev : JSON.stringify(ev); return call('POST', '/shop/webhook', raw, null, { 'Stripe-Signature': sig === undefined ? sign(raw, now()) : sig, 'Content-Type': 'application/json; charset=utf-8' }); };
-    const PRICE_OF = { supporter: 'price_sup123', tokyo: 'price_tok123', cozy: 'price_coz123', robo: 'price_rob123', sprinkler: 'price_spr123', bowl: 'price_bow123', comfort: 'price_com123', coins_1k: 'price_c1k123', coins_3k: 'price_c3k123', coins_8k: 'price_c8k123' };
+    const PRICE_OF = { nicecity: 'price_nic123', supporter: 'price_sup123', tokyo: 'price_tok123', cozy: 'price_coz123', robo: 'price_rob123', sprinkler: 'price_spr123', bowl: 'price_bow123', comfort: 'price_com123', coins_1k: 'price_c1k123', coins_3k: 'price_c3k123', coins_8k: 'price_c8k123' };
     // What GET /checkout/sessions/:id returns. The Worker grants from this, not from the event body.
     const remember = (sid, uid, item, pi) => { stripe.detail[sid] = { id: sid, object: 'checkout.session', status: 'complete', payment_status: 'paid', client_reference_id: uid, metadata: { item, user: uid }, amount_total: 499, currency: 'hkd', payment_intent: pi, line_items: { object: 'list', data: [{ quantity: 1, price: { id: PRICE_OF[item] || 'price_missing', object: 'price' } }] } }; };
     const paid = (sid, uid, item, pi, type) => { remember(sid, uid, item, pi); return { id: 'evt_' + sid + (type ? '_b' : ''), type: type || 'checkout.session.completed', data: { object: { id: sid, object: 'checkout.session', payment_status: 'paid', client_reference_id: uid, metadata: { item, user: uid }, amount_total: 499, currency: 'hkd', payment_intent: pi } } }; };
@@ -92,10 +92,11 @@ const now = () => Math.floor(Date.now() / 1000);
     sec('2. catalog');
     r = await call('GET', '/shop/catalog');
     const items = (r.json && r.json.items) || [];
-    ok(r.status === 200 && items.length === 10, 'GET /shop/catalog needs no session and lists 10 items: ' + r.status);
+    ok(r.status === 200 && items.length === 11, 'GET /shop/catalog needs no session and lists 11 items (v2.34: + nicecity): ' + r.status);
     const by = Object.fromEntries(items.map((x) => [x.id, x]));
     ok(by.supporter.usd === 499 && by.supporter.once && by.coins_1k.usd === 99 && !by.coins_1k.once && by.tokyo.usd === 299 && by.robo.usd === 199 && by.bowl.usd === 99 && by.comfort.usd === 299, 'USD cents and once flags as in V224.md 1');
     ok(by.supporter.on && by.comfort.on && by.coins_8k.on === false, 'on: a Stripe price is set (coins_8k has none here)');
+    ok(by.nicecity && by.nicecity.usd === 299 && by.nicecity.once === true && by.nicecity.on === false, 'v2.34: nicecity (Nice City Sunset) is in the catalog, 299 cents, once, on: false until its price id is in SHOP_PRICES: ' + JSON.stringify(by.nicecity));
     ok(!r.text.includes('price_'), 'the catalog never shows the Stripe price ids');
 
     sec('3. checkout');
@@ -109,6 +110,8 @@ const now = () => Math.floor(Date.now() / 1000);
     }
     r = await call('POST', '/shop/checkout', { item: 'coins_8k' }, A.token);
     ok(r.status === 503 && r.json.error === 'shop_closed', 'an item with no Stripe price: shop_closed');
+    r = await call('POST', '/shop/checkout', { item: 'nicecity' }, A.token);
+    ok(r.status === 503 && r.json.error === 'shop_closed' && !n('select count(*) as n from shop_holds where item = ?', 'nicecity'), 'v2.34: nicecity without its price id in SHOP_PRICES: 503 shop_closed, no hold');
     ok(stripe.calls.length === 0, 'refusals never reach Stripe');
     r = await call('POST', '/shop/checkout', { item: 'supporter' }, A.token, { Origin: 'https://test.doodledoggo.app' });
     ok(r.status === 503 && r.json.error === 'shop_closed' && r.headers.get('access-control-allow-origin') === 'https://test.doodledoggo.app' && stripe.calls.length === 0, 'the test copy (test.doodledoggo.app): CORS yes, but checkout is shop_closed and never reaches Stripe');
@@ -331,8 +334,16 @@ const now = () => Math.floor(Date.now() / 1000);
     r = await call('POST', '/friends/add', { code: pa.code }, B.token); ok(r.status === 200, 'B adds A as a friend');
     const yard = (extra) => ({ yard: Object.assign({ v: 1, name: [1, 1], house: 14, season: 'winter', dogs: [{ b: 0, c: null, o: 56, a: 'pup', s: 'm', sp: 0, n: 4 }], decor: [] }, extra || {}) });
     r = await call('PUT', '/friends/yard', yard({ ff: 1 }), A.token); ok(r.status === 200, 'A\'s yard with house 14 (Golden Paw Cottage), outfit 56 (the last v2.24 wearable) and ff 1 is taken');
-    r = await call('PUT', '/friends/yard', yard({ house: 15 }), A.token); ok(r.status === 400, 'house 15 is past FR_LIM.houses');
-    r = await call('PUT', '/friends/yard', yard({ dogs: [{ b: 0, c: null, o: 59, a: 'pup', s: 'm', sp: 0, n: 4 }] }), A.token); ok(r.status === 400, 'outfit 59 is past DC_LIM.outfit (58 since v2.25.5, 59 since v2.30)');
+    r = await call('PUT', '/friends/yard', yard({ house: 16 }), A.token); ok(r.status === 400, 'house 16 is past FR_LIM.houses (16 since v2.34)');
+    r = await call('PUT', '/friends/yard', yard({ dogs: [{ b: 0, c: null, o: 70, a: 'pup', s: 'm', sp: 0, n: 4 }] }), A.token); ok(r.status === 400, 'outfit 70 is past DC_LIM.outfit (58 since v2.25.5, 59 since v2.30, 70 since v2.34)');
+    r = await call('PUT', '/friends/yard', yard({ decor: [{ i: 42, x: 0, y: 0 }] }), A.token); ok(r.status === 400, 'decor 42 is past FR_LIM.decor (42 since v2.34)');
+    // v2.34 Nice City (V234.md 5): the new limits take the new indices (append only, so an older game copy sends nothing new)
+    r = await call('PUT', '/friends/yard', yard({ house: 15, decor: [{ i: 36, x: 140, y: 400 }, { i: 41, x: 900, y: 450 }], dogs: [{ b: 0, c: null, o: 59, a: 'pup', s: 'm', sp: 0, n: 4 }, { b: 1, c: null, o: 69, a: 'adult', s: 'f', sp: 0, n: 5 }], name: [2, 2] }), B.token);
+    ok(r.status === 200, 'v2.34: house 15 (the Sunset Bungalow), decor 36 and 41 (the Neon Palm Sign, the Coconut Water Bowl), outfits 59 and 69 (the Flamingo Shirt, the Sunset Bandana) are taken: ' + r.status + ' ' + r.text);
+    r = await call('PUT', '/card', card({ dogs: [{ b: 0, c: null, o: 69, a: 'adult', s: 'f', sp: 0, n: 3 }] }), B.token); ok(r.status === 200, 'v2.34: a Dog Card with outfit 69 is taken');
+    r = await call('PUT', '/card', card({ dogs: [{ b: 0, c: null, o: 70, a: 'adult', s: 'f', sp: 0, n: 3 }] }), B.token); ok(r.status === 400, 'and outfit 70 is refused');
+    r = await call('PUT', '/card', card(), B.token);
+    { const src0 = fs.readFileSync(path.join(ROOT, 'cloudflare', 'worker.js'), 'utf8'); ok(/const FR_LIM = \{ notes: 13, gifts: 49, decor: 42, houses: 16 \}/.test(src0) && /outfit: 70 \}/.test(src0), 'v2.34: FR_LIM gifts 49, decor 42, houses 16 and DC_LIM.outfit 70 in the Worker'); }
     r = await call('PUT', '/friends/yard', yard({ ff: 'x' }), A.token); ok(r.status === 400, 'a yard ff that is not a boolean: 400');
     r = await call('PUT', '/friends/yard', yard({ ff: true, name: [2, 2] }), B.token); ok(r.status === 200, 'B\'s yard with ff true is taken');
     ok(!/ff/.test(q('select data from yards where user_id = ?', A.id).data), 'the stored yard has no ff');
@@ -777,6 +788,43 @@ const now = () => Math.floor(Date.now() / 1000);
       await del(K6.id);
       r = await call('POST', '/shop/checkout', { item: 'coins_1k' }, (await account('Disp2@example.com')).token); ok(paused(r), 'a disputed account deleted: a new one with that email is paused');
       ok(/drop trigger if exists users_shop_keep/.test(fs.readFileSync(path.join(ROOT, 'cloudflare', 'schema_triggers.sql'), 'utf8')) && /addcol users shop_hash/.test(fs.readFileSync(path.join(ROOT, 'tools', 'cf_api_deploy.sh'), 'utf8')) && /schema_triggers\.sql/.test(fs.readFileSync(path.join(ROOT, 'tools', 'cf_api_deploy.sh'), 'utf8')), 'the deploy adds users.shop_hash and applies the trigger after the columns');
+    }
+
+    sec('24. v2.34 "Nice City Sunset" (nicecity): every once rule of V224.md 4, once its price id is in SHOP_PRICES');
+    {
+      const NC = await account('nicecity@example.com');
+      const PRICES_NC = JSON.stringify(Object.assign(JSON.parse(PRICES), { nicecity: 'price_nic123' }));
+      const creates = () => stripe.calls.filter((c) => c.o.method === 'POST' && /\/checkout\/sessions$/.test(c.url)).length;
+      env.SHOP_PRICES = PRICES; let c0 = creates();
+      r = await call('POST', '/shop/checkout', { item: 'nicecity' }, NC.token);
+      ok(r.status === 503 && r.json.error === 'shop_closed' && creates() === c0, 'no price id yet: 503 shop_closed, Stripe is not asked');
+      env.SHOP_PRICES = PRICES_NC;
+      r = await call('GET', '/shop/catalog'); const nc = ((r.json && r.json.items) || []).find((x) => x.id === 'nicecity');
+      ok(nc && nc.on === true && nc.usd === 299 && nc.once === true && !r.text.includes('price_'), 'with its price id: on: true in the catalog, and no price id shown: ' + JSON.stringify(nc));
+      c0 = creates();
+      r = await call('POST', '/shop/checkout', { item: 'nicecity' }, NC.token, { Origin: 'https://test.doodledoggo.app' });
+      ok(r.status === 503 && r.json.error === 'shop_closed' && creates() === c0, 'the test copy origin is refused (shop_closed) and never reaches Stripe');
+      r = await call('POST', '/shop/checkout', { item: 'nicecity' }, NC.token);
+      const f = stripe.calls[stripe.calls.length - 1].form, ncUrl = r.json && r.json.url, ncSid = ncUrl ? ncUrl.split('/').pop() : '';
+      ok(r.status === 200 && /^https:\/\/checkout\.stripe\.com\//.test(ncUrl) && f.get('line_items[0][price]') === 'price_nic123' && f.get('metadata[item]') === 'nicecity' && f.get('line_items[0][quantity]') === '1', 'checkout opens a Stripe Checkout with the nicecity price, quantity 1, metadata item nicecity');
+      r = await call('POST', '/shop/checkout', { item: 'nicecity' }, NC.token);
+      ok(r.status === 200 && r.json.url === ncUrl && creates() === c0 + 1, 'a second Pay tap while it is open returns the same url, no second session');
+      r = await hook(paid(ncSid, NC.id, 'nicecity', 'pi_test_nice0001'));
+      ok(r.status === 200 && q('select item from purchases where id = ?', ncSid).item === 'nicecity' && !n('select count(*) as n from shop_holds where user_id = ? and item = ?', NC.id, 'nicecity'), 'the paid webhook (re-read from Stripe, a known price id) inserts the purchase and drops the hold');
+      r = await call('POST', '/shop/checkout', { item: 'nicecity' }, NC.token); ok(r.status === 409 && r.json.error === 'owned', 'owned: 409 owned');
+      r = await call('GET', '/shop/owned', null, NC.token);
+      const rows = (r.json.purchases || []).filter((p) => p.item === 'nicecity');
+      ok(rows.length === 1 && rows[0].coins === 0 && !rows[0].refunded, 'GET /shop/owned: one nicecity row, no coins: ' + JSON.stringify(rows));
+      await hook({ id: 'evt_rf_nice0001', type: 'charge.refunded', data: { object: { id: 'ch_nice0001', payment_intent: 'pi_test_nice0001', refunded: true } } });
+      r = await call('GET', '/shop/owned', null, NC.token); ok(((r.json.purchases || []).find((p) => p.item === 'nicecity') || {}).refunded === true, 'a full refund marks the row refunded (the game takes the six looks back)');
+      r = await call('POST', '/shop/checkout', { item: 'nicecity' }, NC.token);
+      ok(r.status === 200 && /^https:\/\//.test(r.json.url), 'after a full refund it is for sale again (only the Supporter Pack is never for sale again)');
+      const again = r.json.url.split('/').pop();
+      await hook(paid(again, NC.id, 'nicecity', 'pi_test_nice0002'));
+      r = await call('POST', '/shop/checkout', { item: 'nicecity' }, NC.token); ok(r.status === 409 && r.json.error === 'owned', 'bought again: 409 owned');
+      await hook({ id: 'evt_rf_nice0002', type: 'charge.refunded', data: { object: { id: 'ch_nice0002', payment_intent: 'pi_test_nice0002', refunded: true } } });
+      r = await call('POST', '/shop/checkout', { item: 'nicecity' }, NC.token); ok(r.status === 409 && r.json.error === 'paused', 'refund protection holds for it: two full refunds pause paid items (409 paused)');
+      env.SHOP_PRICES = PRICES;
     }
 
     sec('10. the source');

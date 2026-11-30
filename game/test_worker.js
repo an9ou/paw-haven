@@ -234,7 +234,7 @@ async function checks(label, call, sql, mail) {
       ['no dogs', card({ dogs: [] })], ['5 dogs', card({ dogs: [dog(), dog(), dog(), dog(), dog()] })], ['dogs as an object', card({ dogs: { 0: dog() } })],
       ['a dog name as text', card({ dogs: [dog({ n: 'Mochi' })] })], ['a dog name index past the list', card({ dogs: [dog({ n: 120 })] })],
       ['a breed past the list', card({ dogs: [dog({ b: 40 })] })], ['a breed as text', card({ dogs: [dog({ b: 'shiba' })] })],
-      ['an outfit past the list', card({ dogs: [dog({ o: 59 })] })], ['an outfit as text', card({ dogs: [dog({ o: 'Red Bandana' })] })], ['an outfit under -1', card({ dogs: [dog({ o: -2 })] })],
+      ['an outfit past the list', card({ dogs: [dog({ o: 70 })] })], ['an outfit as text', card({ dogs: [dog({ o: 'Red Bandana' })] })], ['an outfit under -1', card({ dogs: [dog({ o: -2 })] })],
       ['an age that is not pup or adult', card({ dogs: [dog({ a: 'old' })] })], ['a sex that is not m or f', card({ dogs: [dog({ s: 'x' })] })], ['sparkle 2', card({ dogs: [dog({ sp: 2 })] })],
       ['a dog with an extra key', card({ dogs: [Object.assign(dog(), { name: 'Mochi' })] })], ['a dog missing a key', card({ dogs: [(() => { const d = dog(); delete d.sp; return d; })()] })],
       ['a coat allele not in the set', card({ dogs: [dog({ c: { B: ['B', 'x'] } })] })], ['a coat word', card({ dogs: [dog({ c: 'red' })] })], ['a coat with an unknown locus', card({ dogs: [dog({ c: { K: ['K', 'k'] } })] })], ['a tan-point allele not in the set', card({ dogs: [dog({ c: { A: ['at', 'ay'] } })] })], ['a red-intensity allele not in the set', card({ dogs: [dog({ c: { I: ['I', 'x'] } })] })], ['a red-intensity locus with one allele', card({ dogs: [dog({ c: { I: ['I'] } })] })],
@@ -325,7 +325,7 @@ async function checks(label, call, sql, mail) {
     const fs = require('fs');
     const schemaTxt = fs.readFileSync(path.join(ROOT, 'cloudflare', 'schema.sql'), 'utf8');
     const workerSrc = fs.readFileSync(path.join(ROOT, 'cloudflare', 'worker.js'), 'utf8');
-    ok(workerSrc.includes('const FR_LIM = { notes: 13, gifts: 47, decor: 36, houses: 15 }'), 'FR_LIM is notes 13, gifts 47, decor 36, houses 15 (v2.33: + note 12, Say thanks; v2.24: + the Golden Paw Cottage; v2.25.5: + the Paw-Print Pennant at 31; v2.26: + the four yard toys at 32-35), next to the other limits');
+    ok(workerSrc.includes('const FR_LIM = { notes: 13, gifts: 49, decor: 42, houses: 16 }'), 'FR_LIM is notes 13, gifts 49, decor 42, houses 16 (v2.33: + note 12, Say thanks; v2.24: + the Golden Paw Cottage; v2.25.5: + the Paw-Print Pennant at 31; v2.26: + the four yard toys at 32-35; v2.34: + the two Nice City treats, the six Nice City decorations at 36-41 and the Sunset Bungalow at 15), next to the other limits');
     ok(workerSrc.includes('crypto.getRandomValues(b)'), 'friend codes are drawn with crypto.getRandomValues');
     for (const t of ['friend_ids', 'friends', 'friend_blocks', 'yards', 'friend_events']) {
       ok(new RegExp('create table if not exists ' + t + '\\b', 'i').test(schemaTxt), `schema creates ${t} if it is missing`);
@@ -472,7 +472,7 @@ async function checks(label, call, sql, mail) {
     ok((await frCall('PUT', '/friends/yard', { yard: yard(), extra: 1 }, yB.token)).json.error === 'bad', 'an extra field on the yard put is bad');
     const junk = [
       ['typed dog name', dog({ n: 'Mochi' })], ['dog name past the list', dog({ n: 120 })], ['breed past the list', dog({ b: 40 })],
-      ['breed as text', dog({ b: 'shiba' })], ['outfit past the list', dog({ o: 59 })], ['outfit under -1', dog({ o: -2 })],
+      ['breed as text', dog({ b: 'shiba' })], ['outfit past the list', dog({ o: 70 })], ['outfit under -1', dog({ o: -2 })],
       ['age not pup or adult', dog({ a: 'old' })], ['sex not m or f', dog({ s: 'x' })], ['sparkle 2', dog({ sp: 2 })],
       ['an extra dog key', Object.assign(dog(), { name: 'Pip' })], ['a missing dog key', (() => { const d = dog(); delete d.n; return d; })()],
       ['a bad allele', dog({ c: { B: ['B', 'x'] } })], ['a coat word', dog({ c: 'red' })], ['an unknown locus', dog({ c: { K: ['K', 'k'] } })],
@@ -486,10 +486,10 @@ async function checks(label, call, sql, mail) {
     }
     ok(!junkBad.length, `yard dogs use the Dog Card checks (${junk.length} kinds) ${junkBad.join(', ')}`);
     const yardBad = [
-      ['v is 2', yard({ v: 2 })], ['no season', yard({ season: 'fall' })], ['house past the list', yard({ house: 15 })],
+      ['v is 2', yard({ v: 2 })], ['no season', yard({ season: 'fall' })], ['house past the list', yard({ house: 16 })],
       ['6 dogs', yard({ dogs: [dog(), dog(), dog(), dog(), dog(), dog()] })],
       ['41 decor', yard({ decor: Array.from({ length: 41 }, (_, i) => ({ i: 0, x: i, y: 0 })) })],
-      ['decor index past the list', yard({ decor: [{ i: 36, x: 0, y: 0 }] })],
+      ['decor index past the list', yard({ decor: [{ i: 42, x: 0, y: 0 }] })],
       ['x past 1200', yard({ decor: [{ i: 0, x: 1201, y: 0 }] })], ['y past 800', yard({ decor: [{ i: 0, x: 0, y: 801 }] })],
       ['x negative', yard({ decor: [{ i: 0, x: -1, y: 0 }] })], ['x not an integer', yard({ decor: [{ i: 0, x: 1.5, y: 0 }] })],
       ['x as text', yard({ decor: [{ i: 0, x: '10', y: 0 }] })], ['an extra decor key', yard({ decor: [{ i: 0, x: 0, y: 0, z: 1 }] })],
@@ -523,12 +523,12 @@ async function checks(label, call, sql, mail) {
     // sends: per Japan day, friends only
     ok((await frCall('POST', '/friends/send', { fid: pyB.fid, kind: 'note', data: { i: 12 } }, yA.token)).json.error === 'bad', 'a note past the 12 lines is bad');
     ok((await frCall('POST', '/friends/send', { fid: pyB.fid, kind: 'note', data: { i: 0, text: 'hi' } }, yA.token)).json.error === 'bad', 'a note cannot carry typed text');
-    ok((await frCall('POST', '/friends/send', { fid: pyB.fid, kind: 'gift', data: { i: 47, n: 1 } }, yA.token)).json.error === 'bad', 'a gift past the list is bad');
+    ok((await frCall('POST', '/friends/send', { fid: pyB.fid, kind: 'gift', data: { i: 49, n: 1 } }, yA.token)).json.error === 'bad', 'a gift past the list (49, v2.34) is bad');
     ok((await frCall('POST', '/friends/send', { fid: pyB.fid, kind: 'gift', data: { i: 0, n: 2 } }, yA.token)).json.error === 'bad', 'a gift sends exactly one');
     ok((await frCall('POST', '/friends/send', { fid: pyA.fid, kind: 'pet' }, yS.token)).json.error === 'not_found', 'only a friend can send');
     ok((await frCall('POST', '/friends/send', { fid: pyB.fid, kind: 'wave' }, yA.token)).json.error === 'bad', 'kind has to be pet, note, gift or walk');
     ok((await frCall('POST', '/friends/send', { fid: pyB.fid, kind: 'walk', data: { dog: 5, mine: dog() } }, yA.token)).json.error === 'bad', 'a walk dog index is 0 to 4');
-    ok((await frCall('POST', '/friends/send', { fid: pyB.fid, kind: 'walk', data: { dog: 0, mine: dog(), t: 47 } }, yA.token)).json.error === 'bad', 'a walk treasure past the gift list is bad');
+    ok((await frCall('POST', '/friends/send', { fid: pyB.fid, kind: 'walk', data: { dog: 0, mine: dog(), t: 49 } }, yA.token)).json.error === 'bad', 'a walk treasure past the gift list (49, v2.34) is bad');
     ok((await frCall('POST', '/friends/send', { fid: pyB.fid, kind: 'walk', data: { dog: 0, mine: dog({ c: { M: ['M', 'M'] } }) } }, yA.token)).json.error === 'bad', 'the walking leader is checked like a Dog Card dog');
     res = await frCall('POST', '/friends/send', { fid: pyB.fid, kind: 'pet' }, yA.token);
     ok(res.status === 200 && res.json.ok === true, 'the first pet today is kept');

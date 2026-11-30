@@ -130,10 +130,10 @@ const sec = (s) => console.log('--- ' + s);
 
     sec('3. Dog Cards: outfit 58 (the Friendship Bandana) is allowed, 59 not');
     const src = fs.readFileSync(path.join(ROOT, 'cloudflare', 'worker.js'), 'utf8');
-    ok(/outfit: 59 \}/.test(src), 'DC_LIM.outfit 59');
+    ok(/outfit: 70 \}/.test(src), 'DC_LIM.outfit 70 (59 since v2.30; v2.34 Nice City: + 11)');
     const gsrc = fs.readFileSync(path.join(ROOT, 'game', 'src', '40_dogcards.js'), 'utf8');
     const list = gsrc.match(/const DC_OUTFITS = \[([\s\S]*?)\];/)[1].replace(/\/\/[^\n]*/g, '').match(/'[^']*'/g);
-    ok(list.length === 59 && list[58] === "'Friendship Bandana'", 'the game list is 59 long and ends with the Friendship Bandana: ' + list.length);
+    ok(list.length === 70 && list[58] === "'Friendship Bandana'" && list[69] === "'Sunset Bandana'", 'the game list is 70 long: the Friendship Bandana at 58, then the v2.34 Nice City eleven: ' + list.length);
 
     sec('4. town goal: posts');
     const G = await player(false, 0), H = await player(true, 3);
