@@ -33,7 +33,7 @@ Scored with `python3 .claude/skills/ig-reel/hookscore.py` (19 options). Used: **
 
 **Mt. Fuji Lookout (`fujihill`) in snow**, 2 Dec 2026, by day, desktop layout: the torii, the bench and the bare tree hung with the Winter Lights, stone lanterns, stepping stones, falling snow (Mt. Fuji itself is hidden in snow, as the game draws it; the Reel does not claim it). Maple Woods was tried first (the snowiest firs), but its gate and treeline stand where Noodle's tall poses go (the snow on his back in the cold pose, the proud star), so no framing kept him 28 px clear of them; the Lookout's front is open.
 
-Layout (different from Wednesday's): the place up top, **one card on the open snow of its front** (x 60..850, y 690..920), Noodle big on the snow in front (feet y 1400, 567 px long standing; his drawn box always y 954..1420). Two cameras at the same height, S 2.2: C1 the bench and the sign (the lit tree at the right edge), C2 the torii and its lanterns (cut at stage 4). Below the drawing the snow goes on (its colour, its speckle, its snow patches copied) with two of the Lookout's own stone lanterns near the camera.
+Layout (different from Wednesday's; second version after the 30 Nov review "no big blank areas"): the place up top drawn big (**S 3.0**: the torii with its lights, lanterns and stepping stones, or the bench with its lights and the sign), **one card on the open snow of its front** (x 60..850, y 695..920), Noodle big on the snow in front (feet y 1398, 567 px long standing; his drawn box always y 952..1417). Two cameras at the same height: C1 the bench and the sign, C2 the torii and its lanterns (cut at stage 4). Below the drawing the snow goes on (its colour, its speckle, its snow patches), and **the Lookout's own things stand near the camera**: a stone lantern right of Noodle (100 px or more from him), and along the bottom a stone lantern, the little hokora shrine and the bare tree with its jizo.
 
 ## Script
 
@@ -67,10 +67,11 @@ House words: no "sell", no "breed", no em dash, no itch.io; doodledoggo.app only
 ## Checks
 
 - Frozen page clock (`frozen_clock.js`), frame n at n/30 + 0.0001, the game's timers stopped, the Lookout drawn once in the take; the camera drifts on a 3 px circle; one camera cut (stage 4).
-- **Every frame (828)** passes `centreCheck()`, `safeCheck()`, `apartCheck()` at 28 px; the card and Noodle inside x 60..850, y 270..1440; Noodle and the card 28 px or more from every prop in the frame (the torii, its two stone lanterns, the hokora, the momiji, the bench, the sign, the bowl, the lit tree).
-- **checkFrames: doubled [] in all eight runs.** Medians 0.27 / 0.28 / 0.29 / 0.30 / 0.68 / 0.34 / 0.33 / 0.33; smallest changes 0.17 to 0.26. Jumps only at the card cuts (with the face or pose cue on the same frame), the jacket going on, the proud face, and the steps of the game's crayon pose animation (every 10 frames).
+- **Every frame (828)** passes `centreCheck()`, `safeCheck()`, `apartCheck()` at 28 px; the card and Noodle inside x 60..850, y 270..1440; Noodle and the card 28 px or more from every prop in the frame (the torii, its two stone lanterns, the hokora, the momiji, the bench, the sign, the bowl, the lit tree, and the things copied near the camera).
+- **checkFrames: doubled [] in all eight runs** (second version). Medians 0.22 to 0.64; smallest changes 0.08 to 0.25 (each above a tenth of its run's median). Jumps only at the card cuts (with the face or pose cue on the same frame), the jacket going on, the proud face, and the steps of the game's crayon pose animation (every 10 frames).
 - Looked at 1x: stills of every beat, a 1x crop at 15.5 s, the 10-still contact sheet of the final MP4.
 - ffprobe: h264 1080 x 1920, 30/1 fps, 828 frames, 27.60 s; AAC 44.1 kHz stereo.
+- Second version: captured again with the bigger cameras; the sound is the first cut's, copied unchanged (byte-identical AAC). Same hook, lines, voice and timing.
 
 ## Remake
 

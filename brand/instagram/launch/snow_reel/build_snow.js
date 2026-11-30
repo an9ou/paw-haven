@@ -1,6 +1,6 @@
 // "POV: your dog's first snow day. Don't miss stage 4." (Thu 3 Dec 2026; script, shots, hook scores and facts: docs/marketing/SNOW_REEL.md).
 // English cut only, 1080 x 1920, 30 fps. The picture is the game footage of capture_snow.js (Mt. Fuji Lookout in snow on 2 Dec 2026, on the frozen
-// page clock). This script lays one card on the open snow between the place and Noodle (x 60..850, y 690..920): the hook, then six stages, each with a red crayon stage
+// page clock). This script lays one card on the open snow between the place and Noodle (x 60..850, y 695..920): the hook, then six stages, each with a red crayon stage
 // badge and its words (stage 4 and stage 6 are the dachshund's own snow lines in the game, stage 5 the Puffer Jacket's own warm-wear words and
 // drawing), then the ask with an arrow down, then our standard end card for 2.5 s. Every name and line is checked against main below.
 // Voice: Noodle, Kokoro af_bella 1.1x (vo_snow.json). Music: the game's own music for the Lookout in snow (mods/pawaudio.js, the context the game's
@@ -59,7 +59,7 @@ const allText = JSON.stringify([HOOK, STAGE, ASK]);
 const inner = (s) => s.trim().replace(/^<\?xml[^>]*>/, '').replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/<title>[^<]*<\/title>/g, '');
 const js = fs.readFileSync(path.join(CAPS, 'items', 'jacket.svg'), 'utf8'); if (!/viewBox="0 0 64 64"/.test(js) || />\?<\/text>/.test(js)) throw new Error('no jacket drawing');
 const defs = `<symbol id="it_jacket" viewBox="0 0 64 64">${inner(js)}</symbol>`;
-const CARD = [60, 690, 850, 920];
+const CARD = [60, 695, 850, 920];
 
 const pageJs = `
 const CARD=${JSON.stringify(CARD)}, HOOK=${JSON.stringify(HOOK)}, STAGE=${JSON.stringify(STAGE)}, ASK=${JSON.stringify(ASK)};
