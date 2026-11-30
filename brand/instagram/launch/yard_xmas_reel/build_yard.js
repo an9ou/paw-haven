@@ -1,7 +1,7 @@
 // "Your dog's yard vs Noodle's Christmas yard. Don't lie: 1 to 10?" (Fri 4 Dec 2026; script, shots, hook scores and facts:
 // docs/marketing/YARD_XMAS_REEL.md). English cut only, 1080 x 1920, 30 fps. The picture is the game footage of capture_yard.js (Noodle's Home Yard
 // in snow on 2 Dec 2026, the finished yard in frame 1, then from the Cardboard Box each thing popping in on its beat, on the frozen page clock).
-// This script lays one card in the sky above the yard (x 60..850, y 280..498): the game's drawing of the thing (PawArt.item), its name, its price
+// This script lays one card under Noodle (x 60..850, y 1210..1440; second version, the yard drawn big with a camera on each thing as it pops in): the game's drawing of the thing (PawArt.item), its name, its price
 // and where it is sold, and a row of seven crayon stars that fill as the yard fills; then "Be honest: 1 to 10?" with an arrow down, then our
 // standard end card for 2.5 s. Every name, price and line is checked against main below. Voice: Noodle, Kokoro af_bella 1.1x (vo_yard.json).
 // Music: the Winter Market's Christmas tune (mods/pawaudio.js 'wxmas', v2.33.2) 11 dB under the voice; the game's xp sparkle on every pop.
@@ -10,7 +10,7 @@
 //   ONLY=stills (TS=a,b,...), CHECK=1, FRAMES=a-b, LOOSE=1 (../dec_kit.js).
 const path = require('path'), fs = require('fs');
 const kit = require('../dec_kit.js');
-const { plan, CAMS, DATE, DECOR, KENNEL, BOX, SWEATER, KENNEL_POP } = require('./capture_yard.js');
+const { plan, CAMS, CAM_OF, DATE, DECOR, KENNEL, BOX, SWEATER, KENNEL_POP } = require('./capture_yard.js');
 const ROOT = path.join(__dirname, '..', '..', '..', '..'), OUT = __dirname;
 const ART_ROOT = process.env.ART_ROOT ? path.resolve(process.env.ART_ROOT) : ROOT;
 const WORK = path.resolve(process.argv[2] || 'yard_work'), VO = path.resolve(process.argv[3] || path.join(WORK, 'vo'));
@@ -51,10 +51,10 @@ need(/^Your yard, day, snow, winter$/.test(FACTS.place.yard.scene) && FACTS.plac
 need(FACTS.houseBefore === BOX && FACTS.decorBefore.length === 0 && FACTS.warm === true, 'the yard before: the Cardboard Box, nothing out, Noodle warm in the sweater');
 need(FACTS.end.house === KENNEL && DECOR.every((d) => FACTS.end.out.includes(d.n)) && FACTS.end.body === SWEATER && FACTS.end.warm === true, 'the yard after: ' + JSON.stringify(FACTS.end));
 need(FACTS.tapes.yard === 2, 'the yard\'s washi-tape corners');
-// every thing that pops is inside the safe zone (x 60..850, y 270..1440) at the camera's rest, with the sway's 2 px
-{ const C = CAMS.C1, pr = FACTS.props.C1; const boxes = { house: pr.house }; Object.keys(pr).filter((k) => /^decor/.test(k)).forEach((k) => { boxes[k] = pr[k]; });
-  for (const [k, q] of Object.entries(boxes)) { const b = [(q[0] - C.x0) * C.S, q[1] * C.S + C.OY, (q[2] - C.x0) * C.S, q[3] * C.S + C.OY];
-    need(b[0] >= 58 && b[2] <= 852 && b[1] >= 270 && b[3] <= 1440, k + ' is outside the safe zone: ' + b.map(Math.round)); } }
+// every thing that pops is inside the safe zone (x 60..850, y 270..1440): all of them in the wide shot, each in its own camera (the sway's 2 px allowed)
+{ const PB = FACTS.end.popBoxes; need(PB && Object.keys(PB).length === 7, 'the capture has no pop boxes');
+  const inSafe = (c, q) => { const b = [(q[0] - c.x0) * c.S, q[1] * c.S + c.OY, (q[2] - c.x0) * c.S, q[3] * c.S + c.OY]; return b[0] >= 58 && b[2] <= 852 && b[1] >= 268 && b[3] <= 1442 ? '' : b.map(Math.round).join(','); };
+  for (const [k, q] of Object.entries(PB)) { const w = inSafe(CAMS.W, q), o = inSafe(CAMS[CAM_OF[k]], q); need(!w && !o, k + ' is outside the safe zone: wide ' + w + ' own ' + o); } }
 
 // ---- the words ----
 const ITEMS = [{ k: 'kennel', n: KENNEL, price: 900 }].concat(DECOR.map((d) => ({ k: d.k, n: d.n, price: PRICE[d.k] })));
@@ -68,7 +68,7 @@ const allText = JSON.stringify([HOOK, HOOKSUB, BEFORE, SHOW, ASK, ITEMS.map((i) 
 const inner = (s) => s.trim().replace(/^<\?xml[^>]*>/, '').replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/<title>[^<]*<\/title>/g, '');
 const defs = ITEMS.concat([{ k: 'box' }]).map((it) => { const s = fs.readFileSync(path.join(CAPS, 'items', it.k + '.svg'), 'utf8'), vb = /viewBox="([^"]+)"/.exec(s);
   if (!vb || />\?<\/text>/.test(s)) throw new Error('no drawing for ' + it.k); return `<symbol id="it_${it.k}" viewBox="${vb[1]}">${inner(s)}</symbol>`; }).join('');
-const CARD = [60, 280, 850, 498];
+const CARD = [60, 1210, 850, 1440];   // under Noodle (30 Nov review: the yard drawn big above him; its clouds and fence leave no sky band for it)
 const POPS = Object.fromEntries([['kennel', P.B.kennel + KENNEL_POP]].concat(DECOR.map((d) => [d.k, P.B[d.k] + 0.04])));
 
 const pageJs = `

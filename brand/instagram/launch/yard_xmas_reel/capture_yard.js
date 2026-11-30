@@ -11,9 +11,15 @@
 //   NODE_PATH=$(npm root -g) node brand/instagram/launch/yard_xmas_reel/capture_yard.js <main> <caps dir> <vo dir>        ONLY=layout: stills
 const path = require('path');
 const kit = require('../dec_kit.js');
-const DATE = '2026-12-02', Q = 2.4, FEET = 1400;
-const CAMS = { C1: { place: 'yard', S: 1.0, x0: 2, OY: 505, nx: 440, face: 'left' } };
-const SWAY = { r: 2, period: 6 };   // 2 px: the yard is tall in the frame, the card and Noodle sit 30 px from its clouds and its snow heap
+const DATE = '2026-12-02', Q = 2.4, FEET = 1158;
+// (30 Nov review "the yard must fill the frame": the yard drawn big, a camera on each thing as it pops in, a wider shot at the start and the end)
+// Every camera keeps the snow heap's foot (world y 594) at frame y 854, so Noodle (feet y 1158, his top 887 or lower) is 30 px under it; the card
+// is under Noodle (y 1204..1440). W: the whole yard; one camera per thing, the thing in the middle (S 2.0; the fairy lights hang on the fence, so
+// their camera is S 1.5 to keep them under y 270).
+const cam = (S, x0) => ({ place: 'yard', S, x0, OY: +(854 - 594 * S).toFixed(1), nx: 440, face: 'left' });
+const CAMS = { W: cam(1.0, 2), K: cam(2.0, 460), FIR: cam(2.0, 258), LAN: cam(2.0, 353), PRE: cam(2.0, 152), SNO: cam(2.0, 125), LIG: cam(1.5, 280), SLE: cam(2.0, 294) };
+const CAM_OF = { hook: 'W', kennel: 'K', fir: 'FIR', lantern: 'LAN', presents: 'PRE', snowman: 'SNO', lights: 'LIG', sled: 'SLE', show: 'W', ask: 'W' };
+const SWAY = { r: 2, period: 6 };   // 2 px: Noodle's top sits 33 px under the snow heap's foot
 const SKY = '#D4DEE8', SNOW = '#F0F5EF';   // the yard's sky at the drawing's top and its snow at its foot, as the game draws them (measured)
 const SWEATER = 'Very Ugly Sweater', KENNEL = 'Gingerbread Kennel', BOX = 'Cardboard Box';
 // the Reel's order (the buy order), each thing's beat; move: where the player moves it after (world x, y of its top left)
@@ -21,22 +27,25 @@ const DECOR = [
   { k: 'fir', n: 'Felt Fir Tree', move: [440, 300] }, { k: 'lantern', n: 'Star Lantern', move: [550, 400] }, { k: 'presents', n: 'Present Pile', move: [330, 440] },
   { k: 'snowman', n: 'Yard Snowman', move: [310, 300] }, { k: 'lights', n: 'Candy-Cane Fairy Lights', move: [640, 215] }, { k: 'sled', n: 'Red Wooden Sled', move: [455, 462] },
 ];
-const PATCHES = [{ at: [150, 1560], k: 1.2 }, { at: [760, 1610], k: 1.1 }, { at: [430, 1800], k: 1.3 }, { at: [990, 1480], k: 1.0 }, { at: [90, 1900], k: 1.1 }, { at: [900, 1900], k: 1.2 }];
+const PATCHES = [{ at: [470, 1600], k: 1.2 }, { at: [1000, 1500], k: 1.0 }];
+// the yard's own things near the camera, in frame px (the middle of their foot, their width): a bush right of Noodle, bushes and the planter under the card
+const FG = [{ prop: 'bushL', at: [930, 1168], w: 260 }, { prop: 'bushF', at: [200, 1690], w: 380 }, { prop: 'planter', at: [620, 1680], w: 300 }, { prop: 'bushL', at: [960, 1700], w: 300 },
+  { prop: 'bushF', at: [110, 1915], w: 460 }, { prop: 'bushL', at: [560, 1910], w: 330 }, { prop: 'bushF', at: [930, 1918], w: 420 }];
 const KEYS = ['hook', 'kennel', 'fir', 'lantern', 'presents', 'snowman', 'lights', 'sled', 'show', 'ask'];
 const KENNEL_POP = 1.25;   // into the kennel beat: "It started as a box. Then:" ... the kennel pops in
 function plan(VOD) {
-  return kit.makePlan({ VOD, keys: KEYS, camOf: Object.fromEntries(KEYS.map((k) => [k, 'C1'])), extra: { ask: 0.6 }, CAMS, sway: SWAY,
+  return kit.makePlan({ VOD, keys: KEYS, camOf: CAM_OF, extra: { ask: 0.6 }, CAMS, sway: SWAY,
     cuesOf: (B) => [
       // Noodle's poses stay low (the yard's snowdrifts are 28 px over his head): happy, sit, idle with hearts, blep or wink
-      { t: 0, cam: 'C1', pose: 'happy', face: 'left', expr: null },
-      { t: B.kennel - 0.06, before: true, pose: 'sit', face: 'left', expr: null },
+      { t: 0, cam: 'W', pose: 'happy', face: 'left', expr: null },
+      { t: B.kennel - 0.06, cam: 'K', before: true, pose: 'sit', face: 'left', expr: null },
       { t: B.kennel + KENNEL_POP, pop: 'kennel', pose: 'happy', face: 'left', expr: 'wink' },
-      ...DECOR.map((d, i) => ({ t: B[d.k] + 0.04, pop: d.k, pose: i % 2 ? 'sit' : 'happy', face: 'left', expr: i % 2 ? 'blep' : 'hearts' })),
-      { t: B.show - 0.06, pose: 'happy', face: 'right', expr: 'hearts' },
+      ...DECOR.flatMap((d, i) => [{ t: B[d.k] - 0.06, cam: CAM_OF[d.k] }, { t: B[d.k] + 0.04, pop: d.k, pose: i % 2 ? 'sit' : 'happy', face: 'left', expr: i % 2 ? 'blep' : 'hearts' }]),
+      { t: B.show - 0.06, cam: 'W', pose: 'happy', face: 'right', expr: 'hearts' },
       { t: B.ask - 0.06, pose: 'idle', face: 'right', expr: 'wink' },
     ] });
 }
-module.exports = { plan, CAMS, Q, FEET, DATE, KEYS, DECOR, KENNEL, BOX, SWEATER, KENNEL_POP };
+module.exports = { plan, CAMS, CAM_OF, Q, FEET, DATE, KEYS, DECOR, KENNEL, BOX, SWEATER, KENNEL_POP };
 
 if (require.main === module) {
   const DEV = path.resolve(process.argv[2] || '.'), OUT = path.resolve(process.argv[3] || 'yard_caps'), VO = process.env.ONLY === 'layout' ? null : path.resolve(process.argv[4] || path.join(OUT, '..', 'vo'));
@@ -44,8 +53,8 @@ if (require.main === module) {
   let boxHtml = null;
   kit.capture({ name: 'yard_capture', DEV, OUT, VO, date: DATE, weather: 'snow', time: 'day', phone: false, CAMS, Q, FEET, plan, order: ['yard'],
     propSel: { house: '#houseG', snowman: '#snowmanG', decor: '#decorG [data-decor]', mailbox: '#mailboxG', drift: '[aria-label^="Snowdrift"]', heap: '[aria-label^="Snow heap"]' },
-    layoutPoses: [['idle', null], ['happy', null], ['sit', null], ['happy', 'hearts'], ['happy', 'wink'], ['sit', 'blep'], ['idle', 'wink']],
     layoutT: () => 99,
+    layoutPoses: [['sit', null], ['sit', 'blep'], ['happy', 'hearts'], ['idle', 'wink']],
     setup: async (t, ev) => {
       await t.home('yard'); await t.p.waitForTimeout(800);
       // the sweater on (bought at Baker Bea's stall: S.inv.clothes), the kennel bought (S.inv.houses), the house still the Cardboard Box
@@ -67,7 +76,7 @@ if (require.main === module) {
       if (!boxHtml) { boxHtml = await ev(() => { const h = document.querySelector('#houseG'); return { html: h.innerHTML, label: h.getAttribute('aria-label') }; });
         await ev((K) => { window.__paw.S.house = K; window.__paw.saveNow(); }, KENNEL); await t.home('yard'); await t.p.waitForTimeout(1200); }
     },
-    endFacts: () => ({ rewrap: window.__rewrap || 0, houses: document.querySelectorAll('#houseG').length, house: window.__paw.S.house, warm: window.__paw.fest.warm(), out: Object.keys(window.__paw.S.decor).filter((n) => window.__paw.S.decor[n].out), body: window.__paw.S.outfit.body }),
+    endFacts: () => ({ popBoxes: window.__popBoxes, rewrap: window.__rewrap || 0, houses: document.querySelectorAll('#houseG').length, house: window.__paw.S.house, warm: window.__paw.fest.warm(), out: Object.keys(window.__paw.S.decor).filter((n) => window.__paw.S.decor[n].out), body: window.__paw.S.outfit.body }),
     // the cues' own keys: before (the yard as it started), pop (a thing comes in); frameJs draws each thing hidden, popping or there
     cueJs: () => { window.__popAt = window.__popAt || {}; window.__cue = (c) => { if (c.before) { window.__popAt = { kennel: 1e9 }; window.__pops.forEach((p) => { window.__popAt[p.k] = 1e9; }); } if (c.pop) window.__popAt[c.pop] = c.t; }; },
     frameJs: (t) => { // the yard draws #houseG again when Noodle's pose changes (the dog and the house sort together): keep the new one in its wrapper
@@ -78,7 +87,7 @@ if (require.main === module) {
         if (k === 1) e.removeAttribute('transform'); else e.setAttribute('transform', 'translate(' + p.cx + ' ' + p.by + ') scale(' + k.toFixed(4) + ') translate(' + (-p.cx) + ' ' + (-p.by) + ')'); }
       const box = document.querySelector('[data-ext="boxBefore"]'); const ka = window.__popAt.kennel; if (box) box.style.display = (ka == null || t >= ka) ? 'none' : ''; },
     places: { yard: { dress: async (ev, cams) => {
-      await ev(([cams, SKY, SNOW, PATCHES, BOXHTML, DECOR]) => {
+      await ev(([cams, SKY, SNOW, PATCHES, BOXHTML, DECOR, FG]) => {
         const K = window.__K, s = K.s(), sc = s.querySelector('#sceneG > svg'), kids = [...sc.children], scg = document.getElementById('sceneG');
         const speck = kids.filter((e) => e.tagName === 'rect' && /^url\(#pw[a-z0-9]+\)$/.test(e.getAttribute('fill') || '') && e.getAttribute('height') === '600').pop();
         if (!speck) throw new Error('the yard\'s drawing changed');
@@ -91,8 +100,7 @@ if (require.main === module) {
         sc.setAttribute('overflow', 'visible'); K.rect(999.6, -3000, 400, 3285, SKY, scg, 'skyR');
         kids.filter((e) => e.tagName === 'rect' && +e.getAttribute('width') >= 990 && +e.getAttribute('y') === 0 && +e.getAttribute('height') < 600).forEach((e) => { const r = e.cloneNode(true); r.setAttribute('x', '999.6'); r.setAttribute('width', '400'); r.setAttribute('data-ext', 'skyRtex'); scg.parentNode.insertBefore(r, scg); });
         K.rect(999.6, 284.6, 400, 400, SNOW, scg, 'lawnR');
-        // near the camera, on the snow under the safe zone: the yard's own front bush and side bush, and one of Pip's snowdrifts, bigger
-        for (const c of cams) [['bushF', [120, 1700], 1.6], ['bushL', [930, 1640], 2.0], ['bushF', [700, 1915], 1.9]].forEach(([n, at, k], i) => { const src = document.querySelector('#pack > .gr-prop[data-prop="' + n + '"]'); if (!src) throw new Error('no ' + n); K.fgClone(src, c, at, k, n + i); });
+        for (const c of cams) FG.forEach((f, i) => { const src = document.querySelector('#pack > .gr-prop[data-prop="' + f.prop + '"]'); if (!src) throw new Error('no ' + f.prop); K.fgClone(src, c, f.at, f.w / (K.bb(src).width * c.S), f.prop + i); });
         const sp = speck.cloneNode(true); sp.setAttribute('y', '599.6'); sp.setAttribute('height', '4000'); sp.setAttribute('x', '-3000'); sp.setAttribute('width', '7000'); sp.setAttribute('data-ext', 'speck');
         scg.parentNode.insertBefore(sp, scg.nextSibling.nextSibling);
         // the yard's own snow patches copied onto the snow in front
@@ -110,7 +118,7 @@ if (require.main === module) {
         for (const p of window.__pops) { if (!p.el) throw new Error('not drawn: ' + p.k); const b = K.ink(p.el); p.cx = (b[0] + b[2]) / 2; p.by = b[3]; p.box = b;
           const w = document.createElementNS(K.NS, 'g'); w.setAttribute('data-pop', p.k); p.el.parentNode.insertBefore(w, p.el); w.appendChild(p.el); p.el = w; }
         window.__popBoxes = Object.fromEntries(window.__pops.map((p) => [p.k, p.box]));
-      }, [cams, SKY, SNOW, PATCHES, boxHtml, DECOR]);
+      }, [cams, SKY, SNOW, PATCHES, boxHtml, DECOR, FG]);
     } } },
   });
 }

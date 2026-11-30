@@ -32,25 +32,25 @@ The ask at the end is the brief's: "Be honest: 1 to 10?" with a red crayon arrow
 
 ## Script and shots
 
-One take of Noodle's **Home Yard on 2 Dec 2026 in snow** (Snow Days: Pip's two snowdrifts and the snow heap; the Winter Lights on the fence and the house), by day, desktop layout, the **whole yard** at 1 px a unit (x 2..1082; past the drawing's right edge its sky and snowy lawn go on, and its bare tree runs on as the game draws it). Layout (different from Wednesday's and Thursday's): **one card in the sky above the yard** (x 60..850, y 280..498), the yard in the middle, Noodle big on the snow in front (feet y 1400, 566 px long standing), the yard's own snowy bushes copied near the camera below him. Noodle wears the **Very Ugly Sweater** (warm wear from Baker Bea's Winter Stall), so in the snow he is warm, not shivering; with a warm dog in snow the game also draws its own little snowman on the garden bed.
+One take of Noodle's **Home Yard on 2 Dec 2026 in snow** (Snow Days: Pip's two snowdrifts and the snow heap; the Winter Lights on the fence and the house), by day, desktop layout. **Second version (30 Nov review "the yard must fill the frame"):** the yard is drawn big and the camera **cuts to each thing as it pops in** (S 2.0, the thing in the middle; the fairy lights hang on the fence, so their shot is S 1.5 to keep them under y 270); the hook, the show and the ask are a **wider shot of the whole yard** (S 1.0; past the drawing's right edge its sky and snowy lawn go on, and its bare tree runs on as the game draws it). Every camera keeps the snow heap's foot at frame y 854, so Noodle stands big on the snow in front (feet y 1158, 566 px long standing, his top always 30 px or more under the heap). The card is **under Noodle** (x 60..850, y 1210..1440): with the yard this big its clouds and fence leave no sky band in the safe zone. The yard's own snowy bushes and planter stand near the camera, one right of Noodle and two rows under the card, so no part of the frame is blank. Noodle wears the **Very Ugly Sweater** (warm wear from Baker Bea's Winter Stall), so in the snow he is warm, not shivering; with a warm dog in snow the game also draws its own little snowman on the garden bed.
 
 **How the things got there:** each was bought the way the Winter Market's buy does it (`fmBuy`: a decoration goes out at the game's own free spot, `hoFreeSpot`; the kennel goes in `S.inv.houses` and "Move in" sets `S.house`), in the Reel's order; then each was moved the way a player arranges the yard (the game's own move with its clamp, `__paw.ho.move`), so all sit inside the safe zone and clear of each other. Free spots and moves are in the capture's `facts.json` (`spots`).
 
 | Starts | Beat | Noodle says | Card | Yard / Noodle |
 |---|---|---|---|---|
-| 0.10 s | hook | "Your dog's yard versus Noodle's Christmas yard. Don't lie: one to ten?" (4.41 s) | "Your dog's yard vs / Noodle's Christmas yard." + red "Don't lie: 1 to 10?" | The **finished** yard; Noodle happy |
-| 5.06 s | kennel | "It started as a box. Then: the Gingerbread Kennel!" (3.13 s) | "It started as / a Cardboard Box" (its drawing), seven empty stars; at 1.25 s **Gingerbread Kennel**, "900 coins · Winter Market", one star | The yard **as it started**: the Cardboard Box, nothing out. The kennel pops in at 1.25 s; Noodle sits, then **wink** |
+| 0.10 s | hook (wide) | "Your dog's yard versus Noodle's Christmas yard. Don't lie: one to ten?" (4.41 s) | "Your dog's yard vs / Noodle's Christmas yard." + red "Don't lie: 1 to 10?" | The **finished** yard; Noodle happy |
+| 5.06 s | kennel (on the house) | "It started as a box. Then: the Gingerbread Kennel!" (3.13 s) | "It started as / a Cardboard Box" (its drawing), seven empty stars; at 1.25 s **Gingerbread Kennel**, "900 coins · Winter Market", one star | The yard **as it started**: the Cardboard Box, nothing out. The kennel pops in at 1.25 s; Noodle sits, then **wink** |
 | 8.74 s | fir | "A Felt Fir Tree. Real needles can upset a dog's tummy!" (3.27 s) | **Felt Fir Tree**, 140 coins · Winter Market | pops in; **hearts** |
 | 12.56 s | lantern | "A Star Lantern!" | **Star Lantern**, 110 coins | pops in; **blep** |
 | 14.08 s | presents | "A Present Pile. Empty. I checked." | **Present Pile**, 90 coins | pops in; **hearts** |
 | 16.86 s | snowman | "A Yard Snowman!" | **Yard Snowman**, 120 coins | pops in; **blep** |
 | 18.32 s | lights | "Candy-Cane Fairy Lights!" | **Candy-Cane Fairy Lights**, 100 coins | pop in on the fence; **hearts** |
 | 20.17 s | sled | "And a Red Wooden Sled!" | **Red Wooden Sled**, 110 coins | pops in; **blep** |
-| 21.84 s | show | "Ta-da! My Christmas yard!" | "Noodle's Christmas yard" + "7 things, 1,570 coins", seven gold stars | Noodle turns to us, happy, **hearts** (the proud "ta-da" star would rise into the snow heap's 28 px) |
-| 24.04 s | ask | "Be honest: one to ten?" (card +0.6 s) | "Be honest:" + red "1 to 10?", red arrow down | **wink** |
+| 21.84 s | show (wide) | "Ta-da! My Christmas yard!" | "Noodle's Christmas yard" + "7 things, 1,570 coins", seven gold stars | Noodle turns to us, happy, **hearts** (the proud "ta-da" star would rise into the snow heap's 28 px) |
+| 24.04 s | ask (wide) | "Be honest: one to ten?" (card +0.6 s) | "Be honest:" + red "1 to 10?", red arrow down | **wink** |
 | 26.60 s | end card | (music fades) | standard end card, 2.5 s | |
 
-Each pop is a small bounce from the thing's foot (0.6 s), frame-stepped on the frozen clock; a gold crayon star fills on the card for each thing in the yard.
+Each pop is a small bounce from the thing's foot (0.6 s), frame-stepped on the frozen clock, in its own shot (a cut on the beat); a gold crayon star fills on the card for each thing in the yard.
 
 Sound: **the Winter Market's Christmas tune** (`mods/pawaudio.js` `wxmas`, v2.33.2 "Sleigh bells": place `fmarket`, fest `winter`, tune `xmas`) 11 dB under the voice; the game's xp sparkle on every pop and its sparkle sting on the show.
 
@@ -73,10 +73,10 @@ House words: no "sell", no "breed", no em dash, no itch.io; doodledoggo.app only
 
 ## Checks
 
-- Frozen page clock (`frozen_clock.js`), frame n at n/30 + 0.0001, the game's timers stopped, the yard drawn once in the take (the game redraws only the dog house when Noodle's pose changes, as the dog and the house sort together; the capture keeps it in its pop wrapper, 11 times, `facts.end.rewrap`). The camera drifts on a 2 px circle (the card and Noodle sit about 30 px from the yard's clouds and snow heap).
-- **Every frame (873)** passes `centreCheck()`, `safeCheck()`, `apartCheck()` at 28 px; the card and Noodle inside x 60..850, y 270..1440; Noodle and the card 28 px or more from every prop in the frame (the house, the seven things, the mailbox, the bushes, the planter, the game's snowman, the snowdrifts and the snow heap, the clouds, sun, smoke and roof in the sky). Every thing that pops (the kennel and the six decorations) sits inside the safe zone.
-- **checkFrames: doubled [] in all ten runs.** Medians 0.35 to 0.41; smallest changes 0.19 to 0.29. Jumps only at the card cuts with their pops and face cues, the kennel's pop, and one step of the game's crayon pose animation.
-- Fix after the first full render: the show card's stars were off its middle; only frames 650..725 were rendered again (`FRAMES=650-725`, same sound), and their checks passed again.
+- Frozen page clock (`frozen_clock.js`), frame n at n/30 + 0.0001, the game's timers stopped, the yard drawn once in the take (the game redraws only the dog house when Noodle's pose changes, as the dog and the house sort together; the capture keeps it in its pop wrapper, 11 times, `facts.end.rewrap`). The camera drifts on a 2 px circle; it cuts only on beats (one camera a thing).
+- **Every frame (873)** passes `centreCheck()`, `safeCheck()`, `apartCheck()` at 28 px; the card and Noodle inside x 60..850, y 270..1440; Noodle and the card 28 px or more from every prop in the frame (the house, the seven things, the mailbox, the bushes, the planter, the game's snowman, the snowdrifts and the snow heap, the clouds, sun, smoke and roof in the sky). Every thing that pops (the kennel and the six decorations) sits inside the safe zone in the wide shot and in its own shot.
+- **checkFrames: doubled [] in all ten runs** (second version). Medians 0.38 to 0.50; smallest changes 0.13 to 0.36. Jumps only at the camera and card cuts with their pops and face cues, and the kennel's pop.
+- Second version: captured again with the new cameras; the sound is the first cut's, copied unchanged (byte-identical AAC). Same hook, lines, voice, timing and facts.
 - Looked at 1x: stills of every beat, 1x crops at 23.0 s, the 10-still contact sheet of the final MP4.
 - ffprobe: h264 1080 x 1920, 30/1 fps, 873 frames, 29.10 s; AAC 44.1 kHz stereo.
 
