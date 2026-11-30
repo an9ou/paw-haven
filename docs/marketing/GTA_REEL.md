@@ -123,3 +123,37 @@ The game's own music (`mods/pawaudio.js` `_render`): the yard at dusk under the 
 ## Still to do (only when the owner asks)
 
 - The cover, the captions (Instagram, TikTok, YouTube Shorts, X; doodledoggo.app only; say it is a joke, never that the game has sock stealing or missions), and a RedNote cut, after the owner approves this English cut.
+
+## RedNote cut and covers (30 Nov 2026)
+
+The owner asked for the RedNote version and both covers; the coordinator writes the captions. The two English MP4s are unchanged (md5 checked after the RedNote render).
+
+| File | What |
+|---|---|
+| `brand/instagram/launch/gta_reel/doodle-doggo-gta-joke-rednote.mp4` | RedNote / 小红书: 1080 x 1920, 30 fps, h264 + AAC stereo, **22.60 s (678 frames)**: the same picture and timing, every word in Simplified Chinese in LXGW WenKai, then the RedNote end card for 2.5 s (the logo, 治愈系蜡笔狗狗游戏 and only "搜 Doodle Doggo App", centred at (540, 960)). The same sound: mix.wav reused (md5 b1d73956...). |
+| `brand/instagram/launch/gta_reel/gta-cover.jpg` | English cover, 1080 x 1920, its own design: the neon GRAND THEFT SOCK card big, the pill "a GTA 6 parody", the full five-star WANTED meter, Noodle big with the game's guilty face ("oops") and the red sock held out of his mouth, at the fence foot under the washing line (its empty peg) at dusk, the logo on its own card. |
+| `brand/rednote/rednote-27-gta-sock.jpg` | RedNote cover, 3:4 (1080 x 1440): the same design cut at y 240..1680, in LXGW WenKai: 「侠盗猎袜」, 「GTA6 恶搞版」, 「通缉」 and the stars. |
+
+Rebuild: `REDNOTE=1 FRAMES=0-677 ... build_gta.js <work_zh>` with the English `mix.wav` copied into `<work_zh>` (FRAMES keeps it); covers with `ONLY=cover` and `REDNOTE=1 ONLY=cover`.
+
+**The zh words** (`vo_gta.json` `cards_zh`):
+
+| Beat | On screen |
+|---|---|
+| hook | 这几天没更新…… / 因为我在玩GTA6。 / then 面条可没闲着。 (red, at 1.0 s) |
+| meanwhile | 与此同时，面条开始了 / 它的“犯罪生涯”…… |
+| title | 侠盗猎袜 |
+| sneak | 通缉 (the meter) / 目标：红袜子 |
+| payoff | 任务完成 / 袜子 ×1, and the pill +1亲密度 (the game's own zh word for Bond: zh-Hans.json `garden.plus_bond` "+{n}亲密度。", checked by the build) |
+| closing | Doodle Doggo / 唯一的罪名是太可爱 |
+| ask | 今晚玩GTA6 / 还是Doodle Doggo？ / 评论区告诉我👇 |
+
+Noodle is 面条, as in the earlier RedNote cuts.
+
+**Title: 侠盗猎袜, not 袜子大盗.** 侠盗猎袜 is the exact counterpart of the English "GRAND THEFT SOCK": one character of the game's well-known Chinese nickname (侠盗猎车) swapped, 车 to 袜, so RedNote readers get the GTA joke at a glance; 袜子大盗 ("sock thief") is a fine phrase but loses the reference, and the reference is the trend. It stays our own words in our own font on our own neon crayon card: no logo styling, no 侠盗猎车手 lettering. The build stops on 侠盗猎车 (so the full title can't slip in), 任务成功, 尊重, 被捕, 你死了.
+
+**Layout.** The full frame with a 50 px margin (x 50..1030, y 40..1880) instead of Instagram's safe zone: everything in front, and each scene window with it, 85 px right (centred on x 540), so every distance to the props, the washing and the line is the English cut's. Cards fit the drawn ink of the Chinese glyphs; the ask card is three lines, 660 wide (clear of the line where it leaves the cottage). All the English cut's rules hold: no text on text (`inkApartCheck`, 12 px), text centred, 28 px apart, Noodle's outline and the sock 28 px off the props, the washing and the line (the grab contact excepted), Noodle 562 px standing, the frozen-clock drawings, the 0.0001 nudge.
+
+**Anti-ban.** No QR, link, domain, @ or handle; no other app or platform; nothing about posting or sending; the ask is a comment ask. The build stops on any of: a URL or `www.` / `.app` / `.com`, `@`, Instagram, YouTube, TikTok, itch, 微信, 朋友圈, QQ, 微博, 抖音, 小红书, WhatsApp, 链接, 网址, 官网, 二维码, 扫码, 下载, 私信我, 加我, 主页链接, 戳, 发帖, 发到, 发布到, 快拍, 帖子, tag, INS, in every word it shows (the Reel and the cover). "GTA6" is a game's name, not a platform.
+
+**Checks.** `CHECK=1`: all 678 frames pass; the render ran the same checks. `checkFrames()`: **0 doubled frames** in all ten moving runs (medians 0.10..1.14; the getaway 6.46); jumps only at the cuts and the in-beat pops (the punchline, the stars, the quick zoom 354..362, the +1亲密度 pill); off a cut only the game's keyframe swaps (under 2.5) and the six frames inside the getaway's pan (up to 8.5); the end card (603..677) is the still RedNote card. ffprobe: h264 1080 x 1920, 30/1 fps, 678 frames, 22.600 s; AAC 44.1 kHz stereo, 22.60 s. Both covers: centred text, `inkApartCheck`, 28 px apart (the title, the pill, the meter, Noodle with the sock, the logo), Noodle and the cards 28 px off the washing, the line and the props, everything inside x 40..1040, y 250..1670 (the RedNote crop keeps 240..1680). Looked at at 1x: the zh hook, title and ask cards, the RedNote end card, both covers. On the cover the sock is drawn a little smaller (0.75) to make room for the logo.

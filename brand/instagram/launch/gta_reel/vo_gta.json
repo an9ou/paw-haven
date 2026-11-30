@@ -1,14 +1,65 @@
 {
   "voice": "none: a text-only cut (GTA_REEL.md: the trend look is big banner text, and the silent copy for a trending sound in the app tells the same joke)",
   "cards": {
-    "hook": ["We didn't post for days.", "I was playing GTA 6.", "Noodle wasn't."],
-    "meanwhile": ["Meanwhile, Noodle started", "his own crime spree…"],
-    "title": ["GRAND THEFT", "SOCK"],
+    "hook": [
+      "We didn't post for days.",
+      "I was playing GTA 6.",
+      "Noodle wasn't."
+    ],
+    "meanwhile": [
+      "Meanwhile, Noodle started",
+      "his own crime spree…"
+    ],
+    "title": [
+      "GRAND THEFT",
+      "SOCK"
+    ],
     "mission": "Mission: the red sock",
     "wanted": "WANTED",
-    "payoff": ["MISSION COMPLETE", "one (1) sock"],
+    "payoff": [
+      "MISSION COMPLETE",
+      "one (1) sock"
+    ],
     "bond": "+1 Bond",
-    "closing": ["Doodle Doggo", "the only crime is cuteness."],
-    "ask": ["GTA 6 or Doodle Doggo", "tonight? 👇"]
+    "closing": [
+      "Doodle Doggo",
+      "the only crime is cuteness."
+    ],
+    "ask": [
+      "GTA 6 or Doodle Doggo",
+      "tonight? 👇"
+    ],
+    "cover": "a GTA 6 parody"
+  },
+  "cards_zh": {
+    "hook": [
+      "这几天没更新……",
+      "因为我在玩GTA6。",
+      "面条可没闲着。"
+    ],
+    "meanwhile": [
+      "与此同时，面条开始了",
+      "它的“犯罪生涯”……"
+    ],
+    "title": [
+      "侠盗猎袜"
+    ],
+    "mission": "目标：红袜子",
+    "wanted": "通缉",
+    "payoff": [
+      "任务完成",
+      "袜子 ×1"
+    ],
+    "bond": "+1亲密度",
+    "closing": [
+      "Doodle Doggo",
+      "唯一的罪名是太可爱"
+    ],
+    "ask": [
+      "今晚玩GTA6",
+      "还是Doodle Doggo？",
+      "评论区告诉我👇"
+    ],
+    "cover": "GTA6 恶搞版"
   }
 }

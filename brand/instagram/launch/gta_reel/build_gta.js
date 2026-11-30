@@ -25,7 +25,7 @@
 const path = require('path'), fs = require('fs'), cp = require('child_process');
 const { chromium } = require('playwright');
 const { CENTRE_JS, SAFE_JS } = require('../centre_text.js');
-const { ENDCARD_JS, handles } = require('../../../kids/endcard.js');
+const { ENDCARD_JS, handles, RN_FONT_CSS } = require('../../../kids/endcard.js');
 const { checkFrames } = require('../frozen_clock.js');
 const ROOT = path.join(__dirname, '..', '..', '..', '..'), OUT = __dirname;
 const ART_ROOT = process.env.ART_ROOT ? path.resolve(process.env.ART_ROOT) : ROOT;
@@ -35,7 +35,12 @@ fs.mkdirSync(path.join(WORK, 'f'), { recursive: true }); fs.mkdirSync(path.join(
 const FPS = 30, W = 1080, H = 1920, PEN = '#5B3D32', PAPER = '#FFF8EC', CREAM = '#FFFDF7', RED = '#D2473C';
 // the parody's neon colours (our own palette, picked off the game's dusk: plum night, sunset pink and orange, a teal for contrast)
 const PLUM = '#2E2146', PINK = '#FF6FAE', ORANGE = '#FFC46B', TEAL = '#5FE0CF';
-const WORDS = JSON.parse(fs.readFileSync(path.join(__dirname, 'vo_gta.json'), 'utf8')).cards;
+// REDNOTE=1 (the owner, 30 Nov 2026): the RedNote cut. Every word in Simplified Chinese (vo_gta.json cards_zh) in LXGW WenKai, the game's zh-Hans word for
+// Bond (亲密度, checked below); the full frame with a 50 px margin (no Instagram safe zone): everything in front, and each scene window with it, 85 px right
+// (centred on x 540); the RedNote end card (the logo, 治愈系蜡笔狗狗游戏 and only "搜 Doodle Doggo App") centred at (540, 960); the same sound (mix.wav).
+// ONLY=cover: the cover, its own design (English gta-cover.jpg 1080 x 1920; with REDNOTE=1 brand/rednote/rednote-27-gta-sock.jpg, its y 240..1680).
+const RN = !!process.env.REDNOTE, RNX = RN ? 85 : 0, COVER = process.env.ONLY === 'cover';
+const WJ = JSON.parse(fs.readFileSync(path.join(__dirname, 'vo_gta.json'), 'utf8')), WORDS = RN ? WJ.cards_zh : WJ.cards;
 
 // ---- the facts, checked against main and the capture ----
 const F = JSON.parse(fs.readFileSync(path.join(CAPS, 'facts.json'), 'utf8'));
@@ -67,9 +72,9 @@ const SOCK_SVG = SOCKP.map((x) => x.html).join('');
 // C: the close-up (6.1x) on Noodle's guilty face, reached by a quick zoom from G.
 const SW = H / 540, SG = 4.5, SC = 4.5 * 1.35, GY0 = 35, GF = 350;   // G: Noodle's feet on the grass at scene y 350, just in front of the fence foot
 // R: the grab, closer still (5.5x): the camera punches in, and at this size Noodle fits between the blue shirt and the yellow sock
-const SR = 5.5, RY0 = 93, BITE = [372, 278], RX0 = BITE[0] - 450 / SR;   // his mouth takes the red sock at the middle of its foot (its lower edge), 450 px across
+const SR = 5.5, RY0 = 93, BITE = [372, 278], RX0 = BITE[0] - (450 + RNX) / SR;   // his mouth takes the red sock at the middle of its foot (its lower edge), 450 px across
 // W: the frame at x0 268 (the picture is drawn from x 262, a little wider than the frame)
-const SCN = { W: { x0: 262, y0: 60, s: SW, w: 1102 }, G: { x0: 290, y0: GY0, s: SG, w: 1328 } };
+const SCN = RN ? { W: { x0: 240, y0: 60, s: SW, w: 1181 }, G: { x0: 280, y0: GY0, s: SG, w: 1373 } } : { W: { x0: 262, y0: 60, s: SW, w: 1102 }, G: { x0: 290, y0: GY0, s: SG, w: 1328 } };
 // GROUND: the scene's own props, read off a unit grid of the dusk yard (scene units, x0 y0 x1 y1); the leaves and flowers are the grass's pattern.
 const GROUND = { mailbox: [176, 252, 246, 347], bushL: [222, 386, 280, 413], stoneA: [226, 410, 277, 430], stoneC: [184, 388, 230, 406], bushR: [538, 336, 586, 360], dig: [468, 420, 570, 453], veg: [10, 437, 214, 585] };
 // HANG: the washing and the pole; LINE: the clothesline itself (world/pawart_world_a.js: cl(t) = [250 + 338t, 216 + 28 sin(pi t)]), as short boxes
@@ -78,7 +83,9 @@ const LINE = {}; for (let i = 0; i < 16; i++) { const a = [250 + 338 * i / 16, 2
   LINE['line' + i] = [Math.min(a[0], b[0]), Math.min(a[1], b[1]) - 1.5, Math.max(a[0], b[0]), Math.max(a[1], b[1]) + 1.5]; }
 // the sock: where Noodle's mouth takes it (its toe, scene units), and its size in his mouth (the grab shot's 4.5 px a scene unit, in art units)
 // the close-up: the face (scene units: x, and y for a sitting Noodle on the fence foot) and where it ends on screen
-const ZF = [480, GF - (186 - 118) * 2.52 / 4.5], ZTO = [566, 1000];
+// K: the cover's camera (4.5x, the fence foot under the washing line, the sky above; the sock is in Noodle's mouth, so the line shows its peg)
+const KX0 = 300;
+const ZF = [480, GF - (186 - 118) * 2.52 / 4.5], ZTO = [566 + RNX, 1000];
 const TOE = BITE, NZ0 = 2.52, SOCK_K = SR / NZ0;
 
 // ---- the beats (seconds); text only, each card up long enough to read at a glance (owner, 13 Nov 2026: fast) ----
@@ -96,21 +103,27 @@ if (T < 15 || T > 25) throw new Error('the Reel is ' + T.toFixed(2) + ' s, not 1
 // every word we show: no em dash, no "breed" (a verb here), no "sell", no itch.io; and none of the parodied game's own wording or names
 const allText = JSON.stringify(WORDS) + ' 0123456789 ★';
 if (/—|\bbreed(s|ing)?\b|\bsell|itch|%/i.test(allText)) throw new Error('a word the house rules ban');
-if (/rockstar|grand theft auto|\bwasted\b|mission passed|respect|\bvice\b|pricedown|busted/i.test(allText)) throw new Error('a word that copies the parodied game (IP notes)');
+if (/rockstar|grand theft auto|\bwasted\b|mission passed|respect|\bvice\b|pricedown|busted|侠盗猎车|任务成功|尊重|被捕|你死了/i.test(allText)) throw new Error('a word that copies the parodied game (IP notes)');
+// RedNote anti-ban (README RedNote rule, REDNOTE.md): no link, domain, handle, QR, platform or app name, off-platform or posting word
+const RN_BAN = /https?:|www\.|\.app|\.com|@|instagram|youtube|tiktok|itch|微信|朋友圈|QQ|微博|抖音|小红书|WhatsApp|链接|网址|官网|二维码|扫码|下载|私信我|加我|主页链接|戳|发帖|发到|发布到|快拍|帖子|tag/i, RN_BAN2 = /INS|\bins\b/;
+if (RN) { for (const re of [RN_BAN, RN_BAN2]) { const m = re.exec(allText); if (m) throw new Error('a RedNote word on the ban list: ' + m[0]); }
+  const ZH = JSON.parse(cp.execFileSync('git', ['-C', ART_ROOT, 'show', 'HEAD:game/i18n/zh-Hans.json'], { maxBuffer: 1 << 26 }).toString());
+  if (ZH['garden.plus_bond'] !== '+{n}亲密度。' || WORDS.bond !== '+1亲密度') throw new Error('the game\'s zh word for Bond changed: ' + ZH['garden.plus_bond']); }
 
-const html = `<!doctype html><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Andika:wght@700&family=Caveat:wght@700&display=swap" rel="stylesheet">
+const html = `<!doctype html><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Andika:wght@700&family=Caveat:wght@700&display=swap" rel="stylesheet">${RN ? `<link href="${RN_FONT_CSS}" rel="stylesheet">` : ''}
 <style>html,body{margin:0;background:#fff}svg{display:block}[class$="-hl"]{display:none}</style>
 <svg id="st" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs id="defs">
 <symbol id="sock" overflow="visible">${SOCK_SVG}</symbol>
 <path id="star" d="M0 -1L0.24 -0.33L0.95 -0.31L0.39 0.13L0.59 0.81L0 0.41L-0.59 0.81L-0.39 0.13L-0.95 -0.31L-0.24 -0.33Z"/>
 </defs>
-<g id="scn"><image id="bg_W" width="${SCN.W.w}" height="${H}" href="__BG_W__"/><image id="bg_G" width="${SCN.G.w}" height="${H}" href="__BG_G__"/><image id="bg_C" width="${W}" height="${H}" href="__BG_C__"/><image id="bg_R" width="${W}" height="${H}" href="__BG_R__"/></g>
+<g id="scn"><image id="bg_W" width="${SCN.W.w}" height="${H}" href="__BG_W__"/><image id="bg_G" width="${SCN.G.w}" height="${H}" href="__BG_G__"/><image id="bg_C" width="${W}" height="${H}" href="__BG_C__"/><image id="bg_R" width="${W}" height="${H}" href="__BG_R__"/>${COVER ? `<image id="bg_K" width="${W}" height="${H}" href="__BG_K__" visibility="hidden"/>` : ''}</g>
 <g id="scnov"></g><g id="art"></g><g id="ov"></g><g id="ec"></g></svg>
 <script>
 ${CENTRE_JS}
 ${SAFE_JS}
 ${ENDCARD_JS}
-const NSV='http://www.w3.org/2000/svg', $=(i)=>document.getElementById(i), F='Caveat', AF='Andika', CX=455;
+const NSV='http://www.w3.org/2000/svg', $=(i)=>document.getElementById(i), RN=${RN}, RNX=${RNX}, F=RN?"'LXGW WenKai'":'Caveat', AF=RN?F:'Andika';
+let CX=455+RNX, BOUNDS=RN?[50,40,1030,1880]:[56,266,854,1444];   // the words' and key art's frame: Instagram's safe zone, or RedNote's full frame with a 50 px margin
 const BEATS=${JSON.stringify(BEATS)}, B=${JSON.stringify(B)}, LOOP=${LOOP}, LOGO_INNER=${JSON.stringify(LOGO_INNER)}, HANDLES=${JSON.stringify(handles())}, WD=${JSON.stringify(WORDS)};
 const SCN=${JSON.stringify(SCN)}, GROUND=${JSON.stringify(GROUND)}, HANG=${JSON.stringify(HANG)}, LINE=${JSON.stringify(LINE)}, SW=${SW}, SG=${SG}, SC=${SC}, GY0=${GY0};
 const TILT=${process.env.TILT||14}, TOE=${JSON.stringify(TOE)}, SOCK_K=${SOCK_K}, SLOW=${JSON.stringify(SLOW)}, HOP=${JSON.stringify(HOP)}, STARS=${JSON.stringify(STARS)};
@@ -169,7 +182,7 @@ function dogG(k, i, ax, ay, X, Y, z, o){ o=o||{}; const d=DR[k], tx=X-ax*z, ty=Y
   const br=1+0.02*Math.sin(NT*5.2), sw=1.4*Math.sin(NT*2.6+Math.PI/8);
   const lean='translate('+f2(cx)+' '+f2(feet)+') rotate('+f2(sw)+') scale('+f2(2-br)+' '+br.toFixed(4)+') translate('+f2(-cx)+' '+f2(-feet)+')';
   let sock=''; if(o.sock){ const A=ANCH[k]?ANCH[k][i]:null; if(!A) throw new Error('no mouth for '+k);
-    sock='<g data-sock="1" transform="translate('+f2(A[0])+' '+f2(A[1])+') rotate('+f2(o.sock.th)+') scale('+SOCK_K.toFixed(4)+' '+(o.sock.flip?-SOCK_K:SOCK_K).toFixed(4)+') translate('+(-TOE[0])+' '+(-TOE[1])+')"><use href="#sock"/></g>'; }
+    sock='<g data-sock="1" transform="translate('+f2(A[0])+' '+f2(A[1])+') rotate('+f2(o.sock.th)+') scale('+(SOCK_K*(o.sock.k||1)).toFixed(4)+' '+((o.sock.flip?-1:1)*SOCK_K*(o.sock.k||1)).toFixed(4)+') translate('+(-TOE[0])+' '+(-TOE[1])+')"><use href="#sock"/></g>'; }
   const tilt=o.tilt?'<g transform="rotate('+f2(o.tilt)+' '+f2(X)+' '+f2(Y)+')">':'<g>';   // the grab: he stretches up, the drawing (not its ground shadow) turned about his mouth
   return '<g data-apart="Noodle" data-dog="'+k+'" data-kf="'+i+'" data-feet="'+f2(feet)+'" opacity="'+f2(o.op==null?1:o.op)+'"><g transform="translate(0 '+f2(-lift)+')"><g transform="'+lean+'"><g class="dz" transform="translate('+f2(tx)+' '+f2(ty+lift)+') scale('+z.toFixed(4)+')"><use href="#sh_'+k+'"/></g>'+tilt+'<g class="dz" transform="translate('+f2(tx)+' '+f2(ty)+') scale('+z.toFixed(4)+')"><use href="#fr_'+k+'_'+i+'"/>'+sock+'</g></g></g></g></g>'; }
 // placing by the feet: the drawing's box centred on cx, its feet (art y 186) on y = feet
@@ -179,7 +192,9 @@ function fitS(s,max,w,fam){ let z=max; while(z>20){ const k=inkOf(s,z,fam||F); i
 function card(o, top, op){ const W0=o.w||790, x0=CX-W0/2, L=[];
   (o.lines||[]).forEach((l)=>L.push({s:l.s, size:fitS(l.s,l.size||66,W0-90), fill:l.fill||C_.PEN, pitch:l.pitch||(l.size||66)*1.08, op:l.op}));
   for(let i=0;i<L.length-1;i++){ const p=inkOf(L[i].s,L[i].size,F), q=inkOf(L[i+1].s,L[i+1].size,F); L[i].pitch=Math.max(L[i].pitch, p.D+q.A+16); }   // no text on text: 16 px of ink gap at least
-  const hh=o.h||(L.reduce((a,l,i)=>a+(i<L.length-1?l.pitch:l.size*0.75),0)+70);
+  // RedNote: the card fits the drawn ink (Chinese glyphs stand taller than Latin ones), 40 px of paper above and below
+  const inkH=()=>{ const a=inkOf(L[0].s,L[0].size,F), z=inkOf(L[L.length-1].s,L[L.length-1].size,F); return L.slice(0,-1).reduce((s2,l)=>s2+l.pitch,0)+a.A+z.D; };
+  const hh=o.h||(RN?inkH()+64:(L.reduce((a,l,i)=>a+(i<L.length-1?l.pitch:l.size*0.75),0)+70));
   // a line with its own opacity (the hook's punchline fades in): every line is always laid out, so the block stays centred
   let tx=centred(L, CX, top+hh/2, F).svg; L.forEach((l,i)=>{ if(l.op==null) return; let n=-1; tx=tx.replace(/<text /g,(m)=>(++n===i?'<text opacity="'+f2(l.op)+'" ':m)); });
   return { h: hh, svg: '<g data-box data-apart="'+(o.tag||'card')+'" opacity="'+f2(op)+'"><rect x="'+x0+'" y="'+top+'" width="'+W0+'" height="'+f2(hh)+'" rx="38" fill="'+C_.CREAM+'" stroke="'+C_.PEN+'" stroke-width="7"/>'+tx+'</g>' }; }
@@ -188,13 +203,14 @@ function neon(o, top, op, tf){ const W0=o.w||790, x0=CX-W0/2, L=[];
   (o.lines||[]).forEach((l)=>L.push({s:l.s, size:fitS(l.s,l.size||80,W0-100,l.fam||F), fill:l.fill||C_.ORANGE, pitch:l.pitch||(l.size||80)*1.02, fam:l.fam||F}));
   // no text on text (owner): each line's pitch at least its ink's descent + the next line's ink ascent + 18 px
   for(let i=0;i<L.length-1;i++){ const a=inkOf(L[i].s,L[i].size,L[0].fam), b=inkOf(L[i+1].s,L[i+1].size,L[0].fam); L[i].pitch=Math.max(L[i].pitch, a.D+b.A+18); }
-  const hh=o.h||(L.reduce((a,l,i)=>a+(i<L.length-1?l.pitch:l.size*0.75),0)+72);
+  const inkH=()=>{ const a=inkOf(L[0].s,L[0].size,L[0].fam), z=inkOf(L[L.length-1].s,L[L.length-1].size,L[0].fam); return L.slice(0,-1).reduce((s2,l)=>s2+l.pitch,0)+a.A+z.D; };
+  const hh=o.h||(RN?inkH()+80:(L.reduce((a,l,i)=>a+(i<L.length-1?l.pitch:l.size*0.75),0)+72));
   // one family per box (centred() measures with one face): the lines share the first line's family
   const t=centred(L, CX, top+hh/2, L[0].fam).svg.replace(/<text /g,'<text stroke="'+C_.PLUM+'" stroke-width="10" stroke-linejoin="round" paint-order="stroke" ');
   return { h: hh, svg: '<g data-box data-apart="'+(o.tag||'neon')+'" opacity="'+f2(op)+'"'+(tf?' transform="'+tf+'"':'')+'><rect x="'+x0+'" y="'+top+'" width="'+W0+'" height="'+f2(hh)+'" rx="34" fill="'+C_.PLUM+'" stroke="'+C_.PINK+'" stroke-width="9"/>'
     +'<rect x="'+(x0+14)+'" y="'+(top+14)+'" width="'+(W0-28)+'" height="'+f2(hh-28)+'" rx="24" fill="none" stroke="'+C_.TEAL+'" stroke-width="3.5" stroke-dasharray="18 9" opacity=".9"/>'+t+'</g>' }; }
 // the WANTED meter: our crayon stars in a plum strip; lit stars pop in sunset yellow, the full meter blinks pink and teal
-function wanted(n, t, top, op){ const W0=640, h=104, x0=CX-W0/2, lab=WD.wanted, ls=46, k=inkOf(lab,ls,AF), lw=k.L+k.R, gapX=22, sr=34, sx0=x0+36+lw+gapX+sr, step=(x0+W0-36-sr-sx0)/4;
+function wanted(n, t, top, op){ const W0=640, h=104, x0=CX-W0/2, lab=WD.wanted, ls=RN?54:46, k=inkOf(lab,ls,AF), lw=k.L+k.R, gapX=22, sr=34, sx0=x0+36+lw+gapX+sr, step=(x0+W0-36-sr-sx0)/4;
   let s=''; const full=n>=5, blink=full?(Math.floor(t*6)%2):0;
   for(let j=0;j<5;j++){ const on=j<n, pt=STARS[j], pp=on?1+0.45*Math.sin(Math.PI*cl((t-pt)/0.25)):1, x=sx0+j*step, y=top+h/2;
     s+='<g transform="translate('+f2(x)+' '+f2(y+2)+') rotate('+(j%2?4:-5)+') scale('+f2(sr*pp)+')"><use href="#star" fill="'+(on?(blink?C_.TEAL:'#FFD95A'):'none')+'" stroke="'+(on?C_.PEN:C_.CREAM)+'" stroke-width="'+f2((on?7:5)/(sr*pp))+'" stroke-linejoin="round" opacity="'+(on?1:0.55)+'"/></g>'; }
@@ -209,17 +225,17 @@ function heart(x,y,s,op){ return '<path data-fx="1" opacity="'+f2(op)+'" transfo
 const sockOnLine=()=>'<g transform="scale('+f2(S_)+') translate('+f2(-X0)+' '+f2(-Y0)+')"><use href="#sock"/></g>';
 // ---- the layout (px) ----
 const NZ=${NZ0}, CARD_TOP=276, WFEET=1412, GFEET=(${GF}-GY0)*SG;   // W: Noodle on the open grass (feet y 1412); G: by the fence foot (scene y 350)
-let NCX=0; function layout(){ const nb=DR.noodle_idle_curious_right; NCX=92+(nb.x1-nb.x0)*NZ/2; return {NCX:Math.round(NCX), GFEET}; }
+let NCX=0; function layout(){ const nb=DR.noodle_idle_curious_right; NCX=92+RNX+(nb.x1-nb.x0)*NZ/2; return {NCX:Math.round(NCX), GFEET}; }
 // the close-up: from the getaway's last framing (G at x0 340) to 1.6x on Noodle's face in 0.24 s; the face goes from where it is to (690, 1000)
 const ZOOM={d:0.24, k:SC/SG, face:[${ZF[0]}, ${ZF[1]}], to:[${ZTO[0]},${ZTO[1]}]};
 function camAt(t){ let bi=0; for(let j=0;j<BEATS.length;j++) if(t>=BEATS[j].at-1e-6) bi=j; const b=BEATS[bi], lt=t-b.at;
-  if(b.cam==='W') return {cam:'W', X0:268, Y0:SCN.W.y0, S:SW};
-  if(b.k==='title'||b.k==='sneak') return {cam:'G', X0:345, Y0:GY0, S:SG};
+  if(b.cam==='W') return {cam:'W', X0:268-RNX/SW, Y0:SCN.W.y0, S:SW};
+  if(b.k==='title'||b.k==='sneak') return {cam:'G', X0:345-RNX/SG, Y0:GY0, S:SG};
   // the grab: a slow push-in (1 to 1.04x) about his feet, so the slow motion moves on every frame, the apex of the hop included
-  if(b.k==='grab'){ const S=${SR}*(1+0.04*cl(lt/b.d)); return {cam:'R', X0:${BITE[0]}-450/S, Y0:${GF}-(${GF}-${RY0})*${SR}/S, S}; }
-  if(b.k==='getaway'){ const u=lt/b.d; return {cam:'G', X0:lerp(300,340,u*(2-u)), Y0:GY0, S:SG}; }   // he bolts: the camera starts at full speed
+  if(b.k==='grab'){ const S=${SR}*(1+0.04*cl(lt/b.d)); return {cam:'R', X0:${BITE[0]}-(450+RNX)/S, Y0:${GF}-(${GF}-${RY0})*${SR}/S, S}; }
+  if(b.k==='getaway'){ const u=lt/b.d; return {cam:'G', X0:lerp(300,340,u*(2-u))-RNX/SG, Y0:GY0, S:SG}; }   // he bolts: the camera starts at full speed
   // guilty: the zoom (scene point P stays under a screen point that moves from Q0 to ZOOM.to)
-  const P=ZOOM.face, Q0=[(P[0]-340)*SG,(P[1]-GY0)*SG], u=sm(lt/ZOOM.d), S=SG*lerp(1,ZOOM.k,u), Q=[lerp(Q0[0],ZOOM.to[0],u), lerp(Q0[1],ZOOM.to[1],u)];
+  const P=ZOOM.face, Q0=[(P[0]-340+RNX/SG)*SG,(P[1]-GY0)*SG], u=sm(lt/ZOOM.d), S=SG*lerp(1,ZOOM.k,u), Q=[lerp(Q0[0],ZOOM.to[0],u), lerp(Q0[1],ZOOM.to[1],u)];
   return {cam:u>=1?'C':'G', X0:P[0]-Q[0]/S, Y0:P[1]-Q[1]/S, S}; }
 function frame(t){
   let a='', ov='', so='';
@@ -238,15 +254,15 @@ function frame(t){
   if(fade>0){
     if(b.k==='hook'||b.k==='meanwhile'){
       const k=b.k==='hook'?'noodle_idle_curious_right':'noodle_crouch_curious_right', d=DR[k];
-      a+=N(k,kf(k,t,b.at),b.k==='hook'?atFeet(k,NCX+8,WFEET,NZ):[d.x0,186,78,WFEET,NZ],sway());   // low and long: the crouch from x 66, clear of the dig patch
+      a+=N(k,kf(k,t,b.at),b.k==='hook'?atFeet(k,NCX+8,WFEET,NZ):[d.x0,186,78+RNX,WFEET,NZ],sway());   // low and long: the crouch from x 66, clear of the dig patch
       // the hook: the apology from frame 0, the punchline fades in at 1.0 s
       if(b.k==='hook') ov+=card({lines:[{s:WD.hook[0],size:56},{s:WD.hook[1],size:56,pitch:82},{s:WD.hook[2],size:74,fill:C_.RED,op:sm((lt-1.0)/0.12)}], w:660}, CARD_TOP, 1).svg;   // 660 wide: clear of the line where it leaves the cottage
       else ov+=card({lines:[{s:WD.meanwhile[0],size:68},{s:WD.meanwhile[1],size:68}]}, CARD_TOP, cop).svg;
     } else if(b.k==='title'||b.k==='sneak'){
       // along the fence, Noodle low and sneaky (crouch, the game's curious face), creeping left under the washing to the red sock
-      const k='noodle_crouch_curious_left', d=DR[k], w=(d.x1-d.x0)*NZ, u=b.k==='title'?0:sm(lt/b.d), right=lerp(822,716,u);
+      const k='noodle_crouch_curious_left', d=DR[k], w=(d.x1-d.x0)*NZ, u=b.k==='title'?0:sm(lt/b.d), right=lerp(822,716,u)+RNX;
       a+=N(k,kf(k,t,B.title.at),[d.x1,186,right,GFEET,NZ],sway());
-      if(b.k==='title'){ const p=back(lt/0.16), s=lerp(1.12,1,p), o={lines:[{s:WD.title[0],size:112,fill:C_.ORANGE},{s:WD.title[1],size:190,fill:C_.PINK,pitch:146}], tag:'title', w:700}, c=neon(o, 312, 1);
+      if(b.k==='title'){ const p=back(lt/0.16), s=lerp(1.12,1,p), o={lines:WD.title.length>1?[{s:WD.title[0],size:112,fill:C_.ORANGE},{s:WD.title[1],size:190,fill:C_.PINK,pitch:146}]:[{s:WD.title[0],size:170,fill:C_.PINK}], tag:'title', w:700}, c=neon(o, 312, 1);
         ov+=neon(o, 312, fade*cl(lt/0.067+0.5), 'translate('+CX+' '+f2(312+c.h/2)+') scale('+f2(s)+') translate('+(-CX)+' '+f2(-312-c.h/2)+')').svg; }
       else { wantN=0; ov+=pillB(WD.mission, CX, 470, 52, F, C_.PLUM, C_.CREAM, C_.TEAL, cop, 1, 'mission'); }
     } else if(b.k==='grab'){
@@ -280,15 +296,17 @@ function frame(t){
       if(b.k==='payoff'){ const p2=back(lt/0.18), s=lerp(1.08,1,p2), o={lines:[{s:WD.payoff[0],size:74,fill:C_.ORANGE,fam:AF},{s:WD.payoff[1],size:74,fill:C_.CREAM,fam:AF,pitch:92}], tag:'done', w:720}, c=neon(o, CARD_TOP+10, 1);
         ov+=neon(o, CARD_TOP+10, cop, 'translate('+CX+' '+f2(CARD_TOP+10+c.h/2)+') scale('+f2(s)+') translate('+(-CX)+' '+f2(-CARD_TOP-10-c.h/2)+')').svg;
         const q=lt-0.6; if(q>=0) ov+=pillB(WD.bond, CX, 925, 60, AF, '#FFE7A3', C_.PEN, C_.PEN, fade*sm(q/0.12), back(q/0.2), 'bond');
-        if(lt>=0.4) for(let j=0;j<3;j++){ const q2=cl((lt-0.4-j*0.3)/1.3); if(q2<=0||q2>=1) continue; a+=heart(500+j*60, 1080-150*q2, 1.7, sm(q2*4)*(1-sm((q2-0.7)/0.3))); } }
+        if(lt>=0.4) for(let j=0;j<3;j++){ const q2=cl((lt-0.4-j*0.3)/1.3); if(q2<=0||q2>=1) continue; a+=heart(500+RNX+j*60, 1080-150*q2, 1.7, sm(q2*4)*(1-sm((q2-0.7)/0.3))); } }
       else if(b.k==='closing') ov+=card({lines:[{s:WD.closing[0],size:84,fill:C_.RED},{s:WD.closing[1],size:66,pitch:84}]}, CARD_TOP, cop).svg;
-      else ov+=card({lines:[{s:WD.ask[0],size:84},{s:WD.ask[1],size:84,pitch:92}]}, CARD_TOP, cop).svg;
+      else ov+=card({lines:RN?WD.ask.map((x)=>({s:x,size:58})):[{s:WD.ask[0],size:84},{s:WD.ask[1],size:84,pitch:92}], w:RN?660:790}, CARD_TOP, cop).svg;
     }
     if(wantN>=0) ov+=wanted(wantN, t, CARD_TOP, fade*(b.k==='sneak'?sm((lt+0.034)/0.12):1));
     if(sockOn&&CAM!=='C') so=sockOnLine();
   }
-  let ec=''; if(end){ ec='<g opacity="'+f2(sm((t-LOOP-0.12)/0.3))+'"><rect width="${W}" height="${H}" fill="${PAPER}"/>'+endCard('tall',HANDLES,LOGO_INNER)+'</g>'; }
+  let ec=''; if(end){ ec='<g opacity="'+f2(sm((t-LOOP-0.12)/0.3))+'"><rect width="${W}" height="${H}" fill="${PAPER}"/>'+(RN?endCardRN('tall',LOGO_INNER,{play:'搜 Doodle Doggo App'}):endCard('tall',HANDLES,LOGO_INNER))+'</g>'; }
   $('scnov').innerHTML=so; $('art').innerHTML=a; $('ov').innerHTML=ov; $('ec').innerHTML=ec;
+  if(RN&&end){ const g=$('ec').querySelector('.endcard'), bb=g.getBBox(); g.setAttribute('transform','translate('+f2(540-(bb.x+bb.width/2))+' '+f2(960-(bb.y+bb.height/2))+')');
+    const r=g.getBoundingClientRect(); if(r.left<50||r.right>1030||r.top<40||r.bottom>1880||Math.abs((r.left+r.right)/2-540)>2||Math.abs((r.top+r.bottom)/2-960)>2) return 'the RedNote end card is not centred at (540, 960)'; }
   return check(t, b, fade); }
 // ---- the checks ----
 // no text touching text (owner, 30 Nov 2026): in every box, the ink boxes of any two lines (canvas measureText, the same measure as centreCheck)
@@ -300,14 +318,14 @@ function inkApartCheck(root,gap){ const bad=[], n=(e,a)=>parseFloat(e.getAttribu
 function check(t, b, fade){
   const bad=centreCheck($('st')); if(bad.length) return 'not centred: '+bad.join('; ');
   const tt=inkApartCheck($('st'),12); if(tt.length) return 'text on text: '+tt.join('; ');
-  const outS=safeCheck($('st')); if(outS.length) return 'outside SAFE: '+outS.join('; ');
+  if(!RN&&CAM!=='K'){ const outS=safeCheck($('st')); if(outS.length) return 'outside SAFE: '+outS.join('; '); }
   const near=apartCheck($('st'),28); if(near.length) return 'too close: '+near.join('; ')+' | '+[...$('st').querySelectorAll('[data-apart]')].map((e)=>{ const r=e.getBoundingClientRect(); return e.getAttribute('data-apart')+' '+[r.left,r.top,r.right,r.bottom].map(Math.round); }).join('; ');
   if(fade<=0) return '';
   const G=Object.assign({},GROUND), Hh=Object.assign({},HANG,LINE);
   const props=(skip)=>Object.entries(Object.assign({},G,Hh)).filter(([n])=>!skip||!skip(n)).map(([n,bx])=>[n,inFrame(box(bx))]).filter((x)=>x[1]);
   for(const e of $('st').querySelectorAll('#ov [data-apart]')){ if(+(e.getAttribute('opacity')||1)<=0.05) continue; const r=e.getBoundingClientRect(), n=e.getAttribute('data-apart'); if(!r.width) continue;
     for(const [nm,k] of props()){ const g=gap(r,k); if(g<28) return n+' too close to the scene\\'s '+nm+' ('+Math.round(g)+' px)'; }
-    if(r.right>854||r.left<56||r.top<266||r.bottom>1444) return 'outside x 60..850, y 270..1440: '+n+' '+[r.left,r.top,r.right,r.bottom].map(Math.round); }
+    if(r.left<BOUNDS[0]||r.top<BOUNDS[1]||r.right>BOUNDS[2]||r.bottom>BOUNDS[3]) return 'outside '+BOUNDS+': '+n+' '+[r.left,r.top,r.right,r.bottom].map(Math.round); }
   const dog=$('st').querySelector('#art [data-dog]'); if(dog){ const k=dog.getAttribute('data-dog'), i=+dog.getAttribute('data-kf'), feet=+dog.getAttribute('data-feet');
     if(feet/S_+Y0<340) return 'Noodle stands above the floor ('+f2(feet/S_+Y0)+')';
     // his drawn outline, row by row, through the frame's own transform; 28 px from every prop, the washing and the line (in the grab: not the red
@@ -325,11 +343,26 @@ function check(t, b, fade){
       const r={left:Math.min(...pts.map((q)=>q.x))-2, right:Math.max(...pts.map((q)=>q.x))+2, top:Math.min(...pts.map((q)=>q.y))-2, bottom:Math.max(...pts.map((q)=>q.y))+2};   // the sock's outline (world/pawart_world_a.js sock(), its points with a unit's margin), its line as 2 px L=Math.min(L,r.left); R=Math.max(R,r.right); Tp=Math.min(Tp,r.top); Bt=Math.max(Bt,r.bottom);
       const off=!grab||t>=B.grab.at+SLOW.from+(HOP.up+HOP.top+HOP.down)/SLOW.rate;   // the sock leaves its peg at the top of the hop and comes straight down off the line with his mouth: once he has landed it keeps 28 px from the line too
       for(const [nm,kb] of props((n)=>n==='sockRed'||(!off&&/^line/.test(n)))){ const g=gap(r,kb); if(g<28) return 'the sock in Noodle\\'s mouth too close to the scene\\'s '+nm+' ('+Math.round(g)+' px)'; } }
-    if(R>854||L<56||Tp<266||Bt>1444) return 'Noodle outside x 60..850, y 270..1440: '+[L,Tp,R,Bt].map(Math.round).join(',');
+    if(L<BOUNDS[0]||Tp<BOUNDS[1]||R>BOUNDS[2]||Bt>BOUNDS[3]) return 'Noodle outside '+BOUNDS+': '+[L,Tp,R,Bt].map(Math.round).join(',');
     for(const e of $('st').querySelectorAll('#ov [data-apart]')){ if(+(e.getAttribute('opacity')||1)<=0.3) continue; const r=e.getBoundingClientRect(); if(!r.width) continue;
       if(gap(r,{l:L,t:Tp,r:R,b:Bt})<28) return 'Noodle too close to '+e.getAttribute('data-apart'); } }
   return ''; }
 window.frame=frame;
+// ---- the cover: its own design. The neon title card big, a small true line under it, the full WANTED meter, Noodle big with the game's guilty face
+// ("oops") and the red sock in his mouth on the grass at the fence foot, the dusk sky, the logo on its own card; everything inside x 40..1040, y 250..1670 ----
+window.cover=function(){ CX=540; BOUNDS=[40,250,1040,1670]; X0=${KX0}; Y0=0; S_=SG; CAM='K';
+  for(const id of ['bg_W','bg_G','bg_C','bg_R']) $(id).setAttribute('visibility','hidden'); $('bg_K').setAttribute('visibility','visible');
+  let o='', a='', top=258;
+  const tl=WD.title.length>1?[{s:WD.title[0],size:140,fill:C_.ORANGE},{s:WD.title[1],size:230,fill:C_.PINK}]:[{s:WD.title[0],size:210,fill:C_.PINK}];
+  const c=neon({lines:tl, tag:'title', w:900}, top, 1); o+=c.svg; top+=c.h+38;
+  const sub=WD.cover, ps=RN?52:50, pk=inkOf(sub,ps,AF), ph=Math.round(ps*1.7); o+=pillB(sub, CX, top+ph/2, ps, AF, C_.CREAM, C_.PEN, C_.PEN, 1, 1, 'sub'); top+=ph+38;
+  o+=wanted(5, 0, top, 1);
+  // Noodle: sitting, guilty ("oops"), the sock held out of his mouth (seen from its other side, toe up, clear of the "oops"), on the grass
+  const k='noodle_sit_guilty_right', z=3.0, p=atFeet(k,322,1630,z), A=ANCH[k][0];
+  a+=dogG(k,0,A[0],A[1],p[2]+(A[0]-p[0])*z,p[3]+(A[1]-p[1])*z,z,{nt:0.6,sock:{th:-108,flip:1,k:0.75}});   // on the cover the sock is a little smaller (room for the logo)
+  const lw=270, lh=lw*280/900; o+='<g data-apart="logo"><rect x="'+(1030-lw-28)+'" y="'+f2(1660-lh-24)+'" width="'+(lw+28)+'" height="'+f2(lh+24)+'" rx="24" fill="'+C_.CREAM+'" stroke="'+C_.PEN+'" stroke-width="6"/><svg x="'+(1030-lw-14)+'" y="'+f2(1660-lh-12)+'" width="'+lw+'" height="'+f2(lh)+'" viewBox="0 0 900 280">'+LOGO_INNER+'</svg></g>';
+  $('scnov').innerHTML=''; $('ec').innerHTML=''; $('art').innerHTML=a; $('ov').innerHTML=o;
+  return check(99,{k:'cover',at:99},1); };
 window.init=async function(DRAW){ const m=await initDrawings(DRAW); const an=initAnchors(); const l=layout(); return {boxes:m, anchors:an, l}; };
 </script>`;
 
@@ -342,7 +375,7 @@ window.init=async function(DRAW){ const m=await initDrawings(DRAW); const an=ini
   let page = html; const yard = fs.readFileSync(path.join(CAPS, 'yard_dusk.svg'), 'utf8').replace(/<path[^>]*data-sock="red"[^>]*>(<\/path>)?/g, '');
   if (/data-sock/.test(yard) || !/class="world/.test(yard)) throw new Error('the yard grab: the sock is not off it');
   const winC = { x0: ZF[0] - ZTO[0] / SC, y0: ZF[1] - ZTO[1] / SC, w: W / SC, h: H / SC };
-  const wins = { W: [SCN.W.x0, SCN.W.y0, SCN.W.w / SW, H / SW, SCN.W.w], G: [SCN.G.x0, GY0, SCN.G.w / SG, H / SG, SCN.G.w], C: [winC.x0, winC.y0, winC.w, winC.h, W], R: [RX0, RY0, W / SR, H / SR, W] };
+  const wins = COVER ? { K: [KX0, 0, W / SG, H / SG, W] } : { W: [SCN.W.x0, SCN.W.y0, SCN.W.w / SW, H / SW, SCN.W.w], G: [SCN.G.x0, GY0, SCN.G.w / SG, H / SG, SCN.G.w], C: [winC.x0, winC.y0, winC.w, winC.h, W], R: [RX0, RY0, W / SR, H / SR, W] };
   for (const [k, v] of Object.entries(wins)) {
     const f = path.join(WORK, 'bg_' + k + '.jpg');
     if (!fs.existsSync(f) || process.env.BG) {
@@ -359,12 +392,17 @@ window.init=async function(DRAW){ const m=await initDrawings(DRAW); const an=ini
   const ht = Object.values(handles()).join('') + 'doodledoggo.app', latin = allText.replace(/[^\x20-\x7e]/g, '') + ht;
   await p.evaluate((txt) => Promise.all([document.fonts.load('700 40px Caveat', txt), document.fonts.load('700 40px Andika', txt)]), latin);
   if (!(await p.evaluate((txt) => document.fonts.check('700 40px Caveat', txt) && document.fonts.check('700 40px Andika', txt), latin))) throw new Error('Caveat or Andika did not load');
+  if (RN) { const zt = allText + '治愈系蜡笔狗狗游戏搜 Doodle Doggo App'; await p.evaluate((txt) => document.fonts.load('700 40px "LXGW WenKai"', txt), zt);
+    if (!(await p.evaluate((txt) => document.fonts.check('700 40px "LXGW WenKai"', txt.replace(/[\u{1F300}-\u{1FAFF}★×]/gu, '')), zt))) throw new Error('LXGW WenKai did not load'); }
   await p.evaluate(() => document.fonts.ready); fs.unlinkSync(pageFile);
   const lay = await p.evaluate((D) => window.init(D), DRAW);
   console.log('layout', JSON.stringify(lay.l), '| mouths', JSON.stringify(lay.anchors));
   console.log('T =', T.toFixed(2), 's (', LOOP.toFixed(2), 's before the end card ),', NF, 'frames; beats', BEATS.map((v) => v.k + ' ' + v.at.toFixed(2)).join(', '), '| stars', STARS.map((s) => s.toFixed(2)).join(' '));
   const render = async (t, file) => { const err = await p.evaluate((t) => window.frame(t), t); if (err) { if (process.env.LOOSE) console.log('CHECK', t.toFixed(3), err.slice(0, 500)); else throw new Error(err + ' at ' + t.toFixed(3)); }
     if (file) for (let k = 0; ; k++) { try { await p.screenshot({ path: file, type: file.endsWith('.jpg') ? 'jpeg' : 'png', ...(file.endsWith('.jpg') ? { quality: 95 } : {}) }); break; } catch (e) { if (k >= 4) throw e; console.log('screenshot retry', k + 1, t.toFixed(3)); await p.waitForTimeout(500); } } };
+  if (COVER) { const err = await p.evaluate(() => window.cover()); if (err) { if (process.env.LOOSE) console.log('COVER CHECK', err.slice(0, 500)); else throw new Error('cover: ' + err); }
+    const file = RN ? path.join(ROOT, 'brand', 'rednote', 'rednote-27-gta-sock.jpg') : path.join(OUT, 'gta-cover.jpg');
+    await p.screenshot({ path: file, type: 'jpeg', quality: 92, ...(RN ? { clip: { x: 0, y: 240, width: W, height: 1440 } } : {}) }); console.log('wrote', file); await b.close(); return; }
   // Noodle's size, standing: 550..700 px wide (owner)
   { await render(1.0); const w = await p.evaluate(() => document.querySelector('[data-dog] use[href^="#fr_"]').getBoundingClientRect().width); console.log('Noodle standing', Math.round(w), 'px wide'); if (w < 550 || w > 700) throw new Error('Noodle is ' + Math.round(w) + ' px wide standing'); }
   if (process.env.ONLY === 'stills') {
@@ -435,13 +473,13 @@ window.init=async function(DRAW){ const m=await initDrawings(DRAW); const an=ini
     const r = cp.spawnSync('ffmpeg', ['-hide_banner', '-i', pre, '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'], { encoding: 'utf8' }).stderr, ln = JSON.parse(r.slice(r.lastIndexOf('{')));
     ff(['-i', pre, '-af', `loudnorm=I=-16:TP=-1.5:LRA=11:measured_I=${ln.input_i}:measured_TP=${ln.input_tp}:measured_LRA=${ln.input_lra}:measured_thresh=${ln.input_thresh}:offset=${ln.target_offset}:linear=true,aresample=44100`, mixWav]);
   }
-  const mp4 = path.join(OUT, 'doodle-doggo-gta-joke.mp4'), mp4s = path.join(OUT, 'doodle-doggo-gta-joke-silent.mp4');
+  const mp4 = path.join(OUT, RN ? 'doodle-doggo-gta-joke-rednote.mp4' : 'doodle-doggo-gta-joke.mp4'), mp4s = RN ? null : path.join(OUT, 'doodle-doggo-gta-joke-silent.mp4');
   const venc = ['-c:v', 'libx264', '-preset', 'slow', '-tune', 'animation', '-crf', process.env.CRF || '20', '-pix_fmt', 'yuv420p', '-r', String(FPS)];
   cp.execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', String(FPS), '-i', path.join(WORK, 'f', 'f%05d.jpg'), '-i', mixWav, '-map', '0:v', '-map', '1:a', ...venc, '-c:a', 'aac', '-b:a', '192k',
     '-movflags', '+faststart', '-t', T.toFixed(3), mp4], { stdio: 'inherit' });
   // the silent copy: the same picture, no sound track (the owner adds a trending sound in the app)
-  cp.execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', mp4, '-map', '0:v', '-c:v', 'copy', '-an', '-movflags', '+faststart', mp4s], { stdio: 'inherit' });
-  for (const f of [mp4, mp4s]) { const d = +cp.execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString(); console.log('wrote', f, d.toFixed(2) + ' s', (fs.statSync(f).size / 1e6).toFixed(1) + ' MB'); }
+  if (mp4s) cp.execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', mp4, '-map', '0:v', '-c:v', 'copy', '-an', '-movflags', '+faststart', mp4s], { stdio: 'inherit' });
+  for (const f of [mp4, mp4s].filter(Boolean)) { const d = +cp.execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString(); console.log('wrote', f, d.toFixed(2) + ' s', (fs.statSync(f).size / 1e6).toFixed(1) + ' MB'); }
   // ---- checkFrames on every run (../frozen_clock.js): no doubled frames (the slow motion included); jumps only at the cuts ----
   const cutT = BEATS.slice(1).map((x) => x.at).concat([LOOP]);
   const cuts = new Set(cutT.flatMap((t) => { const f = Math.ceil(t * FPS); return [f, f + 1, f + 2, f + 3]; }));   // the cut and its card's 0.1 s fade-in
