@@ -1,7 +1,7 @@
 // SEC WORKER (2 Dec 2026, V224.md 4.5 "Account safety"): the Worker's account protections on a local D1 (cloudflare/d1_node.js), mail faked.
 //   node game/test_sec_worker.js      (or: node game/run_tests.js sec_worker)
 // Reset-code limits per email, IPv6 keyed on its /64, the Origin check, account deletion, the day's mail budgets, the email check, sign-in
-// work and its daily limit, guest clean-up, masked emails in answers, the 60-day login, "Log out on all devices".
+// work and its daily limit, guest clean-up, masked emails in answers, the 60-day login (400 for a guest), "Log out on all devices" (accounts only).
 process.removeAllListeners('warning');
 const path = require('path'), crypto = require('crypto');
 const ROOT = path.join(__dirname, '..');
@@ -33,12 +33,16 @@ const v6 = (net) => (net || '2001:db8:1:2') + ':' + [0, 0, 0, 0].map(() => crypt
 const codeOf = (m) => (m.text.match(/code is (\d{6})/) || [])[1];
 const other6 = (c) => String((Number(c) + 1) % 1e6).padStart(6, '0');
 const expire = (s, like) => s.x('update rate set reset_at = 0 where k like ?', like); // the window of those counters is over
+const tried = (r) => r.json && r.json.left != null; // the code was really compared (wrong_code, or the 5th wrong one: too_many_tries with left 0)
+// run f with the Worker's clock at a given time (the day's mail budget depends on the UTC weekday)
+async function at(iso, f) { const real = Date.now, d = Date.parse(iso) - real(); Date.now = () => real() + d; try { return await f(); } finally { Date.now = real; } }
+async function logs(f) { const real = console.error, out = []; console.error = (...a) => out.push(a.join(' ')); try { await f(); } finally { console.error = real; } return out; }
 
 (async () => {
   const t0 = Date.now();
   /* 1. reset codes: per-email limits a day and a week, whatever the address; 5 wrong tries kill a code; an honest player gets in */
   {
-    const s = await mk();
+    const s = await mk({ MAIL_RESET_DAY: '1000' }); // any weekday
     await s.call('POST', '/register', { email: 'victim@example.com', password: 'correct horse battery' });
     const nets = () => v6('2001:db8:' + crypto.randomBytes(2).toString('hex') + ':1'); // a different /64 every call: no per-IP limit helps
     let compared = 0, refused = 0, m0 = s.mails.length;
@@ -46,7 +50,7 @@ const expire = (s, like) => s.x('update rate set reset_at = 0 where k like ?', l
       await s.call('POST', '/forgot', { email: 'victim@example.com' }, null, nets());
       for (let i = 0; i < 5; i++) {
         const r = await s.call('POST', '/reset-code', { email: 'victim@example.com', code: String(100000 + round * 10 + i), password: 'attacker-pass-1' }, null, nets());
-        if (r.json.error === 'wrong_code' || r.json.error === 'too_many_tries') compared++; else if (r.json.error === 'rate_limited') refused++;
+        if (tried(r)) compared++; else if (r.json.error === 'rate_limited') refused++;
       }
       expire(s, 'code:' + sha('victim@example.com')); expire(s, 'forgot:' + sha('victim@example.com')); // the next hour (the day's counters stay)
     }
@@ -56,9 +60,11 @@ const expire = (s, like) => s.x('update rate set reset_at = 0 where k like ?', l
     for (let d = 0; d < 6; d++) {
       expire(s, 'code:' + sha('victim@example.com')); expire(s, 'code:d:%'); expire(s, 'forgot:%'); // the next day (the week's counter stays)
       await s.call('POST', '/forgot', { email: 'victim@example.com' }, null, nets());
-      for (let i = 0; i < 12; i++) { const r = await s.call('POST', '/reset-code', { email: 'victim@example.com', code: String(200000 + d * 20 + i), password: 'attacker-pass-1' }, null, nets()); if (r.json.error !== 'rate_limited') week++; }
+      for (let i = 0; i < 12; i++) { const r = await s.call('POST', '/reset-code', { email: 'victim@example.com', code: String(200000 + d * 20 + i), password: 'attacker-pass-1' }, null, nets()); if (tried(r)) week++; }
     }
     ok(week <= 20, `a week: at most 20 code tries per email (${week})`);
+    const live = s.q('select tries from reset_codes where k = ?', sha('victim@example.com'));
+    ok(live && live.tries === 0, 'a try refused by the limits costs the live code none of its 5 tries');
     ok((await s.call('POST', '/login', { email: 'victim@example.com', password: 'correct horse battery' })).status === 200, 'the password never changed');
 
     const h = await mk();
@@ -74,6 +80,19 @@ const expire = (s, like) => s.x('update rate set reset_at = 0 where k like ?', l
     const a = await h.call('POST', '/forgot', { email: 'honest@example.com' }), b = await h.call('POST', '/forgot', { email: 'nobody-at-all@example.com' });
     ok(a.text === b.text && a.status === b.status, '/forgot answers the same for a known and an unknown email');
     ok((await h.call('POST', '/reset', { token: 'L'.repeat(43), password: 'whatever-12' })).json.error === 'expired', 'POST /reset only says expired');
+
+    // tries with no live code (the player asked for none) count against no limit of the email: a stranger cannot lock the player out that way
+    const n = await mk();
+    await n.call('POST', '/register', { email: 'player@example.com', password: 'forgotten-password' }, null, '198.51.100.1');
+    const pk = sha('player@example.com'); let errs = new Set();
+    for (let day = 0; day < 3; day++) {
+      for (let i = 0; i < 25; i++) errs.add((await n.call('POST', '/reset-code', { email: 'player@example.com', code: '000000', password: 'whatever-12' }, null, nets())).json.error);
+      expire(n, 'code:%');
+    }
+    ok(!errs.has('rate_limited') && n.mails.length === 0 && !n.q("select count(*) as c from rate where k in (?, ?, ?)", 'code:' + pk, 'code:d:' + pk, 'code:w:' + pk).c, 'tries with no live code: no mail, no per-email count (' + [...errs] + ')');
+    await n.call('POST', '/forgot', { email: 'player@example.com' }, null, '198.51.100.1');
+    const pr = await n.call('POST', '/reset-code', { email: 'player@example.com', code: codeOf(n.mails[n.mails.length - 1]), password: 'new-password-12' }, null, '198.51.100.1');
+    ok(pr.status === 200 && pr.json.token, 'and the player then gets in with the mailed code');
   }
 
   /* 2. IPv6 /64 keys; the Origin check */
@@ -139,10 +158,21 @@ const expire = (s, like) => s.x('update rate set reset_at = 0 where k like ?', l
     ok(s.q('select count(*) as n from saves where user_id = ?', C.user.id).n === 1, '(without the trigger the save stays at first)');
     await s.call('GET', '/');
     ok(['saves', 'save_backups', 'sessions'].every((t) => s.q(`select count(*) as n from ${t} where user_id = ?`, C.user.id).n === 0), 'tidy() sweeps saves, backups and logins of accounts deleted earlier');
+    // an empty users table (a restore gone wrong) is not a deletion: the sweeps leave every row
+    const D = (await s.call('POST', '/register', { email: 'kept@example.com', password: 'd-long-password-1' }, null, '198.51.100.4')).json;
+    await s.call('PUT', '/save', { data: { v: 1, coins: 2 }, rev: 1, changed_at: new Date().toISOString() }, D.token);
+    await s.call('POST', '/backups', { data: { v: 1, coins: 1 }, reason: 'x' }, D.token);
+    s.x("insert into purchases (id, user_id, item, created_at) values ('cs_keep', ?, 'pack', 1)", D.user.id);
+    s.x('delete from users');
+    await s.call('GET', '/');
+    ok(['saves', 'save_backups', 'sessions', 'purchases'].every((t) => s.q(`select count(*) as n from ${t} where user_id = ?`, D.user.id).n === 1), 'with no users at all the sweeps delete nothing');
+    s.x('drop table town_goal_users');
+    const said = await logs(() => s.call('GET', '/'));
+    ok(said.includes('pawhaven-api tidy batch failed') && !said.some((l) => /@/.test(l)), 'a failing clean-up batch writes one log line, with no data: ' + JSON.stringify(said));
   }
 
   /* 4. the day's mail budgets */
-  {
+  await at('2026-12-06T12:00:00Z', async () => { // a Sunday (UTC): a letters day
     const s = await mk({ LETTERS_KEY: 'k'.repeat(40), LETTERS_FROM: '0' });
     let accounts = 0, conf = 0;
     for (let i = 0; i < 30; i++) {
@@ -154,11 +184,39 @@ const expire = (s, like) => s.x('update rate set reset_at = 0 where k like ?', l
     ok(accounts === 30 && conf === 8 && s.mails.length === 8, `confirmation mails: at most 8 a UTC day in all (${s.mails.length} of 30 asked)`);
     const m0 = s.mails.length;
     for (let i = 0; i < 20; i++) await s.call('POST', '/forgot', { email: 'stranger' + i + '@example.org' }, null, v6('2001:db8:' + (100 + i) + ':1'));
-    ok(s.mails.length - m0 === 12, `code mails: their own 12 a UTC day, not used up by confirmations (${s.mails.length - m0})`);
-    const a = await s.call('POST', '/forgot', { email: 'stranger25@example.org' }, null, '198.51.100.40'), b = await s.call('POST', '/forgot', { email: 'nobody9@example.org' }, null, '198.51.100.41');
-    ok(a.text === b.text && a.status === 200, 'over the budget /forgot still answers the same');
+    ok(s.mails.length - m0 === 12, `code mails on a letters day (Sunday to Tuesday UTC): their own 12, not used up by confirmations (${s.mails.length - m0})`);
+    let a, b;
+    const said = await logs(async () => { a = await s.call('POST', '/forgot', { email: 'stranger25@example.org' }, null, '198.51.100.40'); b = await s.call('POST', '/forgot', { email: 'nobody9@example.org' }, null, '198.51.100.41'); });
+    ok(a.text === b.text && a.status === 200 && a.json.mail === false, 'over the budget /forgot says mail: false, the same for a known and an unknown email: ' + a.text);
+    ok(!s.q('select count(*) as c from rate where k in (?, ?)', 'forgot:' + sha('stranger25@example.org'), 'forgot:d:' + sha('stranger25@example.org')).c && !s.q('select count(*) as c from reset_codes where k = ?', sha('stranger25@example.org')).c, 'and counts none of the email\'s own tries, makes no code');
+    ok(said.length === 2 && said.every((l) => l === 'pawhaven-api mail budget used'), 'one log line each, with no address: ' + JSON.stringify(said));
     ok(8 + 12 + 80 <= 100, 'with the letters (LT_DAY 80) the three budgets fit Resend\'s 100 a day');
-  }
+    // an old address that no mail can go to takes no place
+    s.x("insert into users (id, email, created_at, guest) values ('odd', 'x<odd@example.org>', 1, 0)");
+    const t = await mk({});
+    t.x("insert into users (id, email, created_at, guest) values ('odd', 'x<odd@example.org>', 1, 0)");
+    await t.call('POST', '/forgot', { email: 'x<odd@example.org>' }, null, '198.51.100.42');
+    ok(!t.q("select count(*) as c from rate where k like 'mail:r:%'").c, 'an address no mail can go to takes no place in the day\'s budget');
+
+    // letters confirmations: the day's total is read before the account's own counters
+    const c = await mk({ LETTERS_KEY: 'k'.repeat(40), LETTERS_FROM: '0' });
+    const hon = (await c.call('POST', '/register', { email: 'honest@example.com', password: 'honest-player-1' })).json;
+    c.x('insert into rate (k, n, reset_at) values (?, 8, ?)', 'mail:c:' + new Date(Date.now()).toISOString().slice(0, 10), Date.now() + 2 * DAY);
+    const st = []; for (let i = 0; i < 4; i++) st.push((await c.call('POST', '/letters', { on: true, lang: 'en' }, hon.token, '198.51.100.' + (50 + i))).status);
+    ok(st.every((x) => x === 429) && !c.q("select count(*) as c from rate where k like 'lt:c%'").c, 'a used-up day answers 429 and costs the player none of their own tries');
+    c.x("delete from rate where k like 'mail:c:%'");
+    ok((await c.call('POST', '/letters', { on: true, lang: 'en' }, hon.token, '198.51.100.60')).status === 200 && c.mails.length === 1, 'the next free day the player\'s confirmation goes out');
+  });
+  await at('2026-12-09T12:00:00Z', async () => { // a Wednesday (UTC): no letters go out Wednesday to Saturday
+    const s = await mk();
+    for (let i = 0; i < 70; i++) s.x("insert into users (id, email, created_at, guest) values (?, ?, 1, 0)", 'u' + i, 'player' + i + '@example.org');
+    for (let i = 0; i < 70; i++) await s.call('POST', '/forgot', { email: 'player' + i + '@example.org' }, null, v6('2001:db8:' + (200 + i) + ':1'));
+    ok(s.mails.length === 60, `code mails Wednesday to Saturday: 60 a UTC day (${s.mails.length})`);
+    const o = await mk({ MAIL_RESET_DAY: '3' });
+    for (let i = 0; i < 5; i++) o.x("insert into users (id, email, created_at, guest) values (?, ?, 1, 0)", 'u' + i, 'player' + i + '@example.org');
+    for (let i = 0; i < 5; i++) await o.call('POST', '/forgot', { email: 'player' + i + '@example.org' }, null, '198.51.100.' + (70 + i));
+    ok(o.mails.length === 3, 'the Worker variable MAIL_RESET_DAY still overrides (' + o.mails.length + ')');
+  });
 
   /* 5. the email check */
   {
@@ -200,7 +258,7 @@ const expire = (s, like) => s.x('update rate set reset_at = 0 where k like ?', l
       await s.call('PUT', '/save', { data: { v: 1, coins: 3 }, rev: 1, changed_at: new Date().toISOString() }, g.token);
       for (let i = 0; i < 3; i++) await s.call('POST', '/backups', { data: { v: 1, coins: i }, reason: 'x' + i }, g.token);
     }
-    ok(s.q('select count(*) as n from save_backups where user_id = ?', live.user.id).n === 1, 'a guest keeps one backup');
+    ok(s.q('select count(*) as n from save_backups where user_id = ?', live.user.id).n === 2, 'a guest keeps two backups');
     const upd = await s.call('POST', '/register', { email: 'was-guest@example.com', password: 'was-guest-pw-1' }, up.token, '198.51.100.7');
     for (let i = 0; i < 6; i++) await s.call('POST', '/backups', { data: { v: 1, coins: i }, reason: 'y' + i }, upd.json.token);
     ok(s.q('select count(*) as n from save_backups where user_id = ?', up.user.id).n === 5, 'an email account keeps five');
@@ -208,12 +266,20 @@ const expire = (s, like) => s.x('update rate set reset_at = 0 where k like ?', l
     s.x('update users set created_at = ? where id in (?, ?, ?, ?)', long, old.user.id, live.user.id, up.user.id, fresh.user.id);
     s.x('update users set created_at = ? where id = ?', Date.now(), fresh.user.id);
     s.x('delete from sessions where user_id in (?, ?, ?)', old.user.id, up.user.id, fresh.user.id); // old: no login left anywhere
-    s.x('update sessions set last_seen = ? where user_id = ?', Date.now() - 50 * DAY, live.user.id);
+    s.x('update sessions set last_seen = ? where user_id = ?', Date.now() - 300 * DAY, live.user.id); // a guest's login lasts 400 days unused
     await s.call('GET', '/');
     const has = (id) => s.q('select count(*) as n from users where id = ?', id).n;
     ok(!has(old.user.id) && !s.q('select count(*) as n from saves where user_id = ?', old.user.id).n && !s.q('select count(*) as n from save_backups where user_id = ?', old.user.id).n, 'a guest with no login left goes, with its save and backup');
     ok(has(live.user.id) && (await s.call('GET', '/save', null, live.token)).json.save.data.coins === 3, 'a guest with a live login stays, however old');
     ok(has(up.user.id) && has(fresh.user.id), 'a guest that added an email is no guest, and a guest made in the last minutes stays');
+    const far = (await s.call('POST', '/guest', {}, null, '198.51.100.9')).json;
+    s.x('update sessions set last_seen = ? where user_id = ?', Date.now() - 401 * DAY, far.user.id); s.x('update users set created_at = ? where id = ?', long, far.user.id);
+    const farMe = (await s.call('GET', '/me', null, far.token)).status; await s.call('GET', '/'); // the login row goes, then the guest
+    ok(farMe === 401 && !has(far.user.id), 'a guest login unused for more than 400 days has ended, and the guest goes');
+    const acc = (await s.call('POST', '/login', { email: 'was-guest@example.com', password: 'was-guest-pw-1' }, null, '198.51.100.30')).json;
+    s.x('update sessions set last_seen = ? where token_hash = ?', Date.now() - 61 * DAY, sha(acc.token));
+    await s.call('GET', '/');
+    ok(!s.q('select count(*) as n from sessions where token_hash = ?', sha(acc.token)).n && has(up.user.id), 'an email account\'s login unused for 60 days is removed, the account stays');
   }
 
   /* 8. masked emails; 9. 60 days; 10. log out on all devices */
@@ -240,6 +306,8 @@ const expire = (s, like) => s.x('update rate set reset_at = 0 where k like ?', l
     const d2t = (await s.call('POST', '/login', { email: 'alice.private@example.com', password: 'alice-password-2' }, null, '198.51.100.12')).json.token;
     const other = (await s.call('POST', '/register', { email: 'bob@example.com', password: 'bob-password-12' }, null, '198.51.100.13')).json.token;
     ok((await s.call('POST', '/logout/all', {})).status === 401, 'POST /logout/all needs a login');
+    const gl = await s.call('POST', '/logout/all', {}, G.json.token);
+    ok(gl.status === 403 && gl.json.error === 'no_account' && (await s.call('GET', '/me', null, G.json.token)).status === 200, 'a guest gets 403 no_account and keeps its login');
     const lo = await s.call('POST', '/logout/all', {}, d1t);
     ok(lo.status === 200 && lo.text === '{"ok":true}', 'POST /logout/all answers { ok: true }');
     ok((await s.call('GET', '/me', null, d1t)).status === 401 && (await s.call('GET', '/me', null, d2t)).status === 401 && !s.q('select count(*) as n from sessions s join users u on u.id = s.user_id where u.email = ?', 'alice.private@example.com').n, 'every login of the account has ended, this one too');
