@@ -406,7 +406,7 @@ function dcRender() {
 }
 modal.addEventListener('click', (e) => { const b = e.target.closest('[data-dcs="open"]'); if (!b) return; SFX.click(); dcSettings(); });
 // shown(i, word): the option text for index i (the option values stay the indices)
-const dcSel = (id, list, val, label, shown) => `<label class="dc-sel" for="${id}"><span>${esc(label)}</span><select id="${id}">${list.map((w, i) => `<option value="${i}"${i === val ? ' selected' : ''}>${esc(shown(i, w))}</option>`).join('')}</select></label>`;
+const dcSel = (id, list, val, label, shown) => `<label class="dc-sel" for="${esc(id)}"><span>${esc(label)}</span><select id="${esc(id)}">${list.map((w, i) => `<option value="${i}"${i === val ? ' selected' : ''}>${esc(shown(i, w))}</option>`).join('')}</select></label>`;
 function dcSettings(force) {
   if (!S) return null;
   if (!dcAcct() && !force) { openModal(tt('cards.title', 'Dog Card'), `<p>${esc(CL.why === 'artifact' ? dcNeedWeb() : dcNeedLogin())}</p>`, { foot: `<button class="btn yes" id="dcBack">${esc(tt('cards.ok', 'OK'))}</button>` }); $('#dcBack').onclick = () => { SFX.click(); closeModal(); }; return null; }

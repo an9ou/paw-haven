@@ -289,6 +289,7 @@ function clAccept(data) {
 function clApply(data, row, msg) {
   CL.pending = null;
   if (!clAccept(data)) return false;
+  dogIdsSafe(data); // the stored copy carries only safe dog ids (an honest save is left exactly as it is)
   const prev = lsGet(SAVE_KEY), json = JSON.stringify(data);
   if (!lsSet(SAVE_KEY, json)) return false;
   const onTitle = cur.mode === 'title' || cur.mode === 'adopt' || !cur.mode;
@@ -423,10 +424,25 @@ async function clResetCode(email, code, pw) {
 async function clLogout() {
   CL.loggingIn = true; try { await clFlushNow(); } finally { CL.loggingIn = false; CL.again = false; } // the last ~2 s reach this account, not the next guest
   if (CL.live && clTok()) { try { await clApi('POST', '/logout', {}); } catch (e) { /* offline: the local copy is still logged out below */ } }
+  clLoggedOutHere();
+}
+// this device forgets the login; the game stays on this device (Log out and Log out on all devices)
+function clLoggedOutHere() {
   clTokSet(null);
   CL.uid = null; CL.email = ''; CL.anon = true; CL.lastSync = 0; CL.pending = null;
   clMetaSet({ uid: null, rev: 0, pushedAt: 0 }); // the next change makes a fresh guest that carries this device's save
   CL.out = true; titleAcctRender();
+}
+/* Log out on all devices (security round, Dec 2026): the server ends every sign-in of this account, this device's too. The route is this one
+   constant. { ok } or { ok: false, msg }: an old server without the route (404) gets the usual "try again" line and nothing changes here. */
+const CL_LOGOUT_ALL = { method: 'POST', path: '/logout/all' };
+async function clLogoutAll() {
+  if (!CL.live || !clTok()) return { ok: false, msg: tt('cloud.offline_saved', 'Cloud save is offline. Your game is saved on this device.') };
+  CL.loggingIn = true; try { await clFlushNow(); } finally { CL.loggingIn = false; CL.again = false; } // as Log out: the last changes reach this account first
+  let r; try { r = await clApi(CL_LOGOUT_ALL.method, CL_LOGOUT_ALL.path, {}); } catch (e) { return { ok: false, msg: clErrText(e) }; }
+  if (!r.ok && r.status !== 401) return { ok: false, msg: r.status === 404 ? tt('cloud.err_generic', "That didn't work. Try again in a moment.") : clErrText(r.error) }; // 401: this sign-in had already ended
+  clLoggedOutHere();
+  return { ok: true };
 }
 async function clChangePw(pw, current) {
   if (!CL.live || !CL.uid) return { ok: false, msg: tt('cloud.log_in_first', 'Log in first.') };
@@ -535,7 +551,7 @@ function clBodyHTML() {
     const list = CL.bk === null ? `<p class="small">${esc(tt('cloud.backups_loading', 'Loading backups...'))}</p>` : !CL.bk.length ? `<p class="small">${esc(tt('cloud.backups_none', 'No backups yet. When two devices disagree, the older save lands here.'))}</p>` : `<ul class="clbk">${CL.bk.map((b, i) => { const d = b.data || {}, dogs = (d.dogs || (d.dog ? [d.dog] : [])).map((x) => x.name).filter(Boolean); return `<li><div class="clbk-t"><b>${esc(tdate(b.created_at, { dateStyle: 'medium', timeStyle: 'short' }))}</b><span>${esc(tt('cloud.backup_line', '{dogs} · {n, plural, one {# coin} other {# coins}}', { dogs: dogs.length ? tlist(dogs) : tt('cloud.a_dog', 'A dog'), n: d.coins | 0 }))}</span><span class="small">${esc(clReasonText(b.reason || ''))}</span></div><button class="btn" data-clrestore="${i}">${esc(tt('cloud.restore', 'Restore'))}</button></li>`; }).join('')}</ul>`;
     return `<div class="clform">${list}${msg}<div class="clrow"><button class="btn" data-cl="back">${esc(tt('cloud.back', 'Back'))}</button></div></div>`;
   }
-  if (acct) return `${msg}<div class="clrow"><button class="btn" data-cl="pw">${esc(tt('cloud.change_pw', 'Change password'))}</button><button class="btn" data-cl="backups">${esc(tt('cloud.backups', 'Backups'))}</button><button class="btn" data-cl="logout">${esc(tt('cloud.log_out', 'Log out'))}</button></div>`;
+  if (acct) return `${msg}<div class="clrow"><button class="btn" data-cl="pw">${esc(tt('cloud.change_pw', 'Change password'))}</button><button class="btn" data-cl="backups">${esc(tt('cloud.backups', 'Backups'))}</button><button class="btn" data-cl="logout">${esc(tt('cloud.log_out', 'Log out'))}</button><button class="btn" data-cl="logoutAll">${esc(tt('cl.logout_all', 'Log out on all devices'))}</button></div>`;
   return `${msg}<div class="clrow"><button class="btn yes" data-cl="reg">${esc(tt('cloud.make_an_account', 'Make an account'))}</button><button class="btn" data-cl="login">${esc(tt('cloud.log_in', 'Log in'))}</button>${CL.uid ? `<button class="btn" data-cl="backups">${esc(tt('cloud.backups', 'Backups'))}</button>` : ''}</div><p class="small">${esc(tt('cloud.guest_note', 'Your game saves on this device and in the cloud as a guest. An account keeps it on every device.'))}</p>`;
 }
 function clCodeHTML() {
@@ -569,6 +585,11 @@ function clBind(p) {
     if (a === 'reg' || a === 'login' || a === 'pw') return clGo(a);
     if (a === 'backups') { CL.bk = null; clGo('backups'); CL.bk = (await clBackups()) || []; if (CL.ui === 'backups') clRender(); return; }
     if (a === 'logout') { const ok = await confirmIn(p, tt('cloud.logout_q', 'Log out? The game stays on this device.'), tt('cloud.log_out', 'Log out'), tt('cloud.stay', 'Stay')); if (!ok) return; await clLogout(); clGo('', tt('cloud.logged_out', 'Logged out. Your game stays on this device.')); return; }
+    if (a === 'logoutAll') {
+      const ok = await confirmIn(p, tt('cl.logout_all_q', 'Log out on every device, this one too? The game stays on this device.'), tt('cl.logout_all', 'Log out on all devices'), tt('cloud.stay', 'Stay')); if (!ok) return;
+      k.disabled = true; const r = await clLogoutAll();
+      clGo('', r.ok ? tt('cl.logout_all_done', 'Logged out on all devices. Your game stays on this device.') : r.msg); return;
+    }
     if (a === 'doReg' || a === 'doPw') {
       const em = val('clEmail').trim(), pw = val('clPw'), pw2 = val('clPw2'), cur = val('clPw0');
       if (a === 'doReg' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return clGo(CL.ui, tt('cloud.email_wrong', 'That email looks wrong. Check it and try again.'));

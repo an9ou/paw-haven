@@ -964,8 +964,57 @@ function loadSave() {
   finally { if (typeof clOnLoaded === 'function') clOnLoaded(); }
 }
 // v1 -> v1.1: add treasure fields; old collect-10 items are sold to a squirrel for 5 coins each
+/* Dog ids (security round, Dec 2026). Every id the game has made is letters, digits and _ : . - (d_xxxxxxx, r_<date>_<n>, sr_<week>_<n>,
+   p_<hash><n>, npc_<hash>, dcv:<card>:<n>...), at most 48 long. A save that comes in from anywhere (this device, a save code, the cloud) keeps
+   such ids exactly; any other dog id is replaced by a fresh one, and every place in the save that held the old id (activeId, parents, litters,
+   pups, the family tree, per-dog tables keyed by id, Dog Card picks, wishes...) is pointed at the new one, so no link is lost. */
+const DOG_ID_RE = /^[A-Za-z0-9_:.-]{1,48}$/;
+const dogIdOk = (id) => typeof id === 'string' && DOG_ID_RE.test(id);
+function freshDogId(taken) { let id; do { id = 'd_' + Math.random().toString(36).slice(2, 9); } while (id.length < 4 || (taken && taken.has(id))); return id; }
+function dogIdSwap(o, map, depth) {
+  if (!o || typeof o !== 'object' || depth > 40) return;
+  if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) { const v = o[i]; if (typeof v === 'string') { if (map.has(v)) o[i] = map.get(v); } else dogIdSwap(v, map, depth + 1); } return; }
+  Object.keys(o).forEach((k) => {
+    const v = o[k];
+    if (typeof v === 'string') { if (map.has(v)) o[k] = map.get(v); } else dogIdSwap(v, map, depth + 1);
+    if (map.has(k)) { const nk = map.get(k); if (!Object.prototype.hasOwnProperty.call(o, nk)) o[nk] = o[k]; delete o[k]; }
+  });
+}
+function dogIdsSafe(s) {
+  if (!s || typeof s !== 'object') return s;
+  const arr = (a) => (Array.isArray(a) ? a.filter((x) => x && typeof x === 'object') : []), obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null);
+  const dogs = [].concat(obj(s.dog) ? [s.dog] : [], arr(s.dogs), arr(s.kennel), arr(s.rehomed));
+  arr(s.litters).concat(arr(s.npcLitters)).forEach((L) => { dogs.push(...arr(L.pups)); });
+  const tree = obj(s.tree); if (tree) Object.keys(tree).forEach((k) => { if (obj(tree[k])) dogs.push(tree[k]); });
+  // every id the save holds in an id place: kept ones are "taken", so a fresh id never collides
+  const refs = []; dogs.forEach((d) => { refs.push(d.id); const p = obj(d.parents); if (p) ['dam', 'sire', 'mum', 'dad'].forEach((k) => refs.push(p[k])); });
+  arr(s.litters).concat(arr(s.npcLitters)).forEach((L) => { refs.push(L.mum, L.sire, L.npc); });
+  if (tree) refs.push(...Object.keys(tree)); refs.push(s.activeId);
+  const taken = new Set(refs.filter(dogIdOk)), map = new Map();
+  refs.forEach((id) => { if (typeof id === 'string' && id && !dogIdOk(id) && !map.has(id)) { const n = freshDogId(taken); taken.add(n); map.set(id, n); } });
+  if (map.size) dogIdSwap(s, map, 0);
+  // an id that is not a string at all (no version made one): a fresh id; only the active dog's link can be kept
+  dogs.forEach((d) => { if (d.id != null && d.id !== '' && typeof d.id !== 'string') { const n = freshDogId(taken); taken.add(n); if (s.activeId === d.id) s.activeId = n; d.id = n; } });
+  if (s.activeId != null && !dogIdOk(s.activeId)) s.activeId = null; // linkDogs points it at the first dog
+  return s;
+}
+/* Counts, meters and spots that the screens print as numbers stay numbers: a text value that reads as a number becomes that number, any other
+   text or object becomes the default. Numbers, null and true/false are left exactly as they are, so an honest save never changes. */
+function saveNum(v, dflt) { if (v == null || typeof v === 'number' || typeof v === 'boolean') return v; if (typeof v === 'string' && v.trim() !== '' && isFinite(v)) return Number(v); return dflt; }
+function saveNumsSafe(s) {
+  const obj = (o) => o && typeof o === 'object' && !Array.isArray(o), fixIn = (o, k, dflt) => { if (obj(o) || Array.isArray(o)) { const v = saveNum(o[k], dflt); if (v !== o[k]) o[k] = v; } };
+  fixIn(s, 'coins', 0); fixIn(s, 'walks', 0);
+  const dogs = [].concat(obj(s.dog) ? [s.dog] : [], Array.isArray(s.dogs) ? s.dogs : []).filter(obj);
+  if (obj(s.stats)) dogs.push({ stats: s.stats, bond: s.bond }); // pre-v1.5 shape (linkDogs moves it onto the dog)
+  dogs.forEach((d) => { if (obj(d.stats)) Object.keys(d.stats).forEach((k) => fixIn(d.stats, k, 50)); if (obj(d.bond)) { fixIn(d.bond, 'level', 1); fixIn(d.bond, 'pts', 0); } });
+  if (obj(s.inv)) Object.keys(s.inv).forEach((k) => { const m = s.inv[k]; if (!obj(m)) return; Object.keys(m).forEach((n) => { if (Array.isArray(m[n])) m[n].forEach((_, i) => fixIn(m[n], i, 0)); else if (typeof m[n] !== 'object' || m[n] === null) fixIn(m, n, 0); }); });
+  if (obj(s.bedAt)) Object.keys(s.bedAt).forEach((n) => { const p = s.bedAt[n]; if (!Array.isArray(p) || !(isFinite(saveNum(p[0], NaN)) && isFinite(saveNum(p[1], NaN)))) delete s.bedAt[n]; else { p[0] = saveNum(p[0], 0); p[1] = saveNum(p[1], 0); } });
+  if (obj(s.decor)) Object.keys(s.decor).forEach((n) => { const r = s.decor[n]; if (obj(r) && Array.isArray(r.at)) r.at.forEach((_, i) => fixIn(r.at, i, 0)); });
+  return s;
+}
 function migrate(s) {
   if (!s || !s.inv) return s;
+  dogIdsSafe(s); saveNumsSafe(s); // security round: before linkDogs, on the plain save
   linkDogs(s); // v1.5: S.dogs + live aliases (S.dog, S.stats, ...) of the active dog
   pupStartFields(s); // v2.19.3 Puppy start (V2193.md 3): once, the starters get their puppy months back (before the no-birthday fix below, so a dog with no born is left as it is)
   s.inv.charms = s.inv.charms || []; s.found = s.found || {}; s.mapPieces = s.mapPieces || []; s.walks = s.walks || 0;

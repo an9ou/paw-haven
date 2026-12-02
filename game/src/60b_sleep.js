@@ -144,6 +144,7 @@ HP_DO.sleep = (ev) => {
   if (typeof ev.day === 'string' && ev.day < slYesterday()) return true;
   const a = ev.data || {}, dog = a.dog;
   if (!dog || typeof dog !== 'object' || Array.isArray(dog) || !Number.isInteger(dog.b)) return true; // a broken act: claimed and dropped
+  if (!(Number.isInteger(ev.id) && ev.id > 0) && !dogIdOk(ev.id)) return true; // the act's number names the guest (the same check as v233Fields)
   const today = slToday(); S.hp.gu = S.hp.gu.filter((g) => g && g.day === today);
   if (S.hp.gu.length >= HP_GUESTS) return false; // a third guest waits (unclaimed) for tomorrow
   const g = { id: ev.id, fid: ev.from.fid, f: Array.isArray(ev.from.name) ? ev.from.name.slice(0, 2) : [0, 0], dog: Object.assign({}, dog), day: today, pet: 0, pl: 0, t: Date.now() };
@@ -189,17 +190,17 @@ const slGuestArt = (d, k, face, pose) => `<g class="sl-gart" transform="scale(${
 // the guest in #hpGuests (behind the pack, which keeps off it) and its tag in #hpTags (after #pack: no dog ever covers it, and the pack keeps off it too)
 function slGuestSVG(o, i) {
   const { g, d } = o, name = slName(g.f);
-  return `<g class="hp-guest hot" id="hpGuest${i}" data-slg="${g.id}" tabindex="0" role="button" transform="translate(${f1(o.x)} ${f1(o.y)})" aria-label="${esc(tt('hp.g_aria', '{dog} from {name}, sleeping over. Tap to say hello.', { dog: d.name, name }))}">`
+  return `<g class="hp-guest hot" id="hpGuest${i}" data-slg="${esc(g.id)}" tabindex="0" role="button" transform="translate(${f1(o.x)} ${f1(o.y)})" aria-label="${esc(tt('hp.g_aria', '{dog} from {name}, sleeping over. Tap to say hello.', { dog: d.name, name }))}">`
     + `<rect class="sl-hit" x="${f1(o.hit[0])}" y="${f1(o.hit[1])}" width="${f1(o.hit[2])}" height="${f1(o.hit[3])}" fill="transparent"/><g class="sl-in">${slGuestArt(d, o.k, o.face, o.pose)}</g></g>`;
 }
 function slTagSVG(o) {
   if (o.ty === false) return '';
   const full = slGuestInner(o.g, o.d, o.k, o.face, o.pose, o.up ? o.tyU[slRest(o)] : o.ty, o.tw), i = full.indexOf('<g class="sl-tag"');
-  return i < 0 ? '' : `<g class="sl-tagat" data-slt="${o.g.id}" transform="translate(${f1(o.x)} ${f1(o.y)})"${o.shown === false ? ' visibility="hidden"' : ''}>${full.slice(i)}</g>`;
+  return i < 0 ? '' : `<g class="sl-tagat" data-slt="${esc(o.g.id)}" transform="translate(${f1(o.x)} ${f1(o.y)})"${o.shown === false ? ' visibility="hidden"' : ''}>${full.slice(i)}</g>`;
 }
 // the tag's drawn box now (world): over the head of the pose the guest rests in, or under its feet
 const slTagNow = (o) => (o.tagP ? o.tagP[slRest(o)] : o.tag);
-function slTagRedraw(o) { const el = $(`#hpTags [data-slt="${o.g.id}"]`); if (!el) return; el.insertAdjacentHTML('beforebegin', slTagSVG(o)); el.remove(); }
+function slTagRedraw(o) { const el = $(`#hpTags [data-slt="${esc(o.g.id)}"]`); if (!el) return; el.insertAdjacentHTML('beforebegin', slTagSVG(o)); el.remove(); }
 // review M1: a tag shows only while its whole chip and its whole dog are on screen (the visible part of the scene above the phone bar), clear of the
 // place chip, the wish chip, the camera arrow, the look chips, the place buttons and the bar, wherever the camera is (a pan, a look, the follow);
 // otherwise it is not drawn at all (the look chip names a guest off screen). Run by every camera move (camApply), the look chips' sync (every
@@ -222,7 +223,7 @@ function slTagVis() {
   if (!SLV.drawn.length) return;
   const sc = slHere() ? slScreen() : null;
   SLV.drawn.forEach((o) => {
-    const el = $(`#hpTags [data-slt="${o.g.id}"]`), on = slTagFree(o, slTagNow(o), sc); o.shown = on; if (!el) return;
+    const el = $(`#hpTags [data-slt="${esc(o.g.id)}"]`), on = slTagFree(o, slTagNow(o), sc); o.shown = on; if (!el) return;
     if (on) { if (el.hasAttribute('visibility')) el.removeAttribute('visibility'); } else if (el.getAttribute('visibility') !== 'hidden') el.setAttribute('visibility', 'hidden');
   });
 }
@@ -550,7 +551,7 @@ if (typeof yvDraw === 'function') { const slYv0 = yvDraw; yvDraw = function () {
 if (typeof drawVisitor === 'function') { const slDv0 = drawVisitor; drawVisitor = function () { const r = slDv0.apply(this, arguments); slVisitor(); return r; }; } // eslint-disable-line no-func-assign
 // the first meeting: my leader and the guest (already beside it) both bow, then happy with two hearts, a bark.
 // Reduced motion: no walk; the guest's bow and one heart
-function slGuestPose(o, pose) { const el = $(`#hpGuests [data-slg="${o.g.id}"] .sl-in`); o.pose = pose; if (el) el.innerHTML = slGuestArt(o.d, o.k, o.face, pose); }
+function slGuestPose(o, pose) { const el = $(`#hpGuests [data-slg="${esc(o.g.id)}"] .sl-in`); o.pose = pose; if (el) el.innerHTML = slGuestArt(o.d, o.k, o.face, pose); }
 function slHearts(x, y, n) { fxText('♥', x, y); if (n > 1) setTimeout(() => fxText('♥', x + 22, y - 26), 200); }
 function slPlay(o0) {
   const now = Date.now(); if (now - SLV.play < 1500) return; SLV.play = now;

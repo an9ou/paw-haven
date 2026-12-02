@@ -257,7 +257,7 @@ function brCheck(ok, txt) { return `<li class="${ok ? 'ok' : 'no'}"><b>${ok ? '�
 function brDogCard(d, picked, slot) {
   const is = brIssues(d), npc = !!d.npc || !dogById(d.id), m = d.born ? ageMonths(d) : npc ? +(d.months || d.ageMonths || 24) : 10;
   const sub = `${esc(d.mix && d.mix.name ? mixShown(d.mix) : brBreed(d.key))} · ${ageText(m)}${npc ? ` · ${esc(homeFam(d.owner || d.family) || tt('playdate.a_neighbour', 'a neighbour'))}` : ''}`;
-  return `<button class="pd-dog ${picked ? 'on' : ''} ${is.length ? 'notready' : 'ready'}" data-pd="${slot}|${d.id}" ${npc ? 'disabled' : ''} aria-pressed="${picked}">
+  return `<button class="pd-dog ${picked ? 'on' : ''} ${is.length ? 'notready' : 'ready'}" data-pd="${slot}|${esc(d.id)}" ${npc ? 'disabled' : ''} aria-pressed="${picked}">
     <span class="pd-head">${headSVG(d)}</span><span class="pd-txt"><b>${esc(d.name)} ${sexSym(d.sex)}</b><span class="small">${sub}</span>
     <span class="pd-st small">${is.length ? '✗ ' + esc(is[0].txt) : '✓ ' + tt('playdate.ready_for_a_playdate', 'Ready for a playdate')}</span></span></button>`;
 }
@@ -363,7 +363,7 @@ function adoptPick(letterId, pupId) {
     if (cur.mode === 'yard') go('yard'); brRampPopup(); return d;
   };
   if (pupId) { const pp = nl.pups.find((x) => x.id === pupId); return pp ? take(pp) : false; }
-  const p = openModal(tt('playdate.pick_of_the_litter', 'Pick of the litter'), `<p>${esc(tt('playdate.s_family_lets_you_choose_one', "{npcName}'s family lets you choose one pup to bring home, free.", { npcName: nl.npcName }))}</p><div class="lt-pups">${nl.pups.map((pp) => `<button class="lt-card pick" data-pick="${pp.id}">${pp.sparkle ? '<span class="lt-spark">' + tt('playdate.sparkle', 'Sparkle!') + '</span>' : ''}<span class="lt-art">${dogSVG(Object.assign({}, pp, { born: brAddDays(brToday(), -2) }), { pose: 'sit' })}</span><b>${esc(pp.name)} ${sexSym(pp.sex)}</b><span class="small">${esc(pp.mix ? mixShown(pp.mix) : brBreed(pp.key))}<br>${esc(tt('playdate.coat_and_eyes', '{coat}, {eyes} eyes', { coat: coatShown(pp.coat, pp.key), eyes: eyeShown(pp.eyes) }))}</span></button>`).join('')}</div>`, { cls: 'litter' });
+  const p = openModal(tt('playdate.pick_of_the_litter', 'Pick of the litter'), `<p>${esc(tt('playdate.s_family_lets_you_choose_one', "{npcName}'s family lets you choose one pup to bring home, free.", { npcName: nl.npcName }))}</p><div class="lt-pups">${nl.pups.map((pp) => `<button class="lt-card pick" data-pick="${esc(pp.id)}">${pp.sparkle ? '<span class="lt-spark">' + tt('playdate.sparkle', 'Sparkle!') + '</span>' : ''}<span class="lt-art">${dogSVG(Object.assign({}, pp, { born: brAddDays(brToday(), -2) }), { pose: 'sit' })}</span><b>${esc(pp.name)} ${sexSym(pp.sex)}</b><span class="small">${esc(pp.mix ? mixShown(pp.mix) : brBreed(pp.key))}<br>${esc(tt('playdate.coat_and_eyes', '{coat}, {eyes} eyes', { coat: coatShown(pp.coat, pp.key), eyes: eyeShown(pp.eyes) }))}</span></button>`).join('')}</div>`, { cls: 'litter' });
   p.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => take(nl.pups.find((x) => x.id === b.dataset.pick)); });
   return true;
 }
