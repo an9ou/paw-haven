@@ -569,6 +569,13 @@ function ksLinkSheet(url) {
 }
 // the test copy at test.doodledoggo.app (tools/pages.js --test, owner 18 Nov 2026): payments are off, so Stripe is never opened there
 const ksNoPay = () => typeof window !== 'undefined' && !!window.__ddNoPay;
+// the only page a Pay button opens: Stripe's own Checkout (https, that exact host, no user, no port)
+const KS_PAY_HOST = 'checkout.stripe.com';
+function ksPayUrlOk(u) {
+  if (typeof u !== 'string' || u.length > 2048) return false;
+  let x; try { x = new URL(u); } catch (e) { return false; }
+  return x.protocol === 'https:' && x.hostname === KS_PAY_HOST && !x.port && !x.username && !x.password;
+}
 function ksCheckout(id) {
   if (!KS_ITEMS[id]) return Promise.resolve(false);
   if (ksNoPay()) { toast(KS_SOON(), 'good'); return Promise.resolve(false); }
@@ -579,7 +586,7 @@ function ksCheckout(id) {
   if (w) { try { w.opener = null; w.document.title = 'Stripe'; w.document.body.innerHTML = '<p style="font:18px Georgia,serif;margin:40px;color:#5B3D32">Opening Stripe…</p>'; } catch (e) { /* another origin already */ } }
   const shut = () => { try { if (w && !w.closed) w.close(); } catch (e) { /* gone */ } };
   return clApi('POST', '/shop/checkout', { item: id }).then((r) => {
-    const url = r && r.ok && r.data && typeof r.data.url === 'string' && /^https:\/\//.test(r.data.url) ? r.data.url : null;
+    const url = r && r.ok && r.data && ksPayUrlOk(r.data.url) ? r.data.url : null;
     if (!url) {
       shut(); const code = r && r.data && r.data.error; ksErrToast(code);
       if (code === 'refunded') { const sh = ksShopReady(); if (sh && ksOnceEver(id) && !sh.onceBack.includes(id)) { sh.onceBack.push(id); markDirty(); saveNow(); } if ($('.panel.ks', modal)) ksOpen(); }
@@ -693,7 +700,7 @@ function ksExpose() {
     open: (t) => ksOpen(t), confirm: (id) => { const p = $('.panel.ks', modal) || ksOpen(); return p ? (ksConfirm(p, id), true) : false; }, coinBuy: (n) => { const p = $('.panel.ks', modal) || ksOpen(); return p ? ksCoinBuy(p, n) : false; },
     tick: () => { ksLastMin = -1; ksTick(); }, robo: () => ksRoboTick(), bowl: () => ksBowlTick(), gardenCtx: () => ksGardenCtx(), checkout: (id) => ksCheckout(id), restore: (m) => ksRestore(m), poll: (f) => ksPoll(f),
     garden: (h, w) => gardenAdvance({ steps: h || 1, stepWeather: w || 'cloudy' }), rec: () => { KS_REC = []; return true; }, acts: () => (KS_REC || []).slice(),
-    debt: () => ksDebt(), settleNote: (d) => ksSettleNote(d), settleTake: () => ksSettleTake(), refundedId: (id) => ksRefundedId(id), nominal: (p) => ksNominal(p), packsAt: KS_PACKS_AT,
+    debt: () => ksDebt(), payUrlOk: (u) => ksPayUrlOk(u), settleNote: (d) => ksSettleNote(d), settleTake: () => ksSettleTake(), refundedId: (id) => ksRefundedId(id), nominal: (p) => ksNominal(p), packsAt: KS_PACKS_AT,
     addCoins: (n, raw) => addCoins(n, { raw: !!raw }), addCoinsD: (n, raw) => addCoinsD(n, { raw: !!raw }), delivered: (out) => ksDelivered(out), grantToast: (out) => ksGrantToast(out), gotLine: (id, g) => ksGotLine(id, g), errToast: (c) => ksErrToast(c), paused: () => ksPaused(), pause: (on) => { ksPauseUid = on ? ksAcct() : null; return ksPaused(); }
   };
 }
