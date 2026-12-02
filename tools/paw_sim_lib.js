@@ -53,7 +53,8 @@ const LIVE_PREFS = { msTest: true, ms2Test: true, lvTest: true, gdTest: true, fw
   tkTest: true, exTest: true, ddTest: true, ffTest: true, fmTest: true, nwTest: true, pupTest: true, rmTest: true, shopTest: true,
   // v2.25 welcome back, v2.26 visitors, v2.27 town projects, v2.28 stories, v2.29 story mode and its scenes. Unknown prefs are ignored, so a build
   // without a feature (main before the v2.26-29 launch) is not changed by them. These need no date: under the harness only the pref counts.
-  wbTest: true, yvTest: true, prTest: true, stTest: true, smTest: true, scTest: true };
+  wbTest: true, yvTest: true, prTest: true, stTest: true, smTest: true, scTest: true,
+  ncTest: true }; // v2.34 Nice City (the place and its stalls)
 
 // a page with a movable clock: page time = startMs + real time since load + sessionStorage.__ptOff (ms). shift(ms) moves it live; a reload keeps it.
 async function newPage(browser, o) {
