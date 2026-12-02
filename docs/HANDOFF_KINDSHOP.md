@@ -5,7 +5,7 @@ Stripe state `docs/design/kind-shop-stripe-setup.md` (section 5 = what is done).
 - (+) by the coins opens the Coins tab; pack lists centred (owner asked, 9 Nov).
 - Stripe: Hong Kong account, Managed Payments on, sandbox products/prices (tax-inclusive), webhook, restricted key; the Worker
   is DEPLOYED with the sandbox secrets and passed a real end-to-end buy / owned / refund test. SHOP_LIVE stays false.
-- Stripe connector is connected (accounts: live acct_1UXv1dElR1ebyhgm, sandbox acct_1UXv1nIdJRrYdh73).
+- Stripe connector is connected (accounts: live (account id, in the Stripe Dashboard), sandbox (account id, in the Stripe Dashboard)).
 Live (9 Nov): live products, webhook, rk_live_ key and live SHOP_PRICES are in; a real US$0.99 buy and refund worked end to end.
 Managed Payments confirmed on live (SG card: liability stripe); HK buyers show `self` (domestic, no HK sales tax). No blocker.
 Launch: the owner launches it together with the Game Manager (9 Nov). The owner lives in Japan; the Stripe account is Hong Kong.
