@@ -227,3 +227,6 @@ Logged by the v2 build agents (Paw Haven Studio). Fixed items say which version 
 - [x] N5: bath at 360: the pack waits a step away from the tub. `game/src/37_roam.js` (the tub a prop in the bath), `04_bath.js`
 - [x] Roam look chips over decorations or the yard visitor on narrow phones. `game/src/37_roam.js` rmLookPlace
 - [x] `v233_helps` ran 596 s against 620 s: the runner allows 840 s, its watchdog 820 s.
+
+## Nice City (v2.34, V234.md; code review, 2 Dec 2026)
+- [ ] The Gingerbread Kennel and the Friendly Haunted Kennel have no `HOUSE_CAP` row, so they hold 1 dog (older than v2.34; the Sunset Bungalow got its `2` in the fix round). Decide their size before the next market. `game/src/13_more_dogs.js`

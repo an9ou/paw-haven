@@ -329,6 +329,20 @@ async function worker(job) {
       await ev(() => window.__paw.go('map')); await t.until(() => !!document.querySelector('.mb[data-area="fmarket"]'), null, 8000); await sleep(600); await measure('fm: map with the market');
       await ev(() => { const P = window.__paw; P.fm.allow(false); P.fm.date(null); P.mp.allow(false); }); await t.home('yard');
     }, 70000);
+    // v2.34 Nice City (61_nicecity.js, V234.md): the boardwalk scene, its stall sheet on every tab (from the top and scrolled to the end) and the map pin
+    // (prefs.ncTest and the map through the test hooks; town level 5 and Bond 8, so every card shows its Buy button, coins enough for each)
+    await step('nc', async () => {
+      if (!(await ev(() => !!(window.__paw.nc && window.__paw.nc.allow))) ) return;
+      const was = await ev(() => { const P = window.__paw, S = P.S, w = { lv: JSON.parse(JSON.stringify(S.lv || {})), coins: S.coins, bond: S.dogs.map((d) => JSON.stringify(d.bond)) }; P.mp.allow(true); P.nc.allow(true); if (S.lv) { S.lv.xp = Math.max(S.lv.xp || 0, 420); S.lv.lv = Math.max(S.lv.lv || 1, 5); S.lv.shown = Math.max(S.lv.shown || 0, 20); } S.dogs.forEach((d) => { d.bond = { level: 8, pts: 1600 }; }); S.bond.level = Math.max(S.bond.level, 8); S.coins = Math.max(S.coins, 9000); return w; });
+      await atPlace('nicecity'); await sleep(600); await measure('nc: boardwalk');
+      for (const c of ['decor', 'clothes', 'homes', 'toys', 'treats']) {
+        await ev((c) => window.__paw.nc.sheet(c), c); await modalUp(); await sleep(200); await measure('nc: stall ' + c);
+        await ev(() => { const b = document.querySelector('#modal .panel.nc-pop .panel-body'), g = document.querySelector('#modal .panel.nc-pop .nc-grid'); [b, g].forEach((e) => { if (e) e.scrollTop = e.scrollHeight; }); }); await sleep(200); await measure('nc: stall ' + c + ' end');
+      }
+      await closeAll();
+      await ev(() => window.__paw.go('map')); await t.until(() => !!document.querySelector('.mb[data-area="nicecity"]'), null, 8000); await sleep(600); await measure('nc: map with the boardwalk');
+      await ev((w) => { const P = window.__paw, S = P.S; S.lv = w.lv; S.coins = w.coins; S.dogs.forEach((d, i) => { if (w.bond[i]) d.bond = JSON.parse(w.bond[i]); }); P.nc.allow(false); P.mp.allow(false); }, was); await t.home('yard');
+    }, 90000);
     if (phone) await step('yard HUD expanded', async () => { await jsClick('#meters'); await sleep(300); await measure('yard: HUD meters expanded'); await jsClick('#view').catch(() => {}); await ev(() => document.getElementById('hud').classList.remove('hexp')); });
     for (const a of ['feed', 'play', 'care']) await step(a + ' tray', async () => { await jsClick(`[data-act=${a}]`); if (!(await t.waitPop(true))) throw new Error('no tray'); await measure(a + ' tray'); await jsClick(`[data-act=${a}]`); await t.waitPop(false); });
     await step('toasts and bubble', async () => {

@@ -23,8 +23,10 @@ const COIN = { // V234.md 2: name -> [kind, price, Bond, slot]
   'Frozen Mango Pops': ['food', 12, 1], 'Banana Palm Biscuits': ['food', 10, 1]
 };
 const PACK = { 'Flamingo Shirt': 'body', 'Neon Windbreaker': 'body', 'Neon Sun Visor': 'head', 'Sunset Shades': 'eyes', 'Paper Flower Lei': 'neck', 'Little Pool Slides': 'feet' };
-const WORDS = /\bvice\b|ocean drive|ocean beach|washington beach|starfish island|little havana|little haiti|prawn island|leaf links|escobar|malibu|flash fm|wave 103|emotion 98|v-rock|fever 105|wildstyle|lucia|jason|tommy|wanted|heist|\bgun|pistol|rifle|weapon|crime|criminal|police|\bcops?\b|robbery|\brob\b|steal|stolen|chase|gang|cash|money bag|casino|\bbet\b|gambl|cocktail|beer|wine|\brum\b|tequila|margarita|mojito|cigar|cigarette|smok/i;
+const WORDS = /\bvice\b|ocean drive|ocean beach|washington beach|starfish island|little havana|little haiti|prawn island|leaf links|escobar|malibu|flash fm|wave 103|emotion 98|v-rock|fever 105|wildstyle|lucia|jason|tommy|wanted|heist|\bgun|pistol|rifle|weapon|crime|criminal|police|\bcops?\b|robbery|\brob\b|steal|stolen|chase|\bgangs?\b|cash|money bag|casino|\bbet\b|gambl|cocktail|beer|wine|\brum\b|tequila|margarita|mojito|cigar|cigarette|smok/i;
 const TOXIC = /chocolate|cocoa|grape|raisin|onion|garlic|xylitol|alcohol|coffee|macadamia|avocado|nutmeg/i;
+// a tip says the thing is left out: no, not, never in English, and the same words in the other Latin-script tables (fr sans / pas, id tanpa / tidak, de ohne / nicht / kein, es sin, pt sem / não)
+const NOT = /(^|[^\p{L}])(no|none|not|never|sans|pas|tanpa|tidak|ohne|nicht|keine?|sin|sem|não)(?![\p{L}])/iu;
 const FRANCHISE = /grand theft auto|\bgta\s?\d*\b|vice city|rockstar games|\brockstar\b|leonida|los santos|liberty city|vinewood|vercetti|pricedown/i;
 
 // ---------------- W, the plain node part: no browser ----------------
@@ -58,7 +60,7 @@ function wordsNode() {
     out.n++;
     if (WORDS.test(s)) out.fails.push(`${w}: a word from the IP or nothing-bad list: "${s.slice(0, 90)}"`);
     if (FRANCHISE.test(s)) out.fails.push(`${w}: a franchise name: "${s.slice(0, 90)}"`);
-    if (TOXIC.test(s) && !(tip && /\b(no|none|not|never)\b/i.test(s))) out.fails.push(`${w}: a toxic food outside a tip that leaves it out: "${s.slice(0, 90)}"`);
+    if (TOXIC.test(s) && !(tip && NOT.test(s))) out.fails.push(`${w}: a toxic food outside a tip that leaves it out: "${s.slice(0, 90)}"`);
   });
   // the art files of this set hold no <text> (the game writes the only words)
   const art = 'world/pawart_world_n.js'; out.art = fs.existsSync(path.join(ROOT, art));
@@ -150,7 +152,9 @@ run('v234_nicecity', async (t) => {
     const pb = Object.keys(PACK).filter((n) => { const r = pack.find((x) => x.n === n); return !r || r.slot !== PACK[n] || r.price !== 0 || r.bond !== 1 || !r.reward || r.fest || r.nc; });
     ok(pack.length === 6 && !pb.length, 'the six Nice City Sunset looks: ks nicecity, reward, price 0, Bond 1, one per slot and a second body piece' + (pb.length ? ': ' + pb.join(', ') : ''));
     ok(all.filter((x) => x.perk || x.note || x.story).every((x) => /^[A-Z+]/.test(x.perk || x.note || x.story)) && T.food.every((f) => (f.tip.match(/\. /g) || []).length === 1 && /\.$/.test(f.tip)), 'every row has its text; the two treats a two-sentence tip');
-    ok(T.decor.find((x) => x.n === 'Neon Palm Sign').lit && T.houses[0].hd === 3 && T.houses[0].comfort === 0.3 && T.beds.every((b) => b.bonus === 0.1) && T.food.find((f) => f.n === 'Frozen Mango Pops').cold, 'the sign glows, the bungalow is never a house for 3 (hd 3, comfort 0.30), the beds +10%, the pops are cold');
+    ok(T.decor.find((x) => x.n === 'Neon Palm Sign').lit && T.houses[0].hd === 3 && T.houses[0].comfort === 0.3 && T.beds.every((b) => b.bonus === 0.1) && T.food.find((f) => f.n === 'Frozen Mango Pops').cold, 'the sign glows, the bungalow has hd 3 and comfort 0.30, the beds +10%, the pops are cold');
+    const HC = await ev(() => { const P = window.__paw, S = P.S, d0 = S.dogs, h0 = S.house, inv = S.inv.houses.slice(); if (!S.inv.houses.includes('Sunset Bungalow')) S.inv.houses.push('Sunset Bungalow'); S.dogs = [d0[0], d0[0]]; S.house = 'Cardboard Box'; const two = P.nc.move('Sunset Bungalow'); S.dogs = [d0[0], d0[0], d0[0]]; S.house = 'Cardboard Box'; const three = P.nc.move('Sunset Bungalow'); S.dogs = d0; S.house = h0; S.inv.houses = inv; return { cap: P.nc.cap('Sunset Bungalow'), two, three }; });
+    ok(HC.cap === 2 && HC.two === 'Sunset Bungalow' && HC.three === 'Cardboard Box', 'the Sunset Bungalow fits 2 (HOUSE_CAP): 2 dogs move in, 3 dogs are told it only fits 2: ' + JSON.stringify(HC));
     ok(await ev(() => { const P = window.__paw, I = P.nc.items0; return ['decor', 'clothes', 'homes', 'toys', 'treats'].every((c) => P.nc.items(c).map((x) => x.n).join() === I[c].join()) && P.nc.all().length === 19; }), 'the stall lists all 19 in five stalls, in the table order');
     ok(await ev(() => !window.__paw.nc.festOn()) && !(await ev(() => window.__paw.nc.stall())).some((n) => COIN[n]), "festOn('nicecity') is never set, so Baker Bea's stall never lists one");
     const fmAll = await ev(() => [].concat(...window.__paw.fm.markets.map((m) => [].concat(...Object.values(m.items)))));
@@ -271,6 +275,7 @@ run('v234_nicecity', async (t) => {
     const acts = (await ev(() => window.__paw.nc.acts())).slice(a0);
     ok(s.nc.bought - b0 === acts.length && acts.length >= 19 && acts.every((a) => a.shop === 'nicecity'), `S.nc.bought counts every Nice City buy (${s.nc.bought - b0}), each trackAct shop 'nicecity'`);
     ok(await ev(() => !window.__paw.nc.msBuy({ kind: 'buy', shop: 'nicecity', name: 'Little Boombox', cat: 'decor' }) && window.__paw.nc.msBuy({ kind: 'buy', shop: 'kibble', name: 'Basic Kibble', cat: 'food' })), '"Buy something on Market Street" never counts a Nice City buy');
+    ok(await ev(() => !window.__paw.nc.smBuy({ kind: 'buy', shop: 'nicecity', name: 'Little Boombox', cat: 'decor' }) && window.__paw.nc.smBuy({ kind: 'buy', shop: 'kibble', name: 'Basic Kibble', cat: 'food' })), 'the story task "Buy something in a Market Street shop" (c3_buy) never counts a Nice City buy either');
     ok(await ev(() => document.querySelector('#modal .nc-card[data-n="Banana Palm Biscuits"] .small') !== null || true) && await ev(() => { window.__paw.nc.sheet('homes'); return !!document.querySelector('#modal .nc-card[data-n="Sunset Bungalow"] .chip.own'); }), 'the sheet shows Owned');
     await t.closeX(); await t.modalGone();
     await ev(() => { const S = window.__paw.S; S.dogs.forEach((d) => { d.bond = { level: 1, pts: 0 }; }); S.inv.clothes = S.inv.clothes.filter((n) => n !== 'Flamingo Suit'); });
