@@ -25,6 +25,8 @@ const COIN = { // V234.md 2: name -> [kind, price, Bond, slot]
 const PACK = { 'Flamingo Shirt': 'body', 'Neon Windbreaker': 'body', 'Neon Sun Visor': 'head', 'Sunset Shades': 'eyes', 'Paper Flower Lei': 'neck', 'Little Pool Slides': 'feet' };
 const WORDS = /\bvice\b|ocean drive|ocean beach|washington beach|starfish island|little havana|little haiti|prawn island|leaf links|escobar|malibu|flash fm|wave 103|emotion 98|v-rock|fever 105|wildstyle|lucia|jason|tommy|wanted|heist|\bgun|pistol|rifle|weapon|crime|criminal|police|\bcops?\b|robbery|\brob\b|steal|stolen|chase|\bgangs?\b|cash|money bag|casino|\bbet\b|gambl|cocktail|beer|wine|\brum\b|tequila|margarita|mojito|cigar|cigarette|smok/i;
 const TOXIC = /chocolate|cocoa|grape|raisin|onion|garlic|xylitol|alcohol|coffee|macadamia|avocado|nutmeg/i;
+// a tip says the thing is left out: no, not, never in English, and the same words in the other Latin-script tables (fr sans / pas, id tanpa / tidak, de ohne / nicht / kein, es sin, pt sem / não)
+const NOT = /(^|[^\p{L}])(no|none|not|never|sans|pas|tanpa|tidak|ohne|nicht|keine?|sin|sem|não)(?![\p{L}])/iu;
 const FRANCHISE = /grand theft auto|\bgta\s?\d*\b|vice city|rockstar games|\brockstar\b|leonida|los santos|liberty city|vinewood|vercetti|pricedown/i;
 
 // ---------------- W, the plain node part: no browser ----------------
@@ -58,7 +60,7 @@ function wordsNode() {
     out.n++;
     if (WORDS.test(s)) out.fails.push(`${w}: a word from the IP or nothing-bad list: "${s.slice(0, 90)}"`);
     if (FRANCHISE.test(s)) out.fails.push(`${w}: a franchise name: "${s.slice(0, 90)}"`);
-    if (TOXIC.test(s) && !(tip && /\b(no|none|not|never)\b/i.test(s))) out.fails.push(`${w}: a toxic food outside a tip that leaves it out: "${s.slice(0, 90)}"`);
+    if (TOXIC.test(s) && !(tip && NOT.test(s))) out.fails.push(`${w}: a toxic food outside a tip that leaves it out: "${s.slice(0, 90)}"`);
   });
   // the art files of this set hold no <text> (the game writes the only words)
   const art = 'world/pawart_world_n.js'; out.art = fs.existsSync(path.join(ROOT, art));
