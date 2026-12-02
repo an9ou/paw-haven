@@ -172,7 +172,7 @@ if (NEW.includes('jrt')) { const J = (light, dark) => PA.dog('jrt', { pose: 'idl
   ok(has(jt, '#FBF8F2') && has(jt, '#C97A32') && has(jt, '#E0A050'), 'jrt White and tan: a white dog with tan patches and tan points');
   const tri = J('#D08A44', '#2B2430'), wb = J('#FFFFFF', '#2B2430'); ok(has(tri, '#2B2430') && has(tri, '#D08A44'), 'jrt Tricolour: black patches, tan points'); ok(has(wb, '#2B2430') && !has(wb, '#D08A44'), 'jrt White and black: black patches, no tan');
   ok(J('#E0A050', '#C97A32') === jt, 'jrt: the White and tan coat draws as the plain starter'); }
-console.log('-- older breeds unchanged (spot check; the full proof is dogs/check_identical.js origin/v2184-base)');
+console.log('-- older breeds unchanged (spot check against v234-base; the full proof is dogs/check_identical.js v234-base)');
 const PA0 = PA; // the module as loaded (the block below compares it without the closing strokes)
 // the old eat pose changed on purpose in v2.19 (the head lowered to the bowl), after v2184-base, so the fifth pose here is walk
 // 2 Dec 2026: compared with the current release base (v234-base, as dogs/check_identical.js is run in V234.md 6); v2184-base is too old (the sleep pose changed after it)
