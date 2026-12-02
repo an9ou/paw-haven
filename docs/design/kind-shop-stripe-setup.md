@@ -42,7 +42,7 @@ bank account in HKD; the prices stay in USD. Buyers in China, Russia and a few o
 ```
 npx wrangler secret put STRIPE_KEY -c cloudflare/wrangler.toml              # the secret key, sk_test_... first
 npx wrangler secret put STRIPE_WEBHOOK_SECRET -c cloudflare/wrangler.toml   # the endpoint's whsec_...
-npx wrangler secret put SHOP_PRICES -c cloudflare/wrangler.toml             # {"supporter":"price_...","tokyo":"price_...", ...}
+npx wrangler secret put SHOP_PRICES -c cloudflare/wrangler.toml             # {"supporter":"(price id, in the Stripe Dashboard)","tokyo":"(price id)","cozy":"(price id)","robo":"(price id)","sprinkler":"(price id)","bowl":"(price id)","comfort":"(price id)","coins_1k":"(price id)","coins_3k":"(price id)","coins_8k":"(price id)"}
 ```
 `SHOP_PRICES` is not secret, but as a secret it survives `tools/cf_api_deploy.sh`. An item missing from it stays closed.
 Optional: `STRIPE_VERSION` (pins the API version header), `SHOP_SUCCESS_URL` / `SHOP_CANCEL_URL` (default
@@ -62,14 +62,14 @@ Repeat steps 1.3, 1.4 and 2 in live mode (new live price ids, a live endpoint an
 purchase and refund, then the Game Manager sets `SHOP_LIVE = true` on your launch date.
 
 ## 5. Done so far (9 Nov 2026)
-Sandbox account `Doodle Doggo sandbox` (acct_1UXv1nIdJRrYdh73): the 10 products, each with its USD price and tax code `txcd_10201000`,
+Sandbox account `Doodle Doggo sandbox` ((account id, in the Stripe Dashboard)): the 10 products, each with its USD price and tax code `txcd_10201000`,
 metadata `ks_id` = the shop id. Sandbox `SHOP_PRICES` (not secret):
 ```
-{"supporter":"price_1UZv02IdJRrYdh73LKLVqeBn","tokyo":"price_1UZv0GIdJRrYdh73eBKpmFQb","cozy":"price_1UZv0JIdJRrYdh73mpSMNVNI","robo":"price_1UZv0LIdJRrYdh73suyKlF8I","sprinkler":"price_1UZv0UIdJRrYdh73oY2DOnr7","bowl":"price_1UZv0XIdJRrYdh73Qs0qprma","comfort":"price_1UZv0aIdJRrYdh73qUtnLFVX","coins_1k":"price_1UZv0cIdJRrYdh73isFK94WB","coins_3k":"price_1UZv0fIdJRrYdh73KWCWNl1Y","coins_8k":"price_1UZv0jIdJRrYdh73NocCKIgV"}
+{"supporter":"(price id, in the Stripe Dashboard)","tokyo":"(price id)","cozy":"(price id)","robo":"(price id)","sprinkler":"(price id)","bowl":"(price id)","comfort":"(price id)","coins_1k":"(price id)","coins_3k":"(price id)","coins_8k":"(price id)"}
 ```
 The Worker on `claude/kind-shop` carries main's RED_I line (DC_COAT `I`) and passes test_worker (2309) and test_v224_worker (93).
 **Deployed 9 Nov 2026** (owner's go-ahead) with the sandbox secrets: `STRIPE_KEY` (restricted key: Checkout Sessions write, Products and
-Prices read), `STRIPE_WEBHOOK_SECRET` (sandbox destination `we_1UZvA1IdJRrYdh73ntuQV8mp`, the three events) and `SHOP_PRICES` above.
+Prices read), `STRIPE_WEBHOOK_SECRET` (sandbox destination `(endpoint id, in the Stripe Dashboard)`, the three events) and `SHOP_PRICES` above.
 End-to-end sandbox test, 9 Nov 2026, with a throwaway account (deleted from D1 afterwards):
 - `/shop/catalog`: all 10 items `on`.
 - 1,000 coins: Stripe-hosted checkout with Managed Payments ("Sold through Link", tax liability Stripe), test card 4242, US address:
@@ -81,12 +81,12 @@ owner's share. All 10 sandbox prices are `tax_behavior: inclusive`; set the same
 Live-mode products: not made yet.
 
 ## 6. Live mode (9 Nov 2026)
-The owner activated the live Hong Kong account. Live account `Doodle Doggo` (acct_1UXv1dElR1ebyhgm): the 10 products, tax code
+The owner activated the live Hong Kong account. Live account `Doodle Doggo` ((account id, in the Stripe Dashboard)): the 10 products, tax code
 `txcd_10201000`, prices `tax_behavior: inclusive`. Live `SHOP_PRICES` (set on the Worker only together with the live key and webhook secret):
 ```
-{"supporter":"price_1UZvj2ElR1ebyhgmR6Dk5Sg1","tokyo":"price_1UZvjKElR1ebyhgmA142oDy3","cozy":"price_1UZvjLElR1ebyhgmtUqgDKTc","robo":"price_1UZvjLElR1ebyhgm3oBmS0Yz","sprinkler":"price_1UZvjMElR1ebyhgmRjrpXstr","bowl":"price_1UZvjNElR1ebyhgml5WXm5lh","comfort":"price_1UZvjNElR1ebyhgmmbQU4db2","coins_1k":"price_1UZvjOElR1ebyhgmjwMv3WE5","coins_3k":"price_1UZvjPElR1ebyhgmqTs7uy7c","coins_8k":"price_1UZvjPElR1ebyhgmAeovn2xd"}
+{"supporter":"(price id, in the Stripe Dashboard)","tokyo":"(price id)","cozy":"(price id)","robo":"(price id)","sprinkler":"(price id)","bowl":"(price id)","comfort":"(price id)","coins_1k":"(price id)","coins_3k":"(price id)","coins_8k":"(price id)"}
 ```
-Live: owner pasted the live `STRIPE_KEY` (rk_live_, same permissions), `STRIPE_WEBHOOK_SECRET` (destination `we_1UZvlWElR1ebyhgmJaPHEydX`)
+Live: owner pasted the live `STRIPE_KEY` (rk_live_, same permissions), `STRIPE_WEBHOOK_SECRET` (destination `(endpoint id, in the Stripe Dashboard)`)
 and the live `SHOP_PRICES` into Cloudflare. Real-money test, 9 Nov 2026: 1,000 coins, US$0.99 (shown as HK$8.07, Adaptive Pricing),
 recorded by the webhook, refunded in full by the owner, `refunded: true` on the Worker; throwaway account deleted from D1.
 **Blocker before SHOP_LIVE:** the live session showed `automatic_tax.liability: self` and invoice issuer `self` (the sandbox showed
