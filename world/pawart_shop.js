@@ -587,10 +587,11 @@ ITEM['Neon Windbreaker']=function(b){// a crinkly teal jacket with a purple bloc
   b.sh(ribbon([[24,11],[32,16],[40,11]],[3.6,3.6,3.6]),NCK.tealD,{k:1/6,hatch:0,hl:0,lw:.6,top:1});
   b.ln([[32,17],[32,55]],{w:2.6,col:INK,top:1});b.ln([[32,17],[32,55]],{w:1.3,col:'#FFFFFF',top:1});b.sh(RR(30.4,22,3.2,6,1),'#FFFFFF',{k:0,hatch:0,hl:0,lw:.5,top:1});
   b.ex('spark',58,10,3.2,'#FFE07A')};
-ITEM['Neon Sun Visor']=function(b){// a pink band (open, no crown) with a teal brim out in front
-  const band=[];for(let i=0;i<=14;i++){const a=Math.PI*.05+i/14*Math.PI*1.9;band.push([32+Math.cos(a)*22,30+Math.sin(a)*11])}
-  b.ln(band,{w:7.2,col:INK});b.ln(band,{w:4.6,col:NCK.pink,top:0});
-  b.sh([[12,34],[22,38],[42,38],[52,34],[60,42],[46,52],[18,52],[4,42]],NCK.teal,{k:.2,hatch:0,hl:0,lw:.85,base:NCK.tealL,inner:b.st('M14 46Q32 50 50 46',NCK.tealD,1.2,.6)});
+ITEM['Neon Sun Visor']=function(b){// three-quarter view (art review 3: it read as a bowl): the pink band's back, a long teal peak out to the front left, the band's front over its root
+  const ring=(a0,a1)=>{const P=[];for(let i=0;i<=10;i++){const a=a0+(a1-a0)*i/10;P.push([38+Math.cos(a)*19,22+Math.sin(a)*8])}return P},back=ring(Math.PI*1.02,Math.PI*1.98),front=ring(Math.PI*.04,Math.PI*.96);
+  b.ln(back,{w:7.2,col:INK});b.ln(back,{w:4.6,col:NCK.pink});
+  b.sh([[56,25],[52,34],[40,44],[22,50],[6,48],[8,38],[20,28],[38,30]],NCK.teal,{k:.25,hatch:0,hl:0,lw:.85,base:NCK.tealL,inner:b.st('M52 36Q40 47 8 47',NCK.tealD,2.4,.7)+b.st('M22 34Q30 38 44 36','#FFFFFF',1.4,.6)});
+  b.ln(front,{w:7.2,col:INK,top:1});b.ln(front,{w:4.6,col:NCK.pink,top:1});b.ln(ring(Math.PI*.2,Math.PI*.8),{w:1.3,col:NCK.pinkL||'#FFB3D1',top:1});
   b.ex('spark',56,12,3.2,'#FFE07A')};
 ITEM['Sunset Shades']=function(b){// square pink frames, each lens three outlined stripes: yellow, orange, deep pink
   b.raw(b.st('M27 28Q32 24 37 28M6 26L1 22M58 26L63 22',INK,3.6)+b.st('M27 28Q32 24 37 28M6 26L1 22M58 26L63 22',NCK.pink,1.8));

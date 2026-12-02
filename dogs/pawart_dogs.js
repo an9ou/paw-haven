@@ -2159,9 +2159,10 @@ function ncBlocks(h,s,B,bands,f){const b=s.body,yy=x=>b.ry*(f+.08)*Math.sqrt(Mat
 /* 1. Flamingo Shirt: a loose teal holiday shirt, a pale collar, white buttons down the front, two pink flamingos and two palm leaves */
 BODY2['Flamingo Shirt']=function(h,s,L,B,p){const b=s.body,f=s.fluff?1.12:1.08,lp=p.map(q=>[q[0]*1.03,q[1]*1.04]);
   h.shape(lp.map(B).map(hmCl),NC.teal,{w:4.6});h.crayon(b.rx*.7,b.ry*.7,q=>B([q[0]+b.rx*.3,q[1]]),NC.teal,6);
-  const lv=(x,y,an,k)=>{const c=B(hmIn(s,x,y)),z=Math.max(5,b.ry*.36)*k,t=an*D2R,e=[c[0]+Math.cos(t)*z*1.6,c[1]+Math.sin(t)*z*1.6];
+  // the leaves are laid out in the body's own frame (start and tip), so both stay on the cloth in every pose (art review 1: the back leaf used to print on the fur)
+  const lv=(x,y,an,k)=>{const c0=hmIn(s,x,y),z=Math.max(5,b.ry*.36)*k,t=an*D2R,c=B(c0),e=B([c0[0]+Math.cos(t)*z*1.6,c0[1]+Math.sin(t)*z*1.6]);
    h.shape(ncLeaf(c,e,Math.max(3,z*.55),z*.18).map(hmCl),NC.leaf,{w:1.8,step:30,ox:0,oy:0,sc:1,closed:1,amp:.25,famp:.15});h.line([c,e].map(q=>[q[0]*.9+c[0]*.1,q[1]*.9+c[1]*.1]).map(hmCl),1.1,NC.leafD,.1)};
-  lv(-.62,-.38,-20,1);lv(.18,.42,-160,.85);
+  lv(-.2,-.44,-14,.85);lv(.18,.42,-160,.85);
   const z=Math.max(3.2,Math.min(6,b.ry*.2));ncFlamingo(h,hmCl(B(hmIn(s,-.22,.12))),z);ncFlamingo(h,hmCl(B(hmIn(s,.38,-.05))),z*.9);
   const ed=[];for(let a=-70;a<=-14;a+=8)ed.push([Math.cos(a*D2R)*b.rx*f*.9,Math.sin(a*D2R)*b.ry*f*.9]);h.line(ed.map(B).map(hmCl),6.6,INK,.5);h.line(ed.map(B).map(hmCl),3.8,NC.tealL,.4);
   [[.8,-.2],[.82,.2],[.76,.56]].forEach(([x,y],i)=>{const q=hmCl(B(hmIn(s,x,y,.86)));if(i===1)h.line([[q[0]-1.6,q[1]],[q[0]+1.6,q[1]]],1.3,INK,.1);else h.dot(q[0],q[1],1.9,1.9,W)});// one button is always undone
@@ -2254,19 +2255,32 @@ HAT2['Neon Sweatband']=function(h,s,L,HT){const hx=s.head.rx,hy=s.head.ry,f=L.fa
 /* 10. Beach Towel Poncho: a hooded towel in sunset stripes (yellow, orange, pink, purple, each band inside the towel's line), a little fringe at the hem,
    the hood resting behind the neck (a towel, not a raincoat) */
 BODY2['Beach Towel Poncho']=function(h,s,L,B,p){const b=s.body,f=s.fluff?1.12:1.08,lp=p.map(q=>[q[0]*1.04,q[1]*1.06]);
-  if(!/^(sleep|rollover|playdead)$/.test(L.pose)){const hood=B([b.rx*.6,-b.ry*1.02]);h.shape(circ(hood[0]-4,hood[1]-1,b.ry*.78,b.ry*.58,9).map(hmCl),NC.pink,{w:3.6});
-   h.line([[hood[0]-b.ry*.55,hood[1]+b.ry*.1],[hood[0]-b.ry*.1,hood[1]-b.ry*.28],[hood[0]+b.ry*.35,hood[1]]].map(hmCl),2.4,NC.yellow,.3)}
+  // the hood resting behind the neck (art review 5: it read as a pink lump): a towel hood with a peak at the back, its darker lining showing at the
+  // opening toward the head, a yellow stripe across it; the lining and the stripe sit inside the hood's line
+  if(!/^(sleep|rollover|playdead)$/.test(L.pose)){const hood=B([b.rx*.42,-b.ry*1.0]),hx=hood[0]-2,hy=hood[1]-1,rx=b.ry*.8,ry=b.ry*.62,O=[];
+   for(let a=0;a<360;a+=24){const t=a*D2R,pk=1+.3*Math.max(0,Math.cos(t-225*D2R))**3;O.push([hx+Math.cos(t)*rx*pk,hy+Math.sin(t)*ry*pk])}
+   h.shape(O.map(hmCl),NC.pink,{w:3.4,step:30,ox:0,oy:0,sc:1,closed:1,amp:.5,famp:.3});
+   h.line([[hx-rx*.78,hy+ry*.28],[hx-rx*.5,hy-ry*.3],[hx-rx*.12,hy-ry*.72]].map(hmCl),3,NC.yellow,.2);
+   h.shape(circ(hx+rx*.28,hy-ry*.24,rx*.44,ry*.42,9).map(hmCl),NC.pinkD,{w:2,step:30,ox:0,oy:0,sc:1,closed:1,amp:.3,famp:.2})}
   h.shape(lp.map(B).map(hmCl),NC.orange,{w:4.6});
   ncBlocks(h,s,B,[[.72,1.4,NC.yellow,-.04],[.38,.72,NC.orange,-.04],[.04,.38,NC.pink,-.04],[-1.4,.04,NC.purple,-.04]],f);
-  if(!/^(sleep|down|crouch|playdead|rollover)$/.test(L.pose))lp.forEach((q,i)=>{if(i%2||q[1]<b.ry*.5||q[0]<b.rx*.05||q[0]>b.rx*.85)return;const c=B([q[0],q[1]*.97]),d=B([q[0]-1,q[1]+Math.max(3.5,b.ry*.18)]);if(d[1]<GY-2)h.line([c,d],1.4,INK,.2)});// a little towel fringe under the tummy
+  // a towel fringe under the hem (art review 5: the old one did not show): six tassels, an ink line with a stripe colour inside, along the hem
+  if(!/^(sleep|down|crouch|playdead|rollover)$/.test(L.pose)){const fy=(f+.04)*1.06,tl=Math.max(5.5,b.ry*.24),TC=[NC.yellow,NC.orange,NC.pink,NC.purple];
+   [-.2,0,.2,.4,.6,.8].forEach((u,i)=>{const t=Math.acos(u),x=Math.cos(t)*b.rx*f*1.04,y=Math.sin(t)*b.ry*fy,c=B([x,y-1.5]);let d=B([x-1.5,y+tl]);
+    if(d[1]>GY-2){const k=Math.max(0,(GY-2-c[1])/((d[1]-c[1])||1));d=[c[0]+(d[0]-c[0])*k,c[1]+(d[1]-c[1])*k]}if(d[1]-c[1]<2.5)return;
+    h.line([c,d],3.4,INK,.2);h.line([c,d],1.6,TC[i%4],.1)})}
   h.line(lp.slice(-5).map(B).map(hmCl),2.4,NC.purpleD,.4);h.line(lp.slice(0,4).map(B).map(hmCl),2.4,NC.orangeD,.4)};
 
-/* 11. Sunset Bandana: the Tokyo bandanas' triangle, orange at the top, a coral band, a pink tip (each its own outlined shape), a purple palm in the corner */
+/* 11. Sunset Bandana: the Tokyo bandanas' triangle, orange at the top, a coral band, a pink tip (each its own outlined shape), and a big yellow
+   half sun setting on the coral band (art review 2: the little purple palm read as a bug) */
 NECK2['Sunset Bandana']=function(h,s,L,HT){
   tkBand(h,s,L,HT,NC.orange,(Q,z)=>{
    h.shape([Q(0,.4),Q(1,.4),Q(1,.68),Q(0,.68)],NC.coral,{w:1.4,step:30,ox:0,oy:0,sc:1,closed:1,amp:.2,famp:.15});
    h.shape([Q(0,.68),Q(1,.68),Q(0,1)],NC.pink,{w:1.4,step:30,ox:0,oy:0,sc:1,closed:1,amp:.2,famp:.15});
-   const pb=Q(.74,.38),pt=Q(.66,.1);ncPalm(h,pb,pt,Math.max(3,z*.7),NC.purple,NC.purpleD,q=>q)})};
+   // the half sun: an arc in the triangle's own frame (u across, v down), its flat edge on the coral band's top line, kept inside the orange part
+   const tp=Q(.5,1),lu=Math.hypot(Q(1,0)[0]-Q(0,0)[0],Q(1,0)[1]-Q(0,0)[1])||1,lv=Math.hypot(tp[0]-Q(.5,0)[0],tp[1]-Q(.5,0)[1])||1,R=Math.min(z*1.15,lu*.2,lv*.3),S=[];
+   for(let i=0;i<=8;i++){const a=Math.PI*i/8;S.push(Q(.5+Math.cos(a)*R/lu,.4-Math.sin(a)*R/lv))}
+   h.shape(S,NC.yellow,{w:1.4,step:30,ox:0,oy:0,sc:1,closed:1,amp:.15,famp:.1})})};
 
 // the v2.18.1 rule: each draw hands the dog back its random stream
 [HAT2,NECK2,BODY2,EYES2,FEET2,TOP2].forEach(R=>['Flamingo Shirt','Neon Windbreaker','Neon Sun Visor','Sunset Shades','Paper Flower Lei','Little Pool Slides',

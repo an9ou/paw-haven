@@ -312,14 +312,15 @@ const PROP={},VB={},HOUSE={},BED={},ITEM={},BOWL={};
 // Neon Palm Sign (wall, 120x146): a palm in pink and teal light tubes on a navy board, hung from a nail on a wire; lit after dark. No letters.
 PROP.ncpalmsign=function(b,o){const lit=!!(o&&o.lit);
   b.ln([[22,32],[60,9],[98,32]],{w:1.3,col:'#8A8290'});b.sh(E(60,8,3.6,3.6,10),'#B9B1BE',{k:.1,hatch:0,hl:0,lw:.7,base:'#E6E1EA'});
-  if(lit)b.raw(`<g class="pa-wb-glow"><ellipse cx="60" cy="84" rx="60" ry="60" fill="#FF8DC0" opacity=".16"/></g>`,'under');
   b.sh(RR(10,28,100,108,14,3),'#2E3463',{k:.15,hatch:0,hl:0,lw:1.05,base:'#454C82',marks:[{pts:RR(16,34,88,96,10,3),fill:'#262B55',op:.6,k:.15}]});
+  // lit: the pink glow sits on the board, inside its line (art review 6: it used to spill past the board onto the wall)
+  if(lit)b.raw(`<g class="pa-wb-glow"><ellipse cx="60" cy="82" rx="41" ry="45" fill="#FF8DC0" opacity=".16"/></g>`);
   [[16,34],[104,34],[16,130],[104,130]].forEach(([x,y])=>b.dot(x,y,1.6,'#B9B1BE'));
-  // the sea: two teal waves; the palm: a pink trunk, teal fronds, two pink coconuts
+  // the sea: two teal waves; the palm: a pink trunk, teal fronds, one yellow coconut (art review 7: two pink ones side by side read as eyes)
   tube(b,[[24,118],[34,112],[44,118],[54,112],[64,118],[74,112],[84,118],[94,112]],'teal',lit,{w:3.4});
   tube(b,[[50,108],[52,92],[56,76],[64,60]],'pink',lit,{w:4.2});
   [[[64,60],[50,52],[34,58],[28,68]],[[64,60],[54,44],[40,40]],[[64,60],[70,44],[84,40]],[[64,60],[80,52],[94,60],[98,70]],[[64,60],[74,62],[82,74]]].forEach(P=>tube(b,P,'teal',lit,{w:3.6}));
-  [[60,66],[68,67]].forEach(([x,y])=>tube(b,E(x,y,2.6,2.6,8),'pink',lit,{w:2.6,closed:1}));
+  tube(b,E(59,68,2.8,2.8,8),'yellow',lit,{w:2.6,closed:1});
 };
 VB.ncpalmsign='0 0 120 146';
 // Plastic Flamingo Pair (140x180): two pink lawn flamingos on wire legs, each on one leg; one looks up, one pecks. Ground y 174
@@ -470,12 +471,12 @@ ITEM['Beach Towel Poncho']=function(b){// a hooded beach towel in sunset stripes
   b.sh(P,NC.yellow,{k:.15,hl:0,hatch:0,base:'#FFF2B8',marks:m,inner:b.st([1,2,3].map(i=>b.jl(4,29+(i-1)*8.5,60,29+(i-1)*8.5,.3)).join(''),INK,1,.5)});
   b.sh(E(32,14,10,7,14),NC.pink,{k:.15,hatch:0,hl:0,lw:.8,base:NC.pinkL,marks:[{pts:E(32,16,6,4,10),fill:'#F6D0B6',k:.2}]});
   b.raw(b.st([10,16,22,28,34,40,46,52].map(x=>`M${x} 53v5`).join(''),NC.purpleD,1.4,.9));b.ex('spark',58,8,3.2,'#FFE07A')};
-ITEM['Sunset Bandana']=function(b){// the Tokyo bandanas' triangle: orange at the top, a coral band, a pink tip (each its own shape), a purple palm in the corner
+ITEM['Sunset Bandana']=function(b){// the Tokyo bandanas' triangle: orange at the top, a coral band, a pink tip (each its own shape), a half sun on the band
   b.raw(b.st('M6 14Q2 8 6 4M58 14Q62 8 58 4',NC.orangeD,2.6));
   b.sh([[6,14],[58,14],[32,58]],NC.orange,{k:.05,hatch:0,hl:0,lw:.9,base:'#FFD5AE'});
   b.sh([[17.5,32],[46.5,32],[39.8,42.5],[24.2,42.5]],NC.coral,{k:0,hatch:0,hl:0,lw:.7,base:'#FFC2B8'});
   b.sh([[24.2,42.5],[39.8,42.5],[32,56]],NC.pink,{k:0,hatch:0,hl:0,lw:.7,base:NC.pinkL});
-  b.ln([[42,28],[44,22],[46,18]],{w:1.6,col:NC.purpleD});[[-2.6,7],[-1.8,7],[-.9,7],[-.2,6.4]].forEach(([a,L])=>b.sh(frond([46,18],a,L,4,3),NC.purple,{k:.15,hatch:0,hl:0,lw:.5,base:NC.purpleL}));
+  {const S=[];for(let i=0;i<=10;i++){const t=Math.PI*i/10;S.push([32+Math.cos(t)*10,31.6-Math.sin(t)*9])}b.sh(S,NC.yellow,{k:.12,hatch:0,hl:0,lw:.75,base:'#FFF2B8'})}// a big half sun setting on the coral band (art review 2)
   b.ex('spark',58,40,3.2,'#FFE07A')};
 // the toys
 ITEM['Squeaky Flamingo']=function(b){b.shadow(32,58,20,2.6);// a pink rubber flamingo with a bendy neck, sitting on its flat base
@@ -541,14 +542,15 @@ function mapStall(b,o){const lit=!!o.lit,locked=!!o.locked,G=170;
   // a lawn flamingo on the sand in front
   flamingo(b,26,G-22,.62,1,{leg:26,glint:false});
   if(lit)b.raw(`<g class="pa-wb-glow"><ellipse cx="116" cy="${G-60}" rx="96" ry="70" fill="#FF8DC0" opacity=".1"/></g>`,'under');
-  if(locked){const q=E(130,134,104,70,18);b.raw(`<g opacity=".62"><path d="${qd(q)}" fill="#EFE9E0"/></g>`,'top');
+  // locked: the veil covers the whole stall, its neon sign, the palm top and the flamingo too (art review 10, phone N5)
+  if(locked){const q=RR(2,2,256,204,20,3);b.raw(`<g opacity=".62"><path d="${qd(q)}" fill="#EFE9E0"/></g>`,'top');
     let hd='';for(let x=-80;x<300;x+=7)hd+=`M${x} 210L${x+80} 60`;const cl=IDT+'lk';b.D.push(`<clipPath id="${cl}"><path d="${qd(q)}"/></clipPath>`);b.raw(`<path d="${hd}" clip-path="url(#${cl})" stroke="${GRAPH}" stroke-width="1.4" stroke-opacity=".55" fill="none"/>`,'top')}}
 
 /* ---------- 7. the place: the Nice City Boardwalk (1000x600, the market's frame) ---------- */
 const HZ=290,BWY=404;
 const NC_STALLS=[['decor',40,216,250,244],['clothes',375,216,250,244],['toys',710,216,250,244],['homes',292,418,90,152],['treats',626,418,84,152]];
 const NC_BOARDS={decor:[165,386,96],clothes:[500,386,96],toys:[835,386,96],homes:[335,428,70],treats:[667,428,70]};
-const NC_SIGN=[500,192];
+const NC_SIGN=[455,213];
 // The game shows the scene from about y 146 down (the HUD lies over the top), so the sky that counts is the strip over the roofs (146-178) and the
 // two gaps between the stalls: the horizon is low (HZ), the sun, the moon and the far city sit in the right-hand gap and the gaps' edges
 const SKY={dawn:[['#CFCBEF',0],['#F4CADA',176],['#FCDDC6',226],['#FFF0CF',266]],day:[['#B9DDF3',0],['#CDE8F7',196],['#E1F2FA',252]],
@@ -666,13 +668,17 @@ function sceneNC(b,o){const ph=['dawn','day','dusk','night'].includes(o.phase)?o
   sunNC(b,ph);skyline(b,lit);seaNC(b,ph);sandNC(b);boardwalk(b);
   // the tall palms behind the stalls (in the gaps and at the edges)
   [[298,404,262,-12,1],[706,404,258,14,1],[14,404,244,10,.95],[986,404,248,-12,.95]].forEach(([x,yb,h,l,s])=>palmTree(b,x,yb,h,l,s));
-  neonPost(b,336,314);neonFlamingo(b,336,314,lit);
+  neonPost(b,336,326);neonFlamingo(b,336,326,lit);// under the name board
   nest(b,propSvg('ncflamingos'),296,BWY-88,64,82);
   rail(b,292,372);rail(b,628,708);rail(b,962,1004);
   dressNC(b,lit);
-  // the name board over the middle stall (the game writes the place's name on it: NC_SIGN): light wood, grain, four nails
-  b.sh([[352,170],[648,170],[642,214],[358,214]],'#F6DFB8',{k:0,hatch:0,hl:0,lw:1.1,base:'#FBEBD2',inner:b.st(b.jl(366,180,520,179,.3)+b.jl(560,205,634,206,.3),'#D9B98C',1,.5)});
-  [[360,176],[640,176],[364,208],[636,208]].forEach(([x,y])=>b.dot(x,y,1.7,'#A8968A'))}
+  // the name board (the game writes the place's name on it: NC_SIGN): light wood, grain, four nails; nailed to the palm on its left, resting on the
+  // clothes stall's roof (left of the middle, so on a phone the whole name shows left of the look-right button; tall enough for two CJK lines).
+  // Lit (dusk, night): two little lamps on its top edge light it, and the board sits in a glow group, so the night tint keeps the name readable
+  const X=NC_SIGN[0],T=NC_SIGN[1]-25,Bt=NC_SIGN[1]+25;if(lit)b.raw('<g class="pa-wb-glow">');
+  b.sh([[X-148,T],[X+148,T],[X+142,Bt],[X-142,Bt]],lit?'#F1D6AA':'#F6DFB8',{k:0,hatch:0,hl:0,lw:1.1,base:lit?'#F7E4C4':'#FBEBD2',inner:b.st(b.jl(X-134,T+9,X+20,T+8,.3)+b.jl(X+60,Bt-8,X+134,Bt-7,.3),'#D9B98C',1,.5)});
+  [[X-140,T+6],[X+140,T+6],[X-136,Bt-6],[X+136,Bt-6]].forEach(([x,y])=>b.dot(x,y,1.7,'#A8968A'));if(lit)b.raw('</g>');
+  [X-96,X+96].forEach(x=>{b.ln([[x,T-1],[x+1,T-7]],{w:1.4,top:1});bulb(b,x+1,T-10,3.6,lit)})}
 
 /* ---------- the module API ---------- */
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),lab=s=>esc(s);
@@ -680,7 +686,8 @@ const PID={ncpalmsign:'Neon Palm Sign',ncflamingos:'Plastic Flamingo Pair',ncfel
 function propSvg(id,o){const lt=!!(LIT[id]&&o&&o.lit);return serve('np:'+id+(lt?':lit':''),()=>{const b=mk('prop','nc:'+id);PROP[id](b,{lit:lt});return b.svg(VB[id],LIT[id]?` data-lit="${lt?1:0}"`:'',(lt?'Lit ':'')+lab(PID[id]))})}
 const house=name=>serve('nh:'+name,()=>{const b=mk('house','nc:'+name);HOUSE[name](b);return b.svg('0 0 240 200','',lab(name),true)});
 const bedSvg=name=>serve('nb:'+name,()=>{const b=mk('bed','nc:'+name);BED[name](b);return b.svg('0 0 260 160',` data-bed="${esc(name)}"`,lab(name))});
-const item=name=>serve('ni:'+name,()=>{const b=mk('item','nc:'+name);if(name==='Surfboard Bed'){b.raw('<g transform="rotate(-24 32 34)">');fitCard(b,bedSvg(name),CROP[name][1],76);b.raw('</g>');b.ex('spark',56,12,3.2,'#FFE07A')}else if(ITEM[name])ITEM[name](b);else{const [k,crop]=CROP[name];fitCard(b,k==='house'?house(name):k==='bed'?bedSvg(name):propSvg(k),crop)}return b.svg('0 0 64 64','',lab(name))});
+// the Surfboard Bed card: turned -18 deg, fitted 58 wide so the turned board keeps its nose inside the card (art review 4)
+const item=name=>serve('ni:'+name,()=>{const b=mk('item','nc:'+name);if(name==='Surfboard Bed'){b.raw('<g transform="rotate(-18 32 34)">');fitCard(b,bedSvg(name),CROP[name][1],58);b.raw('</g>');b.ex('spark',56,12,3.2,'#FFE07A')}else if(ITEM[name])ITEM[name](b);else{const [k,crop]=CROP[name];fitCard(b,k==='house'?house(name):k==='bed'?bedSvg(name):propSvg(k),crop)}return b.svg('0 0 64 64','',lab(name))});
 const scene=o=>{const ph=['dawn','day','dusk','night'].includes(o&&o.phase)?o.phase:'day',lit=!!(o&&o.lit);return serve('ns:'+ph+(lit?':lit':''),()=>{const b=mk('scene','nc:scene');sceneNC(b,{phase:ph,lit});return lite(b.svg('0 0 1000 600',` data-phase="${ph}" data-lit="${lit?1:0}"`,'Nice City Boardwalk'),.5)})};
 const mapArt=o=>{const lit=!!(o&&o.lit),locked=!!(o&&o.locked);return serve('nm:'+(lit?1:0)+(locked?1:0),()=>{const b=mk('prop','nc:map');mapStall(b,{lit,locked});return b.svg('0 0 260 230',locked?' data-locked="1"':'',(locked?'Locked: ':'')+'Nice City Boardwalk')})};
 // the bowl: the older lookup's empty bowl, the food, then the bowl again clipped to its front wall (the game's own composition, 03_yard.js)
