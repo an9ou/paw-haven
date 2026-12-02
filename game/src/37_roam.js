@@ -696,12 +696,23 @@ function rmLookPlace(b) {
   const hard = [...document.querySelectorAll('#status, #placeBtns .btn, #ddWish:not([hidden]), #phPeek, #msBtn:not([hidden]), #hpStrip, #hpWish:not([hidden]), #slLook, #bar:not([hidden]), #view .rm-look')].filter((e) => e !== b && !e.hidden && e.getClientRects().length > 0).map(box).filter(Boolean);
   const key = [Math.round(vb.x), Math.round(vb.width), Math.round(vr.width), Math.round(vr.height), art.length, b.className, hard.map((q) => Math.round(q[1]) + ':' + Math.round(q[0])).join(' ')].join();
   if (b.dataset.at === key) return; b.dataset.at = key; b.style.top = '';
-  const soft = art.map(box).filter(Boolean);
+  // v2.34: a decoration counts by its drawing (the ink of its art), not its catalogue box (the art's <svg> is as big as the box), and a decoration
+  // or the visitor (pri 1) weighs before the house, the mailbox and the bowl: in a full yard (the veggie patch kept clear) the side of a 360 px
+  // phone can have no height clear of everything, and the chip then rather sits on the house than on a thing in the yard
+  const ink = (e) => { const s = e.matches('[data-decor]') && e.querySelector('svg'); if (!s) return box(e); let q = null; [...s.children].forEach((c) => { if (c.tagName === 'defs' || c.tagName === 'title') return; const r = c.getBoundingClientRect(); if (!r.width) return; q = q ? [Math.min(q[0], r.left), Math.min(q[1], r.top), Math.max(q[2], r.right), Math.max(q[3], r.bottom)] : [r.left, r.top, r.right, r.bottom]; }); return q || box(e); };
+  const soft = art.map((e) => { const q = ink(e); return q && q.concat(e.matches('[data-decor], #visitorG') ? 1 : 0); }).filter(Boolean);
   const r0 = b.getBoundingClientRect(); if (!r0.height) return;
   const at = (dy) => [r0.left, r0.top + dy, r0.right, r0.bottom + dy], ov = (a, q) => Math.max(0, Math.min(a[2], q[2]) - Math.max(a[0], q[0])) * Math.max(0, Math.min(a[3], q[3]) - Math.max(a[1], q[1]));
-  const cost = (dy) => { const a = at(dy); if (a[1] < vr.top + 4 || a[3] > vr.bottom - 4 || hard.some((q) => ov(a, q) > 0)) return null; return soft.reduce((m, q) => m + ov(a, q), 0); };
-  let best = { dy: 0, c: cost(0) }; if (best.c === 0) return; if (best.c == null) best.c = 1e9;
-  for (let d = RM_LOOK_STEP; d <= RM_LOOK_REACH && best.c > 0; d += RM_LOOK_STEP) for (const dy of [d, -d]) { const c = cost(dy); if (c != null && c < best.c) { best = { dy, c }; if (!c) break; } } // the first clear height, else the one that covers the least
+  const cost = (dy) => { const a = at(dy); if (a[1] < vr.top + 4 || a[3] > vr.bottom - 4 || hard.some((q) => ov(a, q) > 0)) return null; const c = [0, 0]; soft.forEach((q) => { c[q[4] ? 0 : 1] += ov(a, q); }); return c; };
+  const less = (c, d) => c[0] < d[0] - 1e-6 || (c[0] <= d[0] + 1e-6 && c[1] < d[1] - 1e-6), clear = (c) => c[0] + c[1] < 1e-6;
+  // the heights tried, nearest first: the steps, and (v2.34) the chip just above or below each thing and button in reach, so a gap barely the
+  // chip's height is found
+  const dys = [];
+  for (let d = RM_LOOK_STEP; d <= RM_LOOK_REACH; d += RM_LOOK_STEP) dys.push(d, -d);
+  soft.concat(hard).forEach((q) => { dys.push(q[3] - r0.top, q[1] - r0.bottom); });
+  const seq = dys.filter((dy) => dy && Math.abs(dy) <= RM_LOOK_REACH).sort((p, q) => Math.abs(p) - Math.abs(q) || q - p);
+  let best = { dy: 0, c: cost(0) }; if (best.c && clear(best.c)) return; if (best.c == null) best.c = [1e9, 1e9];
+  for (const dy of seq) { const c = cost(dy); if (c != null && less(c, best.c)) { best = { dy, c }; if (clear(c)) break; } } // the first clear height, else the one that covers the least (of the things first)
   if (best.dy) b.style.top = (r0.top - vr.top + best.dy) + 'px';
 }
 // the colour above the scene when the phone zooms out: the top of the scene's sky (or wall) rect
