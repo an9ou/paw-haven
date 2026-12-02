@@ -322,7 +322,7 @@ function rmFixed(d, i) {
   let f = null;
   const nz = d.sleeping && NAP_ZONE[S.place]; if (nz) f = psNapAt(d, nz, i).concat(['right', nz[2]]); // pack spacing: beside the door when a dog lies there
   const hs = typeof hoPackSpot === 'function' ? hoPackSpot(d, i) : null; if (hs) f = hs.slice();
-  if (hmChairDown(d)) { const cp = typeof hoPos === 'function' ? hoPos('Rocking Chair') : [910, 452]; f = [clamp(868 + cp[0] - 910, 40, 960), 530 + cp[1] - 452, 'right', 0.48]; }
+  if (hmChairDown(d)) { const cp = typeof hoFoot === 'function' ? hoFoot('Rocking Chair') : [910, 452, 84, 84]; f = [clamp(868 + cp[0] - 910, 40, 960), 530 + cp[1] + cp[3] - 536, 'right', 0.48]; } // v2.34: by the chair as drawn (a crowded yard draws it at 90%, 28_home.js hoDrawAt)
   return f;
 }
 function rmApplyFixed(d, i) {

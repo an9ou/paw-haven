@@ -32,7 +32,7 @@ const HO_LINES = {
   sofaramp: { top: ['Up the ramp. No jumping needed.', 'Nice and easy. Like a lift.'] },
   windowseat: { seat: ['Postman watch. On duty.', 'A bird! Two birds!', 'Nothing out there. Still watching.'] }
 };
-const HO = { pl: null, uses: {}, fav: {}, want: null, pending: null, sRef: null, syncFor: null, lit: null, rugDay: '', watch: 0, acts: [] };
+const HO = { pl: null, uses: {}, fav: {}, want: null, pending: null, sRef: null, syncFor: null, lit: null, rugDay: '', watch: 0, acts: [], plus: null };
 on('act', (a) => { if (a && ['buy', 'decorate', 'furniture'].includes(a.kind)) { HO.acts.push(a); if (HO.acts.length > 40) HO.acts.shift(); } }); // the test hook reads them
 
 /* ---------------- items: kind, room, size, position ---------------- */
@@ -51,9 +51,39 @@ function hoPos(n) {
   const r = S.decor && S.decor[n]; return r && Array.isArray(r.at) && r.at.length === 2 && isFinite(r.at[0]) && isFinite(r.at[1]) ? r.at : hoHome(n);
 }
 const hoBox = (n) => hoPos(n).concat(hoSize(n));
+/* v2.34 Nice City, the crowded yard (owner, 2 Dec 2026: "Shrink all to 90%"). 42 yard decorations do not fit the yard at full size with each 60% in
+   sight (overlap review S3, suite yard_spacing). When the yard is crowded EVERY yard decoration is drawn at HO_CROWD_S, old and new alike; a normal yard
+   is drawn as always. Crowded: the catalogue boxes (w x h, world units²) of the decorations out add up to more than HO_CROWD_AREA, a little more
+   than the 36 yard decorations before Nice City fill (309,130: the old "everything out" yard stays full size, as it passed). All 42 come to 359,770;
+   any 40 to at least 333,730, any 39 321,730 to 349,370, any 38 309,730 to 345,270, any 37 297,730 to 340,470: 39 or more out is always crowded,
+   38 nearly always, 37 by what is out. Measured (picker in the suite's order, the same at every screen size; least seen of everything out):
+   full size: the old 36 0.634, + Neon Palm Sign 0.634 (317,698), + Flamingo Pair 0.634, + Flamingos, Boombox and Coconut Bowl 0.634 (327,202), but
+   + the Sunset Deckchair 0.513 (321,130), + the Felt Palm Tree 0.476 (321,130), and old 36 less the Hammock + the Deckchair 0.544 (308,026):
+   the deckchair and the palm do not fit a nearly full yard at full size, so the line is not the owner's first "about 330k" (at 330k all 42 put out
+   one by one end at 0.569: the deckchair goes out at full size before the yard turns crowded). At 90% with this line: all 42 0.633, + Deckchair
+   0.666, + Palm 0.635, + both 0.662. No gap between on and off (that needs a saved flag, and a friend's copy could not know it): the size is a pure
+   function of what is out, so one thing out or away changes it once, cleanly. A friend's copy holds at most 40 of them (the Worker's FR_DECOR_N):
+   40 is crowded either way, and fewer is the same list, so the friend sees the size the owner sees. Saved spots (S.decor[n].at) stay the full-size
+   box's top-left: a thing shrinks about the middle of its foot (bottom centre), a hung thing about its hanging point (top centre). */
+const HO_CROWD_AREA = 310000, HO_CROWD_S = 0.9;
+const hoArea = (n) => { const D = HM_DECOR[n]; return D && (D.room || 'yard') === 'yard' ? D.at[2] * D.at[3] : 0; };
+// the scale of a yard with these decorations out (names; a friend's copy passes its own list)
+const hoCrowdS = (names) => (names.reduce((a, n) => a + hoArea(n), 0) > HO_CROWD_AREA ? HO_CROWD_S : 1);
+// the owner's yard now; HO.plus: a thing about to go out (hoFreeSpot places it at the size it will have once it is out)
+function hoYardS() {
+  if (!S || !S.decor || typeof S.decor !== 'object') return 1; let a = 0;
+  for (const n in S.decor) { const r = S.decor[n]; if ((r && r.out) || n === HO.plus) a += hoArea(n); }
+  return a > HO_CROWD_AREA ? HO_CROWD_S : 1;
+}
+const hoScale = (n) => (hoIsBed(n) || !HM_DECOR[n] || hoRoomOf(n) !== 'yard' ? 1 : hoYardS());
+// the drawn box of n with its full-size top-left at x, y, at scale s (default: the owner's yard now)
+function hoDrawAt(n, x, y, s) {
+  const [w, h] = hoSize(n); if (s == null) s = hoScale(n); if (s === 1) return [x, y, w, h];
+  return [x + (w * (1 - s)) / 2, hoZoneOf(n) === 'wall' ? y : y + h * (1 - s), w * s, h * s];
+}
 // the part of an item's box that is really drawn, for keeping things apart: a bed's art fills only the lower part of its 260 x 160 box
 const HO_BED_TOP = { 'Royal Canopy Bed': 0, 'Hammock Cot': 24, 'Cloud Bed': 40 };
-function hoFoot(n) { const b = hoBox(n); if (!hoIsBed(n)) return b; const t = HO_BED_TOP[n] ?? 64; return [b[0], b[1] + t, b[2], b[3] - t]; }
+function hoFoot(n) { const b = hoBox(n); if (!hoIsBed(n)) return hoDrawAt(n, b[0], b[1]); const t = HO_BED_TOP[n] ?? 64; return [b[0], b[1] + t, b[2], b[3] - t]; }
 function hoIsOut(n) { return hoIsBed(n) ? !!(S.bedAt && S.bedAt[n] && S.beds.includes(n)) : hmDecorOut(n); }
 function hoOwned(room) { // decorations and furniture owned in this room, catalogue order
   hmDecorFields(); return Object.keys(HM_DECOR).filter((n) => S.decor[n] && hoRoomOf(n) === room);
@@ -139,7 +169,7 @@ function hoSeenFrac(b, occ) {
 function hoIdx(n) { const i = Object.keys(HM_DECOR).indexOf(n); return i >= 0 ? i : 1e4 + (S.beds || []).indexOf(n); }
 const hoKeyOf = (n, b) => [hoLayer(n), hoLayer(n) === 2 ? b[1] + b[3] : 0, hoIdx(n)];
 const hoAfter = (ka, kb) => ka[0] - kb[0] || ka[1] - kb[1] || ka[2] - kb[2];
-function hoFootAt(n, x, y) { const [w, h] = hoSize(n); if (!hoIsBed(n)) return [x, y, w, h]; const t = HO_BED_TOP[n] ?? 64; return [x, y + t, w, h - t]; }
+function hoFootAt(n, x, y) { const [w, h] = hoSize(n); if (!hoIsBed(n)) return hoDrawAt(n, x, y); const t = HO_BED_TOP[n] ?? 64; return [x, y + t, w, h - t]; }
 // every thing out in a room (but `skip`) with its box, its drawing key, what covers it and how much of it is seen
 function hoSeenAll(room, skip) {
   const L = hoOutIn(room).filter((m) => m !== skip).map((m) => { const lb = hoFoot(m); return { n: m, b: hoInk(m, lb), k: hoKeyOf(m, lb) }; }), F = hoFrontFixed(room);
@@ -163,10 +193,15 @@ const hoOverlap = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Mat
 // would stand in front of stay at least HO_SEEN in sight, the least in the way of the dog at rest, the door, the mailbox and the rest of the keep boxes,
 // then the least on other things. When no spot keeps everything that much in sight (dozens of big things out), the spot that leaves the most of
 // everything in sight: never on top of another thing. A new bed never lands right on another bed.
+// v2.34: n is placed at the size it will have once out (HO.plus counts it in the crowded yard, hoYardS): its boxes are hoDrawAt's
 function hoFreeSpot(n, start) {
-  const room = hoRoomOf(n), z = HO_ZONES[room][hoZoneOf(n)], [w, h] = hoSize(n), wall = hoZoneOf(n) === 'wall';
-  const area = (keep) => (x, y) => keep.reduce((a, b, i) => a + hoOverlap([x, y, w, h], b) * (i === 0 ? 12 : 1), 0); // [0] is the dog at rest: overlap it last of all
-  const yv = room === 'yard' && hoYvKeep(), onYv = (p) => yv && hoHit(hoInk(n, [p[0], p[1], w, h]), HO_YV_KEEP); // the visitor's spot, by the art's ink (it may spill past its box)
+  const was = HO.plus; HO.plus = n;
+  try { return hoFreeSpot1(n, start); } finally { HO.plus = was; }
+}
+function hoFreeSpot1(n, start) {
+  const room = hoRoomOf(n), z = HO_ZONES[room][hoZoneOf(n)], [w, h] = hoSize(n), wall = hoZoneOf(n) === 'wall', s = hoScale(n), at0 = (x, y) => hoDrawAt(n, x, y, s);
+  const area = (keep) => (x, y) => keep.reduce((a, b, i) => a + hoOverlap(at0(x, y), b) * (i === 0 ? 12 : 1), 0); // [0] is the dog at rest: overlap it last of all
+  const yv = room === 'yard' && hoYvKeep(), onYv = (p) => yv && hoHit(hoInk(n, at0(p[0], p[1])), HO_YV_KEEP); // the visitor's spot, by the art's ink (it may spill past its box)
   const cost = area(hoKeepBoxes(room, n).concat(wall ? HO_WALL_KEEP[room] || [] : []));
   const L = hoSeenAll(room, n), ok = (p) => !cost(p[0], p[1]) && !onYv(p) && hoSeenAt(n, p, L, room).ok; // clear of the keep boxes, and it and what it stands in front of stay in sight
   const at = hoClamp(n, ...(start || hoHome(n))); if (ok(at)) return at;
@@ -177,7 +212,7 @@ function hoFreeSpot(n, start) {
   // tiers: 7 everything in sight, off the visitor's spot; 6 everything in sight (a full yard: the visitor finds another spot or stands at the front),
   // both the least on the keep boxes; 3 and 2 the most of everything in sight, off the hard keep boxes (v2.34: a full yard never puts a thing on the
   // door, the mailbox, the bowl, the dog house, the veggie patch or the buttons while a spot off them is left); 1 and 0 the most in sight anywhere
-  const fixed = area(hoKeepBoxes(room, n, true).concat(wall ? HO_WALL_KEEP[room] || [] : [])), hard = hoKeepBoxes(room, n, true, true), onHard = (p) => hard.some((b) => hoHit(hoInk(n, [p[0], p[1], w, h]), b)); let best = null;
+  const fixed = area(hoKeepBoxes(room, n, true).concat(wall ? HO_WALL_KEEP[room] || [] : [])), hard = hoKeepBoxes(room, n, true, true), onHard = (p) => hard.some((b) => hoHit(hoInk(n, at0(p[0], p[1])), b)); let best = null;
   scan(12, (p) => {
     const s = hoSeenAt(n, p, L, room), sc = fixed(p[0], p[1]) * 3 + s.over, tier = (s.ok ? 4 : 0) + (s.ok || !onHard(p) ? 2 : 0) + (onYv(p) ? 0 : 1);
     if (!best || tier > best.tier || (tier === best.tier && (tier >= 4 ? sc < best.sc : s.low > best.low + 1e-6 || (s.low > best.low - 1e-6 && sc < best.sc)))) best = { p, tier, low: s.low, sc };
@@ -208,6 +243,14 @@ function hoTidyOnce(room) {
   if (!S || !S.decor || HO.pl || (typeof restReady === 'function' && !restReady())) return []; // the art is measured: wait for the rest file (the yard waits too)
   if (S.hoTidy !== 1) { const m = hoTidy('yard', true); S.hoTidy = 1; markDirty(); if (room !== 'house') return m; }
   return hoTidy(room || 'yard', false);
+}
+// v2.34 the crowded yard: when things put away bring the yard back to full size (hoYardS 0.9 -> 1), what grew back over its neighbours is less
+// than HO_SEEN in sight: those (only those) move to a free spot, as the one-time tidy does. HO.lastS: the scale the yard was last drawn at
+// (this session only, no save field); never while arranging (the size changes when Done redraws it)
+function hoScaleTidy() {
+  if (!S || HO.pl) return [];
+  const s = hoYardS(), was = HO.lastS; HO.lastS = s;
+  return was != null && was < 1 && s === 1 ? hoTidy('yard', true) : [];
 }
 // a decoration given out with no spot (a treasure, a family's thank-you, a vet gift, a Halloween prize, a welcome-back gift): the same picker as a buy
 function hoGiftSpot(n) {
@@ -298,7 +341,7 @@ function hoPlaceBits(n, x, y, w, h) {
   return `<rect class="ho-hit" x="${f1(hx)}" y="${f1(hy)}" width="${f1(hw)}" height="${f1(hh)}" fill="transparent"/><rect class="ho-ol${HO.pl.sel === n ? ' ho-sel' : ''}" x="${x - 3}" y="${y - 3}" width="${w + 6}" height="${h + 6}" rx="8" fill="none" vector-effect="non-scaling-stroke"/>`;
 }
 function hoItemSVG(n) {
-  const [x, y] = hoPos(n), [w, h] = hoSize(n), k = hoKind(n), pl = HO.pl && HO.pl.room === hoRoomOf(n) ? ` data-ho-item="${esc(n)}"` : '';
+  const [x, y, w, h] = hoDrawAt(n, ...hoPos(n)), k = hoKind(n), pl = HO.pl && HO.pl.room === hoRoomOf(n) ? ` data-ho-item="${esc(n)}"` : '';
   if (k === 'bed') {
     const sv = hoBedArt(n); if (!sv) return '';
     if (n === S.bed) return `<g id="bedG" class="hot" tabindex="0" role="button" aria-label="${esc(tt('home.label_pet_bed', 'Pet bed: {bed}', { bed: hoName(n) }))}"${pl}>${place(sv, x, y, w, h)}${hoPlaceBits(n, x, y, w, h)}</g>`;
@@ -670,7 +713,9 @@ function hoExpose() {
     done: () => hoDone(), select: (n) => hoSelect(n), pos: (n) => hoPos(n).slice(), box: (n) => hoBox(n), free: (id) => hoFree(dogById(id) || id),
     use: (id, name, spot) => { const d = dogById(id); if (!d) return false; if (!spot) spot = Object.keys(hoSpots(name))[0]; if (d.id !== S.activeId) return hoPackUse(d, name, spot); if (IDLE.act) { IDLE.steps = []; idleEnd(); } HO.want = { name, spot }; idleStart('furn'); return true; },
     uses: () => JSON.parse(JSON.stringify(HO.uses)), acts: () => HO.acts.slice(), hold: (on) => { HO.noPack = !!on; }, spot: (n, k) => hoSpot(n, k), spots: (n) => Object.keys(hoSpots(n)), freeSpot: (n) => hoFreeSpot(n), tidy: (all) => hoTidy('yard', !!all), tidyOnce: () => hoTidyOnce('yard'), giftSpot: (n) => hoGiftSpot(n),
-    seen: (room) => hoSeenAll(room || 'yard').map((o) => ({ n: o.n, box: o.b.map(Math.round), f: +o.f.toFixed(3) })), seenMin: HO_SEEN, yvKeep: HO_YV_KEEP, keep: (room, skip) => hoKeepBoxes(room || 'yard', skip).map((b) => b.map(Math.round)), rug: HO_RUG_NAPS
+    seen: (room) => hoSeenAll(room || 'yard').map((o) => ({ n: o.n, box: o.b.map(Math.round), f: +o.f.toFixed(3) })), seenMin: HO_SEEN,
+    crowd: (names) => { const l = Array.isArray(names) ? names : hoOutIn('yard'); return { area: l.reduce((a, n) => a + hoArea(n), 0), s: Array.isArray(names) ? hoCrowdS(l) : hoYardS(), min: HO_CROWD_AREA, at: HO_CROWD_S }; }, // v2.34 the crowded yard
+    drawBox: (n) => hoDrawAt(n, ...hoPos(n)), zone: (n) => hoZoneOf(n), yvKeep: HO_YV_KEEP, keep: (room, skip) => hoKeepBoxes(room || 'yard', skip).map((b) => b.map(Math.round)), rug: HO_RUG_NAPS
   };
 }
 on('game:ready', () => setTimeout(hoExpose, 0));

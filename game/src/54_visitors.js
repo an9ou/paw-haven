@@ -205,7 +205,8 @@ function yvPickSpot(d) {
   YV.full = true;
   for (let fx = 312; fx <= 900; fx += 6) {
     const r = rate(fx, YV_FRONT, true), B = yvBoxes(d, r.sp, true);
-    r.sc = (r.sc >= 1e7 ? 1e7 : 0) + (ov(B.dog, O.hard) + ov(B.tag, O.hard)) * 40 + O.deco.reduce((a, o) => a + hoOverlap(B.tag, o.b), 0) * 4 + Math.abs(fx - 470) * 2;
+    const hides = O.deco.some((o) => hoOverlap(B.tag, o.b) > 0.4 * o.b[2] * o.b[3]); // v2.34: a crowded yard (90%, 28_home.js) has small things at the front: the chip never hides most of one
+    r.sc = (r.sc >= 1e7 ? 1e7 : 0) + (hides ? 1e6 : 0) + (ov(B.dog, O.hard) + ov(B.tag, O.hard)) * 40 + O.deco.reduce((a, o) => a + hoOverlap(B.tag, o.b), 0) * 4 + Math.abs(fx - 470) * 2;
     if (!best || r.sc < best.sc) best = r;
   }
   return best.sp;

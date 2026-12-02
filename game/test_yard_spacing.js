@@ -7,6 +7,9 @@
 //      the mailbox, the door, the place buttons and chips, and inside the view
 //   2. an old save with piled decorations (no S.hoTidy): tidied once on load (only the hidden ones move, a placed one in sight keeps its spot),
 //      S.hoTidy = 1, v stays 1, no field dropped; the next reload changes nothing
+//   3. v2.34 Nice City, the crowded yard (owner, 2 Dec 2026): all 42 out draws every yard decoration at 90% about its foot, its saved spot unchanged;
+//      a normal yard (20, the six Nice City ones) at full size; one by one the size changes once; four put away, back to full size, still 60% in
+//      sight; a friend's visit to a yard with 42 out draws the same 90% at the same spots
 // node game/run_tests.js yard_spacing      (YS_SHOTS=<dir> writes screenshots at deviceScaleFactor 2)
 const { run, URL } = require('./test_lib'); const { devices } = require('playwright'); const path = require('path'); const fs = require('fs');
 const SHOTS = process.env.YS_SHOTS || '', SAVE = 'pawhaven_proto_v1';
@@ -146,4 +149,82 @@ run('yard_spacing', async (t) => {
   const tp = await ev(() => window.__paw.S.decor['Tug Post'].at.slice());
   await toYard();
   ok(JSON.stringify(await ev(() => window.__paw.S.decor['Tug Post'].at)) === JSON.stringify(tp), "the player's own spot is kept after the one-time tidy: " + JSON.stringify(tp));
-}, { timeout: 900000 });
+  await t.ctx.close();
+
+  // 3. v2.34 Nice City, the crowded yard (owner, 2 Dec 2026: "Shrink all to 90%"): with the yard full (the decorations out add up to more than
+  // ho.crowd().min world units², 28_home.js HO_CROWD_AREA) every yard decoration is drawn at 90%, old and new, about the middle of its foot (a hung
+  // one about its top), its saved spot unchanged; a normal yard is drawn at full size; one thing out or away changes the size once; a friend's
+  // copy of the yard shows the same size
+  sec('3. the crowded yard: every decoration at 90% when the yard is full, full size otherwise, the same on a friend visit');
+  const NC6 = ['Neon Palm Sign', 'Sunset Deckchair', 'Felt Palm Tree', 'Little Boombox', 'Plastic Flamingo Pair', 'Coconut Water Bowl'];
+  ok(NC6.every((n) => ALL.includes(n)) && ALL.length === 42, 'the six Nice City decorations are in the yard lists (' + ALL.length + ' yard decorations)');
+  // in the page: each decoration drawn at its catalogue size times s, about its foot (bottom centre) or a hung one's top centre, from its saved spot
+  const SIZE = (sel) => {
+    const P = window.__paw, bad = [], got = [];
+    document.querySelectorAll(sel).forEach((sv) => {
+      const n = sv.parentNode.dataset.decor || sv.parentNode.dataset.frdecor, D = P.ho.specs[n], r = P.S.decor[n], at = (r && Array.isArray(r.at) ? r.at : D.at).slice(0, 2), w = D.at[2], h = D.at[3];
+      const b = ['x', 'y', 'width', 'height'].map((k) => +sv.getAttribute(k)), s = b[2] / w, wall = P.ho.zone(n) === 'wall';
+      got.push(+s.toFixed(3));
+      if (Math.abs(b[3] / h - s) > 1e-3 || Math.abs(b[0] + b[2] / 2 - (at[0] + w / 2)) > 0.01 || Math.abs(wall ? b[1] - at[1] : b[1] + b[3] - (at[1] + h)) > 0.01) bad.push(n + ' ' + JSON.stringify(b) + ' from ' + JSON.stringify(at));
+    });
+    return { s: [...new Set(got)], bad, n: got.length };
+  };
+  const yardS = async (names, mode) => { await putOut(names, mode); await toYard(); return { c: await ev(() => window.__paw.ho.crowd()), d: await ev(SIZE, '#view #decorG > [data-decor] > svg') }; };
+  for (const [sz, dev] of SIZES.filter(([k]) => k === 's360' || k === 's1280')) {
+    await t.newGame({ device: dev, prefs: PREFS, map215: true, ground: true }, { coins: 5000 });
+    const all = await yardS(MAX, 'buy');
+    ok(all.c.s === 0.9 && all.c.area > all.c.min, `${sz}: all ${MAX.length} out: the yard is crowded (${all.c.area} > ${all.c.min} units², scale ${all.c.s})`);
+    ok(all.d.n === MAX.length && all.d.s.length === 1 && all.d.s[0] === 0.9 && !all.d.bad.length, `${sz}: every decoration drawn at 90%, about its foot (a hung one its top), from its saved spot` + (all.d.bad.length ? ': ' + all.d.bad.slice(0, 4).join('; ') : ' (' + all.d.s + ')'));
+    ok(await ev((ns) => ns.every((n) => { const P = window.__paw, b = P.ho.drawBox(n), r = P.S.decor[n]; return Array.isArray(r.at) && r.at.length === 2 && r.at.every((v) => v === Math.round(v)) && b[2] < P.ho.specs[n].at[2]; }), MAX), `${sz}: saved spots stay whole world units (the full-size top-left), only the drawn box is smaller`);
+    if (sz === 's360') await shot(`${sz}_d42_crowded`);
+    // the Share my dog picture of this yard (58_share.js draws hmDecorSVG into an svg image: strict XML, the Family Photo Frame among them)
+    const shp = await ev(async () => { try { const b = await window.__paw.sh.draw({ size: 'feed' }); return b ? b.size : 0; } catch (e) { return String(e); } });
+    const shs = await ev(() => { const s = window.__paw.sh.svg({ size: 'feed' }), m = s.match(/\sdata-decor="[^"]+"/g) || []; return m.length; });
+    ok(typeof shp === 'number' && shp > 100000 && shs === MAX.length, `${sz}: the Share my dog picture draws the crowded yard (${shp} bytes, ${shs} decorations)`);
+    // back to full size: the four biggest put away (309,900 units²): what grew back over its neighbours moves (hoScaleTidy), the rest stays put
+    const big4 = ['Hammock', 'Play Tunnel', 'Ghost Garland', 'Felt Fir Tree'], keep0 = await ev((l) => { const S = window.__paw.S; return Object.fromEntries(Object.keys(S.decor).filter((n) => !l.includes(n)).map((n) => [n, S.decor[n].at.join()])); }, big4);
+    await ev((l) => { const P = window.__paw; l.forEach((n) => { P.S.decor[n].out = false; }); P.home.redraw(); }, big4); await toYard();
+    const back = await ev(MEASURE), backC = await ev(() => window.__paw.ho.crowd()), bmin = back.decs.reduce((a, d) => Math.min(a, d.f), 1);
+    const movedB = await ev((k) => Object.keys(k).filter((n) => window.__paw.S.decor[n].at.join() !== k[n]), keep0);
+    ok(backC.s === 1 && back.n === MAX.length - 4 && bmin >= 0.6 && back.model.every((d) => d.f >= 0.6) && movedB.length < 10, `${sz}: four put away, back to full size: every decoration still at least 60% in sight (least ${bmin.toFixed(3)}), ${movedB.length} moved (${movedB.join(', ')})`);
+    const few = await yardS(D20, 'buy');
+    ok(few.c.s === 1 && few.d.s.length === 1 && few.d.s[0] === 1 && !few.d.bad.length, `${sz}: a normal yard (20 out, ${few.c.area} units²) is drawn at full size` + (few.d.bad.length ? ': ' + few.d.bad.slice(0, 4).join('; ') : ''));
+    const nc = await yardS(NC6, 'buy'), mnc = await ev(MEASURE);
+    ok(nc.c.s === 1 && nc.d.n === 6 && nc.d.s[0] === 1 && mnc.decs.every((d) => d.f >= 0.6), `${sz}: only the six Nice City ones out: full size, each at least 60% in sight (least ${mnc.decs.reduce((a, d) => Math.min(a, d.f), 1)})`);
+    if (sz === 's360') await shot(`${sz}_nc6`);
+    // one at a time, in the suite's order: the size changes once, where the area passes the line, and back when that one is put away
+    const flips = await ev((ns) => {
+      const P = window.__paw, S = P.S; S.decor = {}; const seq = [];
+      ns.forEach((n) => { S.decor[n] = { got: '2026-11-20', out: false }; S.decor[n].at = P.ho.freeSpot(n); S.decor[n].out = true; seq.push(P.ho.crowd().s); });
+      const k = seq.indexOf(0.9), after = ns.slice(k + 1); after.forEach((n) => { S.decor[n].out = false; }); // back to the moment it turned crowded
+      const at = P.ho.crowd().s; S.decor[ns[k]].out = false; const back = P.ho.crowd().s; S.decor[ns[k]].out = true; const again = P.ho.crowd().s; after.forEach((n) => { S.decor[n].out = true; });
+      if (at !== 0.9 || again !== 0.9) seq.push('bad');
+      return { seq, k, back, at: P.ho.crowd(ns.slice(0, k)).area, over: P.ho.crowd(ns.slice(0, k + 1)).area, min: P.ho.crowd().min };
+    }, MAX);
+    const ch = flips.seq.filter((v, i) => i && v !== flips.seq[i - 1]).length;
+    ok(ch === 1 && flips.k > 0 && flips.at <= flips.min && flips.over > flips.min && flips.back === 1, `${sz}: putting them out one by one changes the size once, at the ${flips.k + 1}th (${flips.at} → ${flips.over} units²); putting that one away again is full size` + (ch === 1 && flips.back === 1 ? '' : ` (changes ${ch}, back ${flips.back}, ${flips.seq.join(' ')})`));
+    await t.ctx.close();
+  }
+  // a friend's copy (the Friends cloud mock): my yard with all 42 out, as a friend sees it on a visit: the same 90% at the same spots
+  {
+    const { mockInit } = require('./fr_mock'); const FID = 'sunnybiscuitxxxxxxxxxx';
+    await t.mk({ prefs: Object.assign({ frTest: true }, PREFS), map215: true, ground: true });
+    await t.ctx.addInitScript(mockInit, {});
+    await t.p.goto(URL); await t.p.waitForSelector('#tNew, #tContinue, #tGuest, #tPlay');
+    if (await t.p.locator('#tGuest').count()) { await t.p.click('#tGuest'); await t.p.waitForSelector('#tNew'); }
+    await t.adopt({}); await t.patch({ bond: { level: 7, pts: 1450 }, coins: 1000 }); await t.calm();
+    await t.until(() => !!(window.__paw && window.__paw.fr && window.__frSrv), null, 8000);
+    await putOut(MAX, 'buy'); await toYard();
+    const mine = await ev(SIZE, '#view #decorG > [data-decor] > svg'), boxes = await ev(() => Object.fromEntries([...document.querySelectorAll('#view #decorG > [data-decor] > svg')].map((sv) => [sv.parentNode.dataset.decor, ['x', 'y', 'width', 'height'].map((k) => +sv.getAttribute(k))])));
+    const snap = await ev(() => window.__paw.fr.yard());
+    ok(snap && snap.decor.length === 40, `my yard's snapshot holds ${snap && snap.decor.length} of the ${MAX.length} (the Worker takes 40)`);
+    await ev(([fid, y]) => { const s = window.__frSrv; s.yardOf[fid] = y; s.friends = [{ fid, name: [0, 0], dogs: y.dogs, seen: 'today', sent: { pet: false, note: false, gift: false, walk: false } }]; const S = window.__paw.S; if (S.fr && S.fr.yards) S.fr.yards = {}; }, [FID, snap]);
+    await ev((f) => window.__paw.fr.visit(f), FID);
+    await t.until(() => window.__paw.mode === 'fryard' && !!document.querySelector('#view #frDecorG .fr-decor'), null, 8000);
+    const theirs = await ev(SIZE, '#view #frDecorG .fr-decor > svg'), fb = await ev(() => [...document.querySelectorAll('#view #frDecorG .fr-decor > svg')].map((sv) => [sv.parentNode.dataset.frdecor, ['x', 'y', 'width', 'height'].map((k) => +sv.getAttribute(k))]));
+    const diff = fb.filter(([n, b]) => !boxes[n] || b.some((v, i) => Math.abs(v - boxes[n][i]) > 0.01)).map(([n]) => n);
+    ok(mine.s.join() === '0.9' && theirs.n === 40 && theirs.s.join() === '0.9' && !diff.length, `a friend's visit draws them at the same 90% (theirs ${theirs.s}, mine ${mine.s}), each where I see it` + (diff.length ? ': differs ' + diff.join(', ') : ''));
+    await shot('s1280_friend_d42');
+    await t.ctx.close();
+  }
+}, { timeout: 1200000 });

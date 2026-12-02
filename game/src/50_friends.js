@@ -920,10 +920,13 @@ function frDecorArt(n) {
   const D = HM_DECOR[n], glows = D.lit || D.prop === 'hwlanterns', lit = glows && isNight(), a = glows ? art('prop', D.prop, { lit }) : art('prop', D.prop);
   return `<svg viewBox="0 0 ${D.vb[0]} ${D.vb[1]}" xmlns="http://www.w3.org/2000/svg">${place(propTint(a, lit, false), 0, 0, D.vb[0], D.vb[1])}</svg>`;
 }
+// v2.34: a crowded yard (28_home.js hoCrowdS) draws every decoration at 90% as its owner sees it, from the same list (the snapshot holds 40 at most:
+// 40 or more is crowded either way)
 function frDecorSVG(list) {
+  const s = typeof hoCrowdS === 'function' ? hoCrowdS(list.map((d) => d.n)) : 1;
   const rows = list.map((d, i) => { const at = HM_DECOR[d.n].at; return { d, i, w: at[2], h: at[3], l: hoLayer(d.n) }; });
   rows.sort((a, b) => a.l - b.l || (a.l === 2 ? a.d.y + a.h - (b.d.y + b.h) : 0) || a.i - b.i); // wall, flat, then by the bottom edge (hoOrder)
-  return rows.map((o) => `<g class="fr-decor" data-frdecor="${esc(o.d.n)}">${place(frDecorArt(o.d.n), o.d.x, o.d.y, o.w, o.h)}</g>`).join('');
+  return rows.map((o) => `<g class="fr-decor" data-frdecor="${esc(o.d.n)}">${place(frDecorArt(o.d.n), ...(typeof hoDrawAt === 'function' ? hoDrawAt(o.d.n, o.d.x, o.d.y, s) : [o.d.x, o.d.y, o.w, o.h]))}</g>`).join('');
 }
 function frStampSVG() {
   let svg = '';
