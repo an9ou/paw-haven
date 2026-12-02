@@ -823,7 +823,7 @@ const learnedCount = () => TRICKS.filter((t) => trickSt(t.n).p >= 1).length;
 function openTricks() { return openTraining(); // legacy tray retired in v1.7.1; the lure mini-games replace it
   const btns = TRICKS.map((t) => {
     const lock = S.bond.level < t.bond, prog = S.tricks[t.n] || 0, name = t.n === 'Signature' ? sigOf(S.dog.key).n : t.n;
-    return `<button class="btn" data-trick="${t.n}" ${lock ? 'aria-disabled="true"' : ''}>${esc(name)}<small>${lock ? 'Bond ' + t.bond : prog >= TNEED() ? 'learned' : `teach ${prog}/${TNEED()}`}</small></button>`;
+    return `<button class="btn" data-trick="${esc(t.n)}" ${lock ? 'aria-disabled="true"' : ''}>${esc(name)}<small>${lock ? 'Bond ' + t.bond : prog >= TNEED() ? 'learned' : `teach ${prog}/${TNEED()}`}</small></button>`;
   }).join('');
   setTray(`Tricks: tap ${TNEED()} times to teach, then show off${owns('toys', 'Rubber Chicken') ? ' (Rubber Chicken helps)' : ''}`, `<div class="trickgrid">${btns}</div>`, { mini: true });
   dock.querySelectorAll('[data-trick]').forEach((b) => { b.onclick = () => doTrick(b.dataset.trick); });

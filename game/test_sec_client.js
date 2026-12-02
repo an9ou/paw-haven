@@ -6,6 +6,9 @@
 // 3. a save with odd ids, names, keys and counts, loaded from this device, imported as a save code and loaded from "the cloud" (the local
 //    Worker of the cloud suites): no script runs, no element or attribute gets in, the game loads, the links hold.
 // 4. the Kind shop opens Stripe Checkout only. 5. Log out on all devices: the route with the token, then the token is gone here.
+// 6. cooked dishes, letter gifts, mission counts and dog ids named like Object.prototype keys, in migrate() and in play.
+// 7. the save text cleaner: odd text and keys lose the markup characters, the free-text fields keep them (shown as text), honest saves are unchanged.
+// 8. the shapes of 6 and 7 in one save, loaded on this device and imported as a save code: nothing runs, Object.prototype stays as it is.
 const fs = require('fs'), path = require('path');
 const { run, URL } = require('./test_lib');
 const { makeServer, mockInit } = require('./cloud_mock');
@@ -24,6 +27,13 @@ run('sec_client', async (t) => {
     const re = /(^|[^[\w-])((?:data-[\w-]+|id|for|href|src|xlink:href|aria-controls|aria-labelledby)="[^"`]*\$\{(?!esc\(|CSS\.escape\()[^{}]*\.id\b[^{}]*\})/g;
     fs.readdirSync(dir).filter((f) => f.endsWith('.js')).forEach((f) => fs.readFileSync(path.join(dir, f), 'utf8').split('\n').forEach((l, i) => { re.lastIndex = 0; let m; while ((m = re.exec(l))) bad.push(`${f}:${i + 1} ${m[2].slice(0, 60)}`); }));
     ok(!bad.length, 'no unescaped .id in an attribute' + (bad.length ? ': ' + bad.join(' | ') : ''));
+    // a plain field of an object (a name, a count, a group, a key) written straight into an attribute goes through esc() too
+    const re2 = /(^|[^[\w-])((?:data-[\w-]+|id|for|href|src|xlink:href|aria-[\w-]+|title|value|alt)="[^"`$]*\$\{\s*[\w$]+(?:\.[\w$]+)*\.(?:n|p|name|stars|cat|item|fid|code|key|k|dish|count)\s*\})/g, bad2 = [];
+    fs.readdirSync(dir).filter((f) => f.endsWith('.js')).forEach((f) => fs.readFileSync(path.join(dir, f), 'utf8').split('\n').forEach((l, i) => { re2.lastIndex = 0; let m; while ((m = re2.exec(l))) bad2.push(`${f}:${i + 1} ${m[2].slice(0, 60)}`); }));
+    ok(!bad2.length, 'no unescaped name, count, group or key field in an attribute' + (bad2.length ? ': ' + bad2.join(' | ') : ''));
+    // the counts R3 printed: a mission's goal and progress go through esc() or tnum()
+    const src = (f) => fs.readFileSync(path.join(dir, f), 'utf8');
+    ok(!/\$\{Math\.min\(it\.p[^}]*\}\/\$\{it\.n\}/.test(src('24_missions.js') + src('24b_missions2.js')) && !/aria-valuemax="\$\{it\.n\}"/.test(src('24d_week.js')), 'mission counts are escaped where they are printed');
   }
 
   await t.newGame({}, false);
@@ -173,4 +183,111 @@ run('sec_client', async (t) => {
     ok(!(c.tok && JSON.parse(c.tok) && JSON.parse(c.tok).token) && c.anon && !c.uid && c.out, 'then the token is gone here and the signed-out view shows');
     ok(await p.evaluate(() => !!window.__paw.S && window.__paw.S.dogs.length > 0), 'the game stays on this device');
   }
+
+  sec('6. migrate(): dishes, mission counts, prototype-named ids; letter gifts');
+  {
+    await t.ctx.close();
+    await t.newGame({}, false); p = t.p;
+    const r = await p.evaluate(([XP]) => {
+      const mig = window.__paw.fw.migrate, P0 = Object.getOwnPropertyNames(Object.prototype).join();
+      const dg = (id, nm) => ({ id, key: 'shiba', name: nm, sex: 'female' });
+      const s = { v: 1, inv: { food: {}, toys: [], clothes: [], houses: ['Cardboard Box'], dishes: [{ id: XP, stars: 2 }, { id: 'carrot-crunchies', stars: XP }, { id: 'carrot-crunchies', stars: 4 }, { id: 'carrot-crunchies', stars: 1.5 }, { id: 'nope', stars: 1 }, { id: 'carrot-crunchies', stars: 2 }, null, 'x'] },
+        dogs: [dg('d_ok1', 'A'), dg('__proto__', 'B'), dg('constructor', 'C'), dg('toString', 'D'), dg('hasOwnProperty', 'E')], activeId: '__proto__',
+        missions: { help: { date: '', list: [{ id: 'h1', n: XP, p: 0 }, { id: 'h2', n: 3, p: 1 }, { id: 'h3', n: 2, p: '1' }] }, wk: { w: '', list: [{ id: 'w1', n: 2, p: XP }, { id: 'w2', n: 4, p: 0 }] }, list: [{ id: 'm1', n: 1.5, p: 0 }, { id: 'm2', n: 2, p: null }] } };
+      const o = mig(JSON.parse(JSON.stringify(s)));
+      return { dishes: JSON.stringify(o.inv.dishes), ids: o.dogs.map((d) => d.id), act: o.activeId, help: o.missions.help.list.map((x) => x.id).join(), wk: o.missions.wk.list.map((x) => x.id).join(), list: o.missions.list.map((x) => x.id).join(), P: Object.getOwnPropertyNames(Object.prototype).join() === P0 && ({}).sz === undefined };
+    }, [XP]);
+    ok(r.dishes === '[{"id":"carrot-crunchies","stars":2}]', 'a cooked dish stays only with a known recipe and 1-3 whole stars: ' + r.dishes);
+    ok(r.ids.length === 5 && r.ids[0] === 'd_ok1' && r.ids.every((x) => /^[A-Za-z0-9_:.-]{1,48}$/.test(x) && !(x in Object.prototype)) && new Set(r.ids).size === 5 && r.act === r.ids[1], 'ids named like Object.prototype keys get fresh ones, the links follow: ' + r.ids.join(' '));
+    ok(r.help === 'h2' && r.wk === 'w2' && r.list === 'm2', `mission rows keep whole-number counts only: help ${r.help}, week ${r.wk}, today ${r.list}`);
+    ok(r.P, 'Object.prototype is untouched');
+    const g = await p.evaluate(([XP]) => {
+      const S = window.__paw.S, P0 = Object.getOwnPropertyNames(Object.prototype).join(), f0 = S.inv.food.Pupcake || 0, s0 = (S.inv.seeds || {}).carrot || 0, c0 = JSON.stringify(S.inv.crops || {});
+      const L = (id, gift) => ({ id, kind: 'gift', from: 'Mrs. Plum next door', title: 'A parcel', text: 'Hello', date: '2026-12-01', read: false, gift });
+      const ms = [L('sx1', { item: 'Pupcake', cat: '__proto__', id: 'foot', n: XP }), L('sx2', { item: 'Pupcake', cat: 'food', id: 'constructor', n: 1 }), L('sx3', { item: 'Pupcake', cat: 'toys', id: 'x', n: 1 }),
+        L('sx4', { item: 'Carrot', cat: 'crops', id: '__proto__', n: 1 }), L('sx5', { item: 'Pupcake', cat: 'food', id: 'Pupcake', n: XP }), L('sx6', { item: 'Pupcake', cat: 'food', id: 'Pupcake', n: 2 }), L('sx7', { item: 'Carrot Seeds', cat: 'seeds', id: 'carrot', n: 2 })];
+      ms.forEach((m) => window.__paw.mailPush(m)); window.__paw.mbCollect(ms.map((m) => m.id));
+      return { P: Object.getOwnPropertyNames(Object.prototype).join() === P0 && ({}).foot === undefined && Object.getPrototypeOf(S.inv.crops) === Object.prototype, food: (S.inv.food.Pupcake || 0) - f0, seeds: ((S.inv.seeds || {}).carrot || 0) - s0,
+        toys: Array.isArray(S.inv.toys), own: Object.prototype.hasOwnProperty.call(S.inv.food, 'constructor'), crops: JSON.stringify(S.inv.crops || {}) === c0 };
+    }, [XP]);
+    ok(g.P && !g.own && g.toys && g.crops, 'letter gifts: odd groups, keys and counts change nothing, Object.prototype stays as it is');
+    ok(g.food === 2 && g.seeds === 2, `honest letter gifts arrive as before (food +${g.food}, seeds +${g.seeds})`);
+  }
+
+  sec('7. the save text cleaner');
+  {
+    const r = await p.evaluate(([XP, XQ, honest]) => {
+      const st = window.__paw.fw.saveText, h = JSON.parse(honest);
+      const same = JSON.stringify(st(JSON.parse(honest))) === honest;
+      // an honest save with the markup characters where players and letters really put them
+      const nm = 'Zz<"`>&\'', h2 = JSON.parse(honest); h2.dogs[0].name = nm; (h2.mail = h2.mail || []).push({ id: 'n1', kind: 'news', from: 'Gerald', title: 'Hi "you"', text: 'Look in Journal > Profile. "Yours" <3', ps: 'p.s. <3', date: '2026-12-01' });
+      h2.tree = h2.tree || {}; h2.tree[h2.dogs[0].id] = { id: h2.dogs[0].id, name: nm }; h2.ff = h2.ff || {}; h2.ff.pc = { e: [{ p: 'yard', dog: nm }] }; h2.dd = h2.dd || {}; h2.dd.diary = [{ n: nm, gu: [{ n: nm }] }];
+      const j2 = JSON.stringify(h2), same2 = JSON.stringify(st(JSON.parse(j2))) === j2;
+      // odd text and keys anywhere else
+      const b = JSON.parse(honest); b.house = XP; b.title = XQ; b.inv.clothes.push('a`b'); b.found = { [XP]: { first: XP } }; b.decor = { [XP]: { at: [1, 2] } }; b.x = { y: [[XP]] }; b.dogs[0].coat = XP; b.dogs[0].name = XQ;
+      b.mail = [{ id: XP, kind: XP, from: XP, title: XP, text: XP, ps: XP, gift: { cat: XP, id: XP, item: XP } }];
+      const o = st(JSON.parse(JSON.stringify(b))), left = [];
+      const walk = (v, pth) => { if (typeof v === 'string') { if (/[<>"`]/.test(v)) left.push(pth); return; } if (v && typeof v === 'object') Object.keys(v).forEach((k) => { if (/[<>"`]/.test(k)) left.push('key ' + pth); walk(v[k], pth + '.' + k); }); };
+      walk(o, '');
+      // keys named like Object.prototype keys are dropped at any depth
+      const q = st(JSON.parse('{"v":1,"a":{"__proto__":{"x":1},"constructor":2,"prototype":3,"ok":4},"b":[{"__proto__":5}]}'));
+      let q2 = null; try { q2 = JSON.stringify(st(JSON.parse('{"dogs":[{"name":{"$":"<b>","*":["<i>"]}}]}'))); } catch (e) { q2 = String(e); }
+      return { same, same2, left: left.sort().join(' '), house: o.house, keys: JSON.stringify(q), q2, name: o.dogs[0].name === XQ };
+    }, [XP, XQ, honest]);
+    ok(r.same, 'a fresh honest save is unchanged');
+    ok(r.same2, 'an honest save with < > " ` in names and letters is unchanged');
+    ok(r.left === '.dogs.0.name .mail.0.from .mail.0.ps .mail.0.text .mail.0.title', 'odd text and keys lose < > " ` everywhere but the free-text fields: ' + r.left);
+    ok(r.name && r.house === 'img src=x onerror=window.__xss=(window.__xss||0)+1', 'a dog name keeps what was typed; other text keeps its letters');
+    ok(r.keys === '{"v":1,"a":{"ok":4},"b":[{}]}', 'keys __proto__, constructor and prototype are dropped: ' + r.keys);
+    ok(r.q2 === '{"dogs":[{"name":{"$":"b","*":["i"]}}]}', 'a free-text place holding an object is cleaned like any other: ' + r.q2);
+  }
+
+  sec('8. one save with all of them: this device and a save code');
+  {
+    const honest2 = await p.evaluate(() => { window.__paw.saveNow(); return localStorage.getItem('pawhaven_proto_v1'); });
+    const bad = await p.evaluate(([json, XP, XP2]) => {
+      const s = JSON.parse(json), jst = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), b = JSON.parse(JSON.stringify(s.dogs[0]));
+      b.id = '__proto__'; b.name = XP2; s.dogs.push(b);
+      s.inv.dishes = [{ id: XP, stars: 2 }, { id: 'carrot-crunchies', stars: XP }, { id: 'carrot-crunchies', stars: 2 }]; s.gkEarly = true;
+      const m = s.missions; m.help.date = jst; m.help.list = [Object.assign({}, m.help.list[0] || { id: 'h_toy' }, { done: null, p: 0, n: XP })];
+      if (m.wk && Array.isArray(m.wk.list) && m.wk.list[0]) m.wk.list[0].n = XP;
+      s.mail = (s.mail || []).concat([{ id: 'sx_a', kind: 'gift', from: 'Mrs. Plum next door', title: 'A parcel', text: XP, date: jst, read: false, gift: { item: 'Pupcake', cat: '__proto__', id: 'foot', n: XP } },
+        { id: 'sx_b', kind: 'gift', from: 'Mrs. Plum next door', title: 'A parcel', text: 'Hello', date: jst, read: false, gift: { item: 'Pupcake', cat: 'food', id: '__proto__', n: 1 } }]);
+      s.house = XP; s.title = XP; s.found = Object.assign(s.found || {}, { [XP]: { first: XP } });
+      return JSON.stringify(s);
+    }, [honest2, XP, XP2]);
+    const deep = async (pg, label) => {
+      t.p = pg;
+      ok(await t.until(() => ['yard', 'house'].includes(window.__paw.mode) && !!document.querySelector('svg.world'), null, 15000), label + ': the game loads');
+      const P0 = await pg.evaluate(() => Object.getOwnPropertyNames(Object.prototype).join());
+      await pg.evaluate(() => { const b = document.querySelector('#bowlG'); if (b && b.onclick) b.onclick(); }); await t.sleep(500);
+      const dish = await pg.evaluate(() => [...document.querySelectorAll('[data-dish]')].map((e) => e.dataset.dish).join());
+      await pg.evaluate(() => window.__paw.openMailbox('sx_a')); await t.sleep(300);
+      const txt = await pg.evaluate(() => (document.querySelector('.mb-text') || {}).textContent || '');
+      await pg.evaluate(() => { const b = document.querySelector('[data-mbget]'); if (b) b.click(); }); await t.sleep(300);
+      await pg.evaluate(() => window.__paw.mbCollect(['sx_a', 'sx_b'])); await pg.evaluate(() => window.__paw.dd.journal()); await t.sleep(400);
+      await pg.evaluate(() => { const c = document.querySelector('#modal .x'); if (c) c.click(); });
+      await pg.evaluate(() => { const b = document.querySelector('#msBtn'); if (b) b.click(); else window.__paw.ms.open(); }); await t.sleep(500);
+      await pg.evaluate(() => { const b = document.querySelector('[data-mstab=week]'); if (b) b.click(); }); await t.sleep(400);
+      const r = await pg.evaluate((P0) => {
+        const S = window.__paw.S, inj = [...document.querySelectorAll('*')].filter((e) => e.tagName.toLowerCase() === 'img' && e.getAttribute('src') === 'x' || [...e.attributes].some((x) => /^on/i.test(x.name) && /__xss/.test(x.value)));
+        return { xss: window.__xss || 0, inj: inj.length, P: Object.getOwnPropertyNames(Object.prototype).join() === P0 && ({}).foot === undefined, ids: S.dogs.map((d) => d.id), house: S.house, help: S.missions.help.list.every((x) => !x || Number.isInteger(x.n)) };
+      }, P0);
+      ok(r.xss === 0 && r.inj === 0, `${label}: the Feed tray, the mailbox, the Journal and the Missions sheet run nothing (${r.xss}, ${r.inj})`);
+      ok(r.P && r.ids.every((x) => /^[A-Za-z0-9_:.-]{1,48}$/.test(x) && !(x in Object.prototype)), `${label}: Object.prototype untouched, safe dog ids: ${r.ids.join(' ')}`);
+      ok(dish === 'carrot-crunchies|2', `${label}: only the real dish is in the Feed tray: ${dish}`);
+      ok(txt === XP, `${label}: a letter's text is shown as text, as written`);
+      ok(!/[<>"`]/.test(r.house) && r.help, `${label}: other odd text is plain, the odd mission row is gone`);
+    };
+    await t.ctx.close();
+    let q = await t.mk({ storage: { pawhaven_proto_v1: bad } }); await q.goto(URL); await q.waitForSelector('#tContinue'); await q.click('#tContinue');
+    await deep(q, 'this device');
+    await t.ctx.close();
+    await t.newGame({}, false); q = t.p;
+    const code = await q.evaluate((raw) => { const b = new TextEncoder().encode(raw); let s = ''; b.forEach((c) => { s += String.fromCharCode(c); }); let h = 0x811c9dc5; for (let i = 0; i < raw.length; i++) { h ^= raw.charCodeAt(i); h = Math.imul(h, 0x01000193); } return 'PAW1.' + btoa(s) + '.' + (h >>> 0).toString(16).padStart(8, '0'); }, bad);
+    await q.evaluate(() => window.__pawCloud.open()); await q.waitForSelector('#clBox');
+    await q.click('[data-cl=import]'); await q.waitForSelector('#clCodeIn'); await q.fill('#clCodeIn', code); await q.click('[data-cl=doImport]');
+    await deep(q, 'save code');
+  }
+
 });

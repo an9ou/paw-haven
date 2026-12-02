@@ -111,6 +111,8 @@ const pipFull = () => tt('garden.pip_full', "Pip's cart is full! Back tomorrow."
 function gkFields(s, existing) {
   s.inv.seeds = s.inv.seeds || (existing ? { carrot: 3, peas: 3 } : { carrot: 3, peas: 3 }); s.inv.crops = s.inv.crops || {};
   s.inv.pantry = s.inv.pantry || { oats: 0, rice: 0, egg: 0, chicken: 0 }; s.inv.dishes = s.inv.dishes || [];
+  // a cooked dish is kept when its recipe exists and its stars are 1, 2 or 3 (what cooking makes)
+  s.inv.dishes = Array.isArray(s.inv.dishes) ? s.inv.dishes.filter((d) => d && typeof d === 'object' && typeof d.id === 'string' && !!recipeInfo(d.id) && Number.isInteger(d.stars) && d.stars >= 1 && d.stars <= 3) : [];
   s.recipes = s.recipes || { known: START_RECIPES.slice(), best: {} }; if (s.buff === undefined) s.buff = null;
   s.dishLog = s.dishLog || { date: '', count: 0, bond: false }; s.safetySeen = s.safetySeen || []; s.cropBest = s.cropBest || {};
 }
@@ -292,7 +294,7 @@ function eatDish(id, stars) {
 function dishRowHTML(off) {
   if (!S.inv.dishes.length) return '';
   const g = {}; S.inv.dishes.forEach((d) => { const k = d.id + '|' + d.stars; g[k] = (g[k] || 0) + 1; });
-  return `${Object.keys(g).map((k) => { const [id, st] = k.split('|'), r = recipeInfo(id); return `<button class="card ${off ? 'off meal' : ''}" data-dish="${k}" ${off ? 'aria-disabled="true"' : ''} aria-label="${esc(tt('garden.feed_aria', '{off, select, yes {Feed {dish} (meals are served at home)} other {Feed {dish}}}', { off: off ? 'yes' : 'no', dish: r ? gkRecipeName(r) : id }))}"><span class="cnt">${g[k]}</span><span class="art">${art('item', r ? r.name : id)}</span><b>${esc(r ? gkRecipeName(r) : id)}</b><span class="small stars">${'★'.repeat(+st)}${DISH_FAV[S.dog.key] === id ? ' ' + tt('garden.fav_bang', 'fav!') : ''} · ${tt('garden.dish_word', 'dish')}</span></button>`; }).join('')}`;
+  return `${Object.keys(g).map((k) => { const [id, st] = k.split('|'), r = recipeInfo(id); return `<button class="card ${off ? 'off meal' : ''}" data-dish="${esc(k)}" ${off ? 'aria-disabled="true"' : ''} aria-label="${esc(tt('garden.feed_aria', '{off, select, yes {Feed {dish} (meals are served at home)} other {Feed {dish}}}', { off: off ? 'yes' : 'no', dish: r ? gkRecipeName(r) : id }))}"><span class="cnt">${g[k]}</span><span class="art">${art('item', r ? r.name : id)}</span><b>${esc(r ? gkRecipeName(r) : id)}</b><span class="small stars">${'★'.repeat(+st)}${DISH_FAV[S.dog.key] === id ? ' ' + tt('garden.fav_bang', 'fav!') : ''} · ${tt('garden.dish_word', 'dish')}</span></button>`; }).join('')}`;
 }
 /* ---- journal tabs: garden, recipes, profile ---- */
 function journalGarden() {

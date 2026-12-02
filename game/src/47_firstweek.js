@@ -545,6 +545,6 @@ function fwExpose() {
     reward: (pg, n, ym) => fwReward(pg, n, ym), daily: (ym, d) => fwDaily(ym, d), dgClaim: () => fwDgClaim(), dgCan: () => fwDgCan(), capCoins: FW_CAL_COIN_CAP, dgCap: FW_DG_COIN_CAP, open: (m) => fwCalOpen(!!m), html: (m) => fwCalHTML(!!m), next: (L) => fwNextText(L), dock: () => fwDockApply(),
     wish: (loud) => fwWishName(!!loud), tag: () => fwTagOpen(), confetti: () => fwConfetti(), frames: () => fwFrameList(), postcard: (w, h, o) => fwPostcard(w, h, o),
     test: (v) => { prefs.fwTest = !!v; fwDockApply(); fwNextSync(); }, bond: (n) => addBond(n, { raw: true }),
-    bondFix: (s) => { fwBondFix(s); return s; }, migrate: (s) => migrate(s), BOND_TH: BOND_TH.slice(), play: (n) => { if (typeof n === 'number') FW.play = n; return FW.play; }
+    bondFix: (s) => { fwBondFix(s); return s; }, migrate: (s) => migrate(s), saveText: (s) => saveTextSafe(s, SAVE_FREE_T, 0), BOND_TH: BOND_TH.slice(), play: (n) => { if (typeof n === 'number') FW.play = n; return FW.play; }
   };
 }
