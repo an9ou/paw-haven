@@ -207,7 +207,7 @@ function msbRowHTML(d) {
   const t = msTierOf(d.id), i = msbTi(t), T = msTrackTiers(d.id), v = msTrackVal(d.id), goal = T[Math.min(3, i + 1)], shown = Math.min(v, goal), pct = Math.round(100 * Math.min(1, goal ? v / goal : 1));
   const star = t === 'c' ? `<span class="msb-star" aria-hidden="true">${iconOr('star', doodle('spark', 0, 0, 1))}</span>` : '';
   const lbl = tt('ms2b.bar', '{n} of {total}', { n: tnum(shown), total: tnum(goal) });
-  return `<li class="msb-row" data-track="${d.id}" data-tier="${t || '-'}"><span class="msb-ros" aria-hidden="true">${msbRosette(t)}</span><div class="msb-main"><p class="msb-name"><b>${esc(msbName(d))}</b>${star}${t ? ` <span class="msb-tier">${esc(msbTierName(t))}</span>` : ''}</p>`
+  return `<li class="msb-row" data-track="${esc(d.id)}" data-tier="${t || '-'}"><span class="msb-ros" aria-hidden="true">${msbRosette(t)}</span><div class="msb-main"><p class="msb-name"><b>${esc(msbName(d))}</b>${star}${t ? ` <span class="msb-tier">${esc(msbTierName(t))}</span>` : ''}</p>`
     + `<p class="msb-d">${esc(tdata('ms_tracks.' + d.id + '.d', d.d))}</p><div class="msb-barrow"><span class="msb-bar" role="progressbar" aria-label="${esc(lbl)}" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${shown}"><i style="width:${pct}%"></i></span><span class="msb-num">${tnum(shown)} / ${tnum(goal)}</span></div>`
     + `<p class="msb-next">${esc(msbNext(d, i))}</p>${d.id === 'coats' ? `<p class="msb-d">${esc(tt('ms2b.coats_note', 'The Coat Collection rewards stay the same, in Journal, Coats.'))}</p>` : ''}</div></li>`;
 }

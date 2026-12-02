@@ -97,7 +97,7 @@ function cafeMenu() {
 function vetCheck(id) {
   const d = (id && dogById(id)) || D(), done = d.vetDay === todayKey();
   const preg = !!(d.preg && d.preg.due);
-  const pick = S.dogs.length > 1 ? `<div class="vdogs" role="group" aria-label="${tt('town.vet_which', 'Which dog?')}">${S.dogs.map((x) => `<button class="dchip vdog" data-vdog="${x.id}" aria-pressed="${x.id === d.id}" title="${esc(x.name)}">${headSVG(x)}<span>${esc(x.name)}</span></button>`).join('')}</div>` : '';
+  const pick = S.dogs.length > 1 ? `<div class="vdogs" role="group" aria-label="${tt('town.vet_which', 'Which dog?')}">${S.dogs.map((x) => `<button class="dchip vdog" data-vdog="${esc(x.id)}" aria-pressed="${x.id === d.id}" title="${esc(x.name)}">${headSVG(x)}<span>${esc(x.name)}</span></button>`).join('')}</div>` : '';
   const p = openModal(townPlaceName('vet'), `<div class="vetcard vet2">${pick}<p>${tt('town.vet_intro', 'Dr. Paws peers over tiny glasses. "Check-up is 30 coins, once a day per pup."')}</p>
     <div class="wrap"><button class="btn yes big" id="vetGo" ${done ? 'aria-disabled="true"' : ''}>${done ? tt('town.vet_checked', 'Checked today') : preg ? tt('town.vet_check_preg', 'Expecting check-up (30)') : tt('town.vet_check', 'Check-up (30)')}</button></div>
     ${vetV2Options(d)}</div>`);

@@ -24,7 +24,7 @@ function crChipsHTML(cap) { // v2.9: cap = the line under the chips (Play and Wa
   if (!crPack()) return '';
   const chips = crPresent().map((d) => {
     const on = !(S.careOff && S.careOff[d.id]);
-    return `<button class="chip cr-chip${on ? ' on' : ''}${d.sleeping ? ' asleep' : ''}" data-crdog="${d.id}" aria-pressed="${on}" aria-label="${esc(d.sleeping ? tt('care.label_chip_asleep', '{name}, asleep', { name: d.name }) : d.name)}"><span class="cr-head" aria-hidden="true">${headSVG(d)}</span><span class="cr-name">${esc(d.name)}</span>${d.sleeping ? '<span class="cr-zz" aria-hidden="true">zz</span>' : ''}<span class="cr-box" aria-hidden="true">${on ? CR_TICK : ''}</span></button>`;
+    return `<button class="chip cr-chip${on ? ' on' : ''}${d.sleeping ? ' asleep' : ''}" data-crdog="${esc(d.id)}" aria-pressed="${on}" aria-label="${esc(d.sleeping ? tt('care.label_chip_asleep', '{name}, asleep', { name: d.name }) : d.name)}"><span class="cr-head" aria-hidden="true">${headSVG(d)}</span><span class="cr-name">${esc(d.name)}</span>${d.sleeping ? '<span class="cr-zz" aria-hidden="true">zz</span>' : ''}<span class="cr-box" aria-hidden="true">${on ? CR_TICK : ''}</span></button>`;
   }).join('');
   return `<div class="cr-wrap"><div class="cr-chips" role="group" aria-label="${esc(tt('care.label_who_gets', 'Who gets this'))}">${chips}</div><p class="small cr-cap">${esc(cap || tt('care.cap_default', 'Ticked dogs get fed, petted, bathed and tucked in together.'))}</p></div>`;
 }

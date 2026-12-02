@@ -275,7 +275,7 @@ function fsPileTap0(i) {
 }
 // a young puppy's turn: the first awake adult of the pack bounds into the pile and back
 function fsPackJump(d, cx, gy) {
-  const g = d && $(`#pack [data-dog="${d.id}"]`), sp = d && packSpots()[others().indexOf(d)]; if (!g || !sp) return;
+  const g = d && $(`#pack [data-dog="${esc(d.id)}"]`), sp = d && packSpots()[others().indexOf(d)]; if (!g || !sp) return;
   g.style.transition = 'transform .5s ease-in-out'; g.style.transform = `translate(${f1(cx - sp[0])}px, ${f1(gy - sp[1])}px)`;
   const inner = g.querySelector('.pd-wander'); if (inner) { inner.classList.remove('tk-pounce'); void inner.getBBox(); inner.classList.add('tk-pounce'); }
   setTimeout(() => { g.style.transform = ''; setTimeout(() => { g.style.transition = ''; if (inner) inner.classList.remove('tk-pounce'); }, 600); }, 1300);

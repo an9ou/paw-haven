@@ -230,7 +230,7 @@ function twOpenPainter() {
   SFX.boop(600);
   const old = S.portrait && Array.isArray(S.portrait.ids) ? S.portrait.ids : [], sel = new Set(old.filter((id) => dogById(id)).slice(0, 4));
   if (!sel.size) S.dogs.slice(0, 4).forEach((x) => sel.add(x.id));
-  const chips = S.dogs.map((x) => `<button class="dchip tw-pick" data-tpick="${x.id}" aria-pressed="${sel.has(x.id)}" title="${esc(x.name)}">${headSVG(x)}<span>${esc(x.name)}</span></button>`).join('');
+  const chips = S.dogs.map((x) => `<button class="dchip tw-pick" data-tpick="${esc(x.id)}" aria-pressed="${sel.has(x.id)}" title="${esc(x.name)}">${headSVG(x)}<span>${esc(x.name)}</span></button>`).join('');
   const p = openModal(tt('vet.painter_title', 'Town painter'), `<div class="painter"><span class="tw-easel">${twEaselSVGStandalone()}</span><div><p>${esc(tt('vet.painter_quote', '"Family Portrait: {cost} coins. Hold still. Everyone. Even you, the one licking the easel."', { cost: twPortraitCost }))}</p>
     <p class="small">${esc(tt('vet.painter_pick', 'Pick up to 4 dogs. {replace, select, yes {A new portrait replaces the old one.} other {It hangs in the yard as a Family Photo Frame.}} {coins, plural, one {You have # coin.} other {You have # coins.}}', { replace: S.portrait ? 'yes' : 'no', coins: S.coins }))}</p><div class="vdogs" role="group" aria-label="${tt('vet.painter_who', 'Who is in the portrait?')}">${chips}</div><p class="small" id="twPickNote"></p></div></div>`,
     { cls: 'painterpop', foot: `<button class="btn no" id="twPaintNo">${tt('vet.painter_no', 'Not today')}</button><button class="btn yes big" id="twPaintGo">${tt('vet.painter_go', 'Paint ({cost})', { cost: twPortraitCost })}</button>` });

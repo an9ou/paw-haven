@@ -37,7 +37,7 @@ const rmKd = (d, y) => rmScale(y) * rmSz(rmSt(d)); // dog d's drawn scale with i
 const rmPropK = (s) => s / SIZE_GROW; // a size fitted to a prop (nap door, bed, bench, sofa, chair) as a base scale: drawn at s x the class, without the growth
 function rmLeadPose() { return (dogKey || 'idle|right').split('|'); }
 function rmPos(d) { if (!d) return null; const r = rmSt(d), lead = d === D(); return { x: r.x, y: r.y, face: lead ? rmLeadPose()[1] || r.face : r.face, sc: rmK(r), pose: lead ? rmLeadPose()[0] || 'idle' : rmPackPose(d) }; } // feet in world units
-function rmEl(d) { return d ? document.querySelector(`#view [data-dog="${d.id}"]`) : null; } // the dog's <g data-dog> in the scene
+function rmEl(d) { return d ? document.querySelector(`#view [data-dog="${esc(d.id)}"]`) : null; } // the dog's <g data-dog> in the scene
 function rmXf(r) { return `translate(${f1(r.x)} ${f1(r.y - (r.lift || 0))}) scale(${rmK(r).toFixed(3)}) translate(-430 -500)`; }
 const rmTapBox = (x, y, k) => [x + RM_TAP[0] * k, y + RM_TAP[1] * k, RM_TAP[2] * k, RM_TAP[3] * k];
 const rmOver = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
@@ -374,7 +374,7 @@ function rmLeadSVG(full) {
   const d = D(), r = rmSt(d);
   // #dogHit is 184 x 170 units, its bottom 5 units below the feet: 44 px wide with a tray open, and clear of the winter snowdog's tap rect on iPhone 15
   const inner = full ? `<g id="dogPos"><g id="dogFx"><g id="dogArt"></g><rect id="dogHit" x="${DX + 40}" y="${DY + 40}" width="${DW - 80}" height="${DH - 50}" fill="transparent" pointer-events="all" class="hot" tabindex="0" role="button" aria-label="${esc(tt('roam.pet_dog', 'Pet the dog'))}"/></g><g id="fluffFx" pointer-events="none"></g></g>` : '';
-  return `<g class="rmdog rmlead" data-dog="${d.id}"><g class="rm-at" transform="${rmXf(r)}">${inner}</g></g>`;
+  return `<g class="rmdog rmlead" data-dog="${esc(d.id)}"><g class="rm-at" transform="${rmXf(r)}">${inner}</g></g>`;
 }
 function rmAdopt() {
   const sh = $('#pack .rmlead > .rm-at'); if (!sh) return;

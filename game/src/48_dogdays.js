@@ -453,7 +453,7 @@ function ddBookHTML() {
   if (!S || !S.dd) return ''; ddStickers(true);
   const defs = ddStickerDefs(), n = defs.filter((s) => S.dd.st[s.id]).length;
   let pg = DD.spg; if (pg < 0 || pg >= DD_PAGES.length) { pg = DD_PAGES.findIndex((k, i) => ddPageCount(i) < 6); if (pg < 0) pg = 0; } DD.spg = pg;
-  const cells = defs.filter((s) => s.pg === pg).map((s) => { const on = !!S.dd.st[s.id]; return `<li class="dd-st${on ? ' on' : ''}" data-st="${s.id}"><span class="dd-sa" aria-hidden="true">${on ? ddStArt(s.a) : '<b>?</b>'}</span><span class="dd-sl">${esc(s.label())}</span></li>`; }).join('');
+  const cells = defs.filter((s) => s.pg === pg).map((s) => { const on = !!S.dd.st[s.id]; return `<li class="dd-st${on ? ' on' : ''}" data-st="${esc(s.id)}"><span class="dd-sa" aria-hidden="true">${on ? ddStArt(s.a) : '<b>?</b>'}</span><span class="dd-sl">${esc(s.label())}</span></li>`; }).join('');
   const gift = S.dd.pg[pg], r = gift ? (/^p\d+$/.test(gift) ? { t: 'frame', f: gift } : { t: 'cloth', n: gift }) : ddPageReward(pg), what = r.t === 'cloth' ? shNameAny(r.n) : tt('dd.fr_label', 'a photo frame ({name})', { name: ddFrameName(r.f) });
   const foot = gift ? tt('dd.pg_got', 'Page gift: {gift}. It is yours.', { gift: what }) : tt('dd.pg_gift', 'Fill the page for a gift: {gift}.', { gift: what });
   const dots = DD_PAGES.map((k, i) => `<i class="${i === pg ? 'on' : ''}${ddPageCount(i) === 6 ? ' full' : ''}"></i>`).join('');
