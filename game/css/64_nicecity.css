@@ -23,3 +23,15 @@ html:not([data-layout="phone"]) #stage.nchere #hud :is(.fw-next,.lv-next){left:a
 html:not([data-layout="phone"]) #stage.nchere #hud:has(#fwNext:not([hidden])) .lv-next{top:calc(100% + 49px)}
 html:not([data-layout="phone"]) #stage.nchere #hud .fw-next .fw-nlong{display:none}
 html:not([data-layout="phone"]) #stage.nchere #hud .fw-next .fw-nshort{display:inline}
+/* v2.34 phone review N2: Japanese has no spaces, so the title, the card names and the foot break by phrase (word-break: auto-phrase, ja only; a
+   browser without it breaks as before), in balanced lines (no "ン" alone on the last line, no "海/辺通り" or "ヤ/シ看板") */
+.panel.nc-pop :is(h2,.nc-card > b,.nc-foot){text-wrap:balance}
+:lang(ja) .panel.nc-pop :is(h2,.nc-card > b,.nc-foot){word-break:auto-phrase}
+/* the ja title (nc.place, its phrases ごきげんシティ / 海辺 / 通り) on a phone: the panel fits about 8 of its 11 characters, so the line breaks inside 海辺;
+   the title's width is held to 7.6 em so it breaks after シティ instead */
+html[data-layout="phone"]:lang(ja) .panel.nc-pop h2{max-width:7.6em}
+/* the nc fit step (test_i18n_fit.js): a long German name or word ("Sonnenuntergangstuch", "Sonnenuntergangsfarben") is hyphenated inside its card,
+   never past or onto the card's pencil line (2 px more room for it in the Latin-script languages); a Japanese phrase wider than its card (auto-phrase
+   keeps phrases whole) still breaks inside the card (anywhere also lets the card's centred name shrink to the card) */
+.panel.nc-pop .nc-card > :is(b,.desc,.sh-tip){overflow-wrap:anywhere;hyphens:auto}
+html:is(:lang(de),:lang(fr),:lang(es),:lang(pt),:lang(id)) .panel.nc-pop .nc-card{padding-left:12px;padding-right:12px}
