@@ -16,7 +16,9 @@ check "$(call PUT /save "{\"data\":{\"v\":1,\"coins\":11,\"dogs\":[{\"id\":\"smo
 check "$(call GET /save '' "$GT" | j "d['save']['data']['coins']")" 11 "guest save GET"
 R=$(call POST /register "{\"email\":\"$EM\",\"password\":\"$PW\"}" "$GT"); AT=$(echo "$R" | j "d['token']")
 check "$(echo "$R" | j "d['upgraded'] and d['user']['id']")" "$GID" "register: the guest became the account (same id)"
-check "$(call GET /me '' "$AT" | j "d['user']['email']")" "$EM" "GET /me has the email"
+# the server sends the email masked, in the game's own clMask form (first letter, an ellipsis U+2026, @domain); compared as ASCII escapes
+EMM="'${EM:0:1}\\u2026@${EM#*@}'"
+check "$(call GET /me '' "$AT" | j "ascii(d['user']['email'])")" "$EMM" "GET /me has the email, masked"
 check "$(call POST /logout '{}' "$AT" | j "d['ok']")" True "log out"
 check "$(curl -sS -o /dev/null -w '%{http_code}' "$API/me" -H "Authorization: Bearer $AT")" 401 "the old token is gone"
 check "$(call POST /login "{\"email\":\"$EM\",\"password\":\"wrong-password\"}" | j "d.get('error')")" invalid_credentials "wrong password refused"
