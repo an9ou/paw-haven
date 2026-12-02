@@ -127,9 +127,13 @@ const EMAIL_NEW = /^[^@\s<>()[\]\\,;:"\u0000-\u001f\u007f]+@[^@\s<>()[\]\\,;:"\u
 // the paths that answer whatever the Origin: the Stripe and Resend webhooks (server to server) and the letters pages opened from an email
 const ANY_ORIGIN = new Set(['/shop/webhook', '/letters/hook', '/letters/confirm', '/letters/unsub']);
 const DUMMY_SALT = '0'.repeat(32); // POST /login hashes the password once whether or not the email has an account
-const MAIL_RESET_DAY = 12, MAIL_CONFIRM_DAY = 8; // code mails and letters confirmation mails a UTC day, each its own budget: with LT_DAY (80 letters) inside Resend's 100 a day
-const SESSION_IDLE_MS = 60 * 864e5; // a login ends after 60 days unused (was 400); every use slides it on
-const GUEST_GONE_AT_ONCE = 100, GUEST_KEEP = 1; // tidy(): guests with no login left removed a run; backups a guest keeps
+// code mails and letters confirmation mails a UTC day, each its own budget. The letters send only on UTC Sunday and Monday (the crons in wrangler.toml,
+// ltRun's 48-hour window from Sunday 01:00 UTC): those days, and Tuesday as a margin, code mails keep 12 so that with LT_DAY (80) and the 8
+// confirmations they fit Resend's 100 a day; Wednesday to Saturday the letters send nothing and code mails get 60. env.MAIL_RESET_DAY overrides both.
+const MAIL_RESET_DAY = 12, MAIL_RESET_DAY_FREE = 60, MAIL_CONFIRM_DAY = 8;
+const mailResetDay = (env, now) => ltInt(env.MAIL_RESET_DAY, new Date(now).getUTCDay() >= 3 ? MAIL_RESET_DAY_FREE : MAIL_RESET_DAY, 0, 1e6);
+const SESSION_IDLE_MS = 60 * 864e5, GUEST_IDLE_MS = 400 * 864e5; // a login ends after 60 days unused (was 400); a guest's after 400 (its token is its only way back); every use slides it on
+const GUEST_GONE_AT_ONCE = 100, GUEST_KEEP = 2; // tidy(): guests with no login left removed a run; backups a guest keeps
 const enc = new TextEncoder();
 
 export default {
@@ -240,6 +244,11 @@ async function limited(env, key, max, sec) {
     returning n`, key, now + sec * 1000, now);
   return !!r && r.n > max;
 }
+// the same counter, only read: is it used up already? (nothing is counted)
+async function usedUp(env, key, max) {
+  const r = await one(env, 'select n, reset_at from rate where k = ?1', key);
+  return !!r && r.reset_at > Date.now() && r.n >= max * (Number(env.RATE_SCALE) || 1);
+}
 async function tidy(env) {
   const now = Date.now();
   try { await run(env, 'delete from shop_events where at < ?1', now - SHOP_EVENT_KEEP_MS); } catch (e) { /* security pass: shop_events not made yet (schema first) */ }
@@ -248,15 +257,16 @@ async function tidy(env) {
     env.DB.prepare('delete from rate where reset_at < ?1').bind(now),
     env.DB.prepare('delete from reset_codes where expires_at < ?1').bind(now),
     env.DB.prepare('delete from resets where expires_at < ?1').bind(now),
-    env.DB.prepare('delete from sessions where last_seen < ?1').bind(now - SESSION_IDLE_MS),
+    env.DB.prepare('delete from sessions where last_seen < ?1 or (last_seen < ?2 and user_id in (select id from users where guest = 0))').bind(now - GUEST_IDLE_MS, now - SESSION_IDLE_MS),
     env.DB.prepare('delete from paws where day < ?1').bind(dcDay(now - 3 * 864e5)), // Dog Cards: paws only matter for today (index paws_day)
-    env.DB.prepare('delete from purchases where user_id not in (select id from users)'), // v2.24: a deleted account's purchases go with it (Stripe keeps its own records)
+    env.DB.prepare('delete from purchases where user_id not in (select id from users) and exists (select 1 from users)'), // v2.24: a deleted account's purchases go with it (Stripe keeps its own records)
     env.DB.prepare('delete from shop_holds where user_id not in (select id from users)'),
     env.DB.prepare('delete from shop_holds where created_at < ?1').bind(now - SHOP_HOLD_MS) // an abandoned Checkout expires with its Stripe session
   ];
   // v2.25.5 gift codes, and (1 in 10 of these runs) v2.30's btTidy and v2.32's ltTidySt in the same round trip (no extra one); a table not made yet (schema first): the promo one alone
   const promo = env.DB.prepare('delete from promo_redemptions where user_id not in (select id from users)');
-  try { await env.DB.batch([promo].concat(env.TIDY || Math.random() < 0.1 ? btTidySt(env, now).concat(ltTidySt(env, now), acTidySt(env, now)) : [])); } catch (e) { try { await promo.run(); } catch (e2) { /* promo tables not made yet */ } }
+  try { await env.DB.batch([promo].concat(env.TIDY || Math.random() < 0.1 ? btTidySt(env, now).concat(ltTidySt(env, now), acTidySt(env, now)) : [])); }
+  catch (e) { console.error('pawhaven-api tidy batch failed'); try { await promo.run(); } catch (e2) { /* promo tables not made yet */ } } // the line carries no data
   let out;
   try { out = await env.DB.batch(st.concat([fill])); } // the lookup rides in the same batch: no extra round trip when there is nothing to fill
   catch (e) { if (!/shop_hash/.test(String((e && e.message) || e))) throw e; await env.DB.batch(st); return; } // users.shop_hash not added yet
@@ -266,15 +276,16 @@ async function tidy(env) {
 // Accounts (2 Dec 2026): guests that no device is logged in to any more (no row in sessions: never again reachable), a few a run, and the rows of
 // accounts deleted before the trigger users_data_gone (schema_triggers.sql) existed. Deleting a users row fires that trigger, so a removed guest's
 // save and backups go with it. A guest with a login, however old, stays; a guest that added an email is no guest (guest 0).
-// The 10 minutes: POST /guest writes the user before its session.
+// The 10 minutes: POST /guest writes the user before its session. The sweeps never run on an empty users table (a restore gone wrong is not a deletion).
 function acTidySt(env, now) {
+  const any = 'and exists (select 1 from users)';
   return [
     env.DB.prepare(`delete from users where id in (select u.id from users u where u.guest = 1 and u.email is null and u.created_at < ?1
       and not exists (select 1 from sessions s where s.user_id = u.id) limit ${GUEST_GONE_AT_ONCE})`).bind(now - 10 * 60e3),
-    env.DB.prepare('delete from saves where user_id not in (select id from users)'),
-    env.DB.prepare('delete from save_backups where user_id not in (select id from users)'),
-    env.DB.prepare('delete from sessions where user_id not in (select id from users)'),
-    env.DB.prepare('delete from resets where user_id not in (select id from users)')
+    env.DB.prepare(`delete from saves where user_id not in (select id from users) ${any}`),
+    env.DB.prepare(`delete from save_backups where user_id not in (select id from users) ${any}`),
+    env.DB.prepare(`delete from sessions where user_id not in (select id from users) ${any}`),
+    env.DB.prepare(`delete from resets where user_id not in (select id from users) ${any}`)
   ];
 }
 // Dog Cards: a deleted account's card and paws (both ways). Runs only from the card routes (about 1 in 50 of their requests), not on every route.
@@ -300,7 +311,7 @@ async function who(req, env) {
   if (!m) return null;
   const th = await sha256(m[1]);
   const r = await one(env, 'select s.user_id as id, s.last_seen, u.email, u.guest from sessions s join users u on u.id = s.user_id where s.token_hash = ?1', th);
-  if (!r || Date.now() - r.last_seen > SESSION_IDLE_MS) return null; // unused too long: ended (tidy() deletes the row)
+  if (!r || Date.now() - r.last_seen > (r.guest ? GUEST_IDLE_MS : SESSION_IDLE_MS)) return null; // unused too long: ended (tidy() deletes the row)
   if (Date.now() - r.last_seen > 36e5) await run(env, 'update sessions set last_seen = ?1 where token_hash = ?2', Date.now(), th);
   return { id: r.id, email: r.email, guest: !!r.guest, th };
 }
@@ -1178,12 +1189,17 @@ const ROUTES = {
     if (!EMAIL.test(email) || email.length > 254) return fail('invalid_email', 400);
     if (!mailOn(env)) return json({ ok: true, mail: false }); // no email service set up yet: the game says so
     if (await limited(env, 'forgot:' + ip, 10, 3600)) return fail('rate_limited', 429);
+    const now = Date.now(), dayKey = 'mail:r:' + new Date(now).toISOString().slice(0, 10), dayMax = mailResetDay(env, now);
+    if (await usedUp(env, dayKey, dayMax)) { // the day's code mails are used up: say so, the same for every email, and count nothing
+      console.error('pawhaven-api mail budget used');
+      return json({ ok: true, mail: false });
+    }
     const answer = json({ ok: true, mail: true }); // the same answer whether or not the email has an account
     const k = await sha256(email);
     if ((await limited(env, 'forgot:' + k, 5, 3600)) || (await limited(env, 'forgot:d:' + k, 8, 86400))) return answer; // quietly: at most 5 codes an hour and 8 a day per email
     // Every email gets a code row, with or without an account, so /reset-code answers the same for both (only accounts get the mail).
     // A new code replaces the old one. Only a salted SHA-256 of the code is kept.
-    const code = code6(), salt = hex(rnd(16)), now = Date.now();
+    const code = code6(), salt = hex(rnd(16));
     await run(env, `insert into reset_codes (k, code_hash, salt, created_at, expires_at, tries) values (?1, ?2, ?3, ?4, ?5, 0)
       on conflict(k) do update set code_hash = excluded.code_hash, salt = excluded.salt, created_at = excluded.created_at, expires_at = excluded.expires_at, tries = 0`,
       k, await sha256(salt + ':' + code), salt, now, now + RESET_MS);
@@ -1191,7 +1207,8 @@ const ROUTES = {
     if (u) { // the mail goes out after the answer, so an email with an account isn't answered any slower (tests set MAIL_WAIT to see it at once).
       // The day's code mails have their own budget (MAIL_RESET_DAY), so neither the letters nor their confirmations can use it up
       const sent = (async () => {
-        if (await limited(env, 'mail:r:' + new Date(now).toISOString().slice(0, 10), ltInt(env.MAIL_RESET_DAY, MAIL_RESET_DAY, 0, 1e6), 2 * 86400)) return;
+        if (!EMAIL_NEW.test(email)) return; // no mail can go to it: it takes no place
+        if (await limited(env, dayKey, dayMax, 2 * 86400)) return;
         await sendMail(env, email, codeMail(code));
       })().catch((e) => { console.error('pawhaven-api mail', (e && e.message) || 'failed'); });
       if (ctx && ctx.waitUntil && !env.MAIL_WAIT) ctx.waitUntil(sent); else await sent;
@@ -1205,14 +1222,18 @@ const ROUTES = {
     if (pwBad(pw)) return fail('weak_password', 400); // checked first: a short password costs no try
     if (!/^\d{6}$/.test(code)) return fail('wrong_code', 400, { left: null }); // not six digits: a typo, costs no try
     const k = await sha256(email);
-    // per email: 20 tries an hour, 10 a day and 20 a week, whatever the address they come from (each code also dies after CODE_TRIES wrong ones)
-    if ((await limited(env, 'code:' + ip, 30, 600)) || (await limited(env, 'code:' + k, 20, 3600)) || (await limited(env, 'code:d:' + k, 10, 86400)) || (await limited(env, 'code:w:' + k, 20, 7 * 86400))) return fail('rate_limited', 429);
+    if (await limited(env, 'code:' + ip, 30, 600)) return fail('rate_limited', 429);
     const now = Date.now();
     // every check takes a try first (atomically), so racing requests still get at most 5 between them
     const r = await one(env, 'update reset_codes set tries = tries + 1 where k = ?1 and expires_at > ?2 and tries < ?3 returning code_hash, salt, tries', k, now, CODE_TRIES);
-    if (!r) {
+    if (!r) { // no live code: this try can never succeed, so it counts against no limit of the email
       const d = await one(env, 'select expires_at from reset_codes where k = ?1', k);
       return fail(d && d.expires_at > now ? 'too_many_tries' : 'expired', 400);
+    }
+    // per email, tries at a live code: 20 an hour, 10 a day and 20 a week, whatever the address they come from (each code also dies after CODE_TRIES wrong ones)
+    if ((await limited(env, 'code:' + k, 20, 3600)) || (await limited(env, 'code:d:' + k, 10, 86400)) || (await limited(env, 'code:w:' + k, 20, 7 * 86400))) {
+      await run(env, 'update reset_codes set tries = tries - 1 where k = ?1 and code_hash = ?2 and tries > 0', k, r.code_hash); // refused before the compare: the code keeps its try
+      return fail('rate_limited', 429);
     }
     if (!same(await sha256(r.salt + ':' + code), r.code_hash)) return fail(r.tries >= CODE_TRIES ? 'too_many_tries' : 'wrong_code', 400, { left: CODE_TRIES - r.tries });
     if (!(await one(env, 'delete from reset_codes where k = ?1 and code_hash = ?2 returning k', k, r.code_hash))) return fail('expired', 400); // single use
@@ -1237,6 +1258,7 @@ const ROUTES = {
   } },
 
   'POST /logout/all': { auth: true, async fn({ env, me }) { // "Log out on all devices": this one too
+    if (me.guest) return fail('no_account', 403); // a guest's token is its only way back to its cloud copy
     if (await limited(env, 'loa:' + me.id, 10, 3600)) return fail('rate_limited', 429);
     await run(env, 'delete from sessions where user_id = ?1', me.id);
     return json({ ok: true });
@@ -1762,8 +1784,10 @@ const ROUTES = {
       return json(ltView(row));
     }
     // new, or still waiting for the address to say yes: one confirmation email (fixed text, nothing the player typed)
-    if ((await limited(env, 'lt:c:' + me.id + ':' + dcDay(now), LT_CONFIRM_DAY, 2 * 86400)) || (await limited(env, 'lt:cm:' + me.id, LT_CONFIRM_MONTH, 30 * 86400)) || (await limited(env, 'lt:cip:' + ip, LT_CONFIRM_IP, 3600))
-      || (await limited(env, 'mail:c:' + new Date(now).toISOString().slice(0, 10), ltInt(env.MAIL_CONFIRM_DAY, MAIL_CONFIRM_DAY, 0, 1e6), 2 * 86400))) return fail('rate_limited', 429, ltView(row)); // and all accounts' a UTC day
+    const cDay = 'mail:c:' + new Date(now).toISOString().slice(0, 10), cMax = ltInt(env.MAIL_CONFIRM_DAY, MAIL_CONFIRM_DAY, 0, 1e6); // all accounts' a UTC day
+    if ((await usedUp(env, cDay, cMax)) // read first: a day that is used up costs the account none of its own tries
+      || (await limited(env, 'lt:c:' + me.id + ':' + dcDay(now), LT_CONFIRM_DAY, 2 * 86400)) || (await limited(env, 'lt:cm:' + me.id, LT_CONFIRM_MONTH, 30 * 86400)) || (await limited(env, 'lt:cip:' + ip, LT_CONFIRM_IP, 3600))
+      || (await limited(env, cDay, cMax, 2 * 86400))) return fail('rate_limited', 429, ltView(row));
     const r = await one(env, `insert into letters (user_id, lid, state, lang, at, ok_at, last_week, quiet) values (?1, ?2, 'pending', ?3, ?4, null, ?5, 0)
       on conflict(user_id) do update set lang = excluded.lang, at = excluded.at where letters.state = 'pending'
       returning lid, state, lang`, me.id, b64url(rnd(16)), lang || (row && row.lang) || 'en', now, ltWeek(now).id);
