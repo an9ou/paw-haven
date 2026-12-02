@@ -165,3 +165,31 @@ VO_LINES=brand/instagram/launch/bakery_reel/vo_bakery_v2.json python3 brand/inst
 NODE_PATH=$(npm root -g) node brand/instagram/launch/bakery_reel/capture_bakery_v2.js <main> <caps dir> <vo dir>        # about 3 min
 ART_ROOT=<main> CAPS=<caps dir> NODE_PATH=$(npm root -g) node brand/instagram/launch/bakery_reel/build_bakery_v2.js <workdir> <vo dir>
 ```
+
+## v2b: "Stop! Gingerbread can make your dog ill. Not these 2 treats." (made 2 Dec 2026, the fast second version)
+
+The owner's 2 Dec ask ("with good hook, the background can be more simple, now too much decoration on the background", then "Speed it up"), made a second way, alongside v2, so the owner can pick. **English cut only. Nothing posted, nothing sent.** No cover, no captions, no RedNote cut.
+
+| File | What |
+|---|---|
+| `doodle-doggo-gingerbread-v2b.mp4` | 1080 x 1920, 30 fps, h264 + AAC stereo, **25.24 s (757 frames)**: 22.74 s of Reel, then the standard end card for 2.5 s. -16 LUFS. |
+| `build_v2b.js` | One script: `vo` (the voice), `capture` (the game footage, through `dec_kit.js`, unchanged), `build` (cards, checks, sound, encode). Stops if any fact changed on main. `ONLY=stills`, `CHECK=1`, `FRAMES=a-b`, `AUDIO_FROM`. |
+
+**Hook** (`hookscore.py`, 29 options, curiosity and stakes; all true, no numbers or vet claims made up): **"Stop! Gingerbread can make your dog ill. Not these 2 treats." 100.0 STRONG**. It says the game's own careful line ("can make dogs ill") first, then holds back the payoff; both treats are on the card from frame 1. Next best: "Stop! Your dog can't have Christmas gingerbread. Here's why." 100.0, "Stop! Never share your Christmas gingerbread with your dog." 100.0, "Stop! Gingerbread can make your dog ill. These 2 treats won't." 93.8, "Stop! Never give your dog Christmas gingerbread. 2 treats instead." 93.8. (The first cut's hook also scores 100.0; the new one opens on the stakes.)
+
+**Simple background.** The real Town Square of 2 Dec 2026 (origin/main 434ef78a, phone layout, by day, in snow), with everything that is not sky or snowy ground hidden in the rendered scene SVG: the shop fronts and their signs, the clock tower, the bunting and the fairy lights, the fountain, lamps, bench, planter, tub, the paving lines and ring, the Ugly Sweater banner, the painter's easel, Noodle's bowl and the stall's floating name chip. Left: the Square's own sky, its snowy ground with its paper grain and horizon line, and the game's own falling snow (the `.wxfx.snow` overlay, raised over the drawing; its densest layer left out). Baker Bea's Winter Stall stands **alone** on the snow (moved back towards the horizon so the sky shows above it), 488 px wide. The kennel beat cuts to the same view with the stall hidden and the game's own **Gingerbread Kennel** (`PawArt.house`, 520 px) alone on clean snow, then cuts back to the stall for the ask.
+
+**Faster.** Same lines, voice and facts as the first cut except the hook, but Noodle reads at **Kokoro af_bella 1.3x** (was 1.1x) and each pause inside a line is cut to 0.15 s: 19.29 s of voice (was 23.25 s). Each card is its line + 0.4 s, 0.15 s between beats (the ask's extra 0.6 s is gone). Beats: hook 0.10, why 3.60, one 9.01, two 13.80, kennel 17.91, ask 20.60, end card 22.74. Music: the game's **Winter Market** music (`mods/pawaudio.js` place fmarket, fest winter, its Christmas tune), 11 dB under the voice; the coin chime on 8, 9 and 900, the xp sparkle on the paws, ticks on the no-sign and the ask.
+
+**Noodle**: 582 to 620 px long standing (Q 2.6), on open snow, 28 px or more from the stall, the kennel and the card in every frame; the same poses and faces as the first cut (happy, guilty "oops", yum, hearts, pout "hmph", wink).
+
+**Checks**: every frame (757) passes `centreCheck`, `safeCheck`, `apartCheck` (28 px), the safe zone x 60..850, y 270..1440, Noodle and the card 28 px from every prop, and `inkApartCheck` from `gta_reel/build_gta.js` (12 px between any two lines of text, widened from one text box to the whole card). The take is on the frozen page clock (frame n at n/30 + 0.0001), the camera sways 3 px on a 6 s circle. The game's falling snow is placed by each frame's time, not by its CSS loops: those loops end off their tiles, so in the first take the snow jumped once a loop (frame 90); now its fall speed is the game's and its sideways drift is one whole tile a loop. **checkFrames: doubled [] in all six runs**, medians 0.58 to 0.63, smallest changes 0.50 to 0.53; the only jumps are the cuts with their card fade-ins, the no-sign pop and the pout face. ffprobe: h264 1080 x 1920, 30/1, 757 frames, 25.24 s; AAC 44.1 kHz stereo. Looked at 1x: stills of every beat, the end card and a 10-still contact sheet of the MP4.
+
+House words as the first cut: no "sell", no "breed", no em dash, no itch.io; doodledoggo.app only on the end card. Remake:
+
+```
+git worktree add --detach <main> origin/main && cd <main> && node game/build.js && node game/harness.js merged
+node brand/instagram/launch/bakery_reel/build_v2b.js vo <kokoro dir> <vo dir>
+NODE_PATH=$(npm root -g) node brand/instagram/launch/bakery_reel/build_v2b.js capture <main> <caps dir> <vo dir>        # about 3 min
+ART_ROOT=<main> CAPS=<caps dir> NODE_PATH=$(npm root -g) node brand/instagram/launch/bakery_reel/build_v2b.js build <workdir> <vo dir>   # about 2 min
+```
