@@ -8,7 +8,7 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# the build job reads the code only; the deploy job alone may publish (pages, id-token)
+# the build job reads the code (and the Pages settings); the deploy job alone may publish (pages, id-token)
 permissions:
   contents: read
 
@@ -19,6 +19,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read # configure-pages reads the site settings
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -289,7 +289,7 @@ function clAccept(data) {
 function clApply(data, row, msg) {
   CL.pending = null;
   if (!clAccept(data)) return false;
-  dogIdsSafe(data); // the stored copy carries only safe dog ids (an honest save is left exactly as it is)
+  saveTextSafe(data, SAVE_FREE_T, 0); dogIdsSafe(data); // the stored copy carries only safe text and dog ids (an honest save is left exactly as it is)
   const prev = lsGet(SAVE_KEY), json = JSON.stringify(data);
   if (!lsSet(SAVE_KEY, json)) return false;
   const onTitle = cur.mode === 'title' || cur.mode === 'adopt' || !cur.mode;
@@ -438,6 +438,7 @@ function clLoggedOutHere() {
 const CL_LOGOUT_ALL = { method: 'POST', path: '/logout/all' };
 async function clLogoutAll() {
   if (!CL.live || !clTok()) return { ok: false, msg: tt('cloud.offline_saved', 'Cloud save is offline. Your game is saved on this device.') };
+  if (CL.anon) return { ok: false, msg: tt('cloud.err_generic', "That didn't work. Try again in a moment.") }; // accounts only (the button is drawn for accounts only)
   CL.loggingIn = true; try { await clFlushNow(); } finally { CL.loggingIn = false; CL.again = false; } // as Log out: the last changes reach this account first
   let r; try { r = await clApi(CL_LOGOUT_ALL.method, CL_LOGOUT_ALL.path, {}); } catch (e) { return { ok: false, msg: clErrText(e) }; }
   if (!r.ok && r.status !== 401) return { ok: false, msg: r.status === 404 ? tt('cloud.err_generic', "That didn't work. Try again in a moment.") : clErrText(r.error) }; // 401: this sign-in had already ended

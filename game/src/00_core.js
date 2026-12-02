@@ -969,7 +969,7 @@ function loadSave() {
    such ids exactly; any other dog id is replaced by a fresh one, and every place in the save that held the old id (activeId, parents, litters,
    pups, the family tree, per-dog tables keyed by id, Dog Card picks, wishes...) is pointed at the new one, so no link is lost. */
 const DOG_ID_RE = /^[A-Za-z0-9_:.-]{1,48}$/;
-const dogIdOk = (id) => typeof id === 'string' && DOG_ID_RE.test(id);
+const dogIdOk = (id) => typeof id === 'string' && DOG_ID_RE.test(id) && !(id in Object.prototype);
 function freshDogId(taken) { let id; do { id = 'd_' + Math.random().toString(36).slice(2, 9); } while (id.length < 4 || (taken && taken.has(id))); return id; }
 function dogIdSwap(o, map, depth) {
   if (!o || typeof o !== 'object' || depth > 40) return;
@@ -984,12 +984,12 @@ function dogIdsSafe(s) {
   if (!s || typeof s !== 'object') return s;
   const arr = (a) => (Array.isArray(a) ? a.filter((x) => x && typeof x === 'object') : []), obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null);
   const dogs = [].concat(obj(s.dog) ? [s.dog] : [], arr(s.dogs), arr(s.kennel), arr(s.rehomed));
-  arr(s.litters).concat(arr(s.npcLitters)).forEach((L) => { dogs.push(...arr(L.pups)); });
+  arr(s.litters).concat(arr(s.npcLitters)).forEach((L) => { arr(L.pups).forEach((x) => dogs.push(x)); });
   const tree = obj(s.tree); if (tree) Object.keys(tree).forEach((k) => { if (obj(tree[k])) dogs.push(tree[k]); });
   // every id the save holds in an id place: kept ones are "taken", so a fresh id never collides
   const refs = []; dogs.forEach((d) => { refs.push(d.id); const p = obj(d.parents); if (p) ['dam', 'sire', 'mum', 'dad'].forEach((k) => refs.push(p[k])); });
   arr(s.litters).concat(arr(s.npcLitters)).forEach((L) => { refs.push(L.mum, L.sire, L.npc); });
-  if (tree) refs.push(...Object.keys(tree)); refs.push(s.activeId);
+  if (tree) Object.keys(tree).forEach((k) => refs.push(k)); refs.push(s.activeId);
   const taken = new Set(refs.filter(dogIdOk)), map = new Map();
   refs.forEach((id) => { if (typeof id === 'string' && id && !dogIdOk(id) && !map.has(id)) { const n = freshDogId(taken); taken.add(n); map.set(id, n); } });
   if (map.size) dogIdSwap(s, map, 0);
@@ -1012,9 +1012,32 @@ function saveNumsSafe(s) {
   if (obj(s.decor)) Object.keys(s.decor).forEach((n) => { const r = s.decor[n]; if (obj(r) && Array.isArray(r.at)) r.at.forEach((_, i) => fixIn(r.at, i, 0)); });
   return s;
 }
+/* Save text (security round, Dec 2026). The game never writes < > " or ` into a save except in the free-text places below: the names a player
+   types (dogs, pups, the name tag) and the copies the game keeps of them, and letters. Every screen prints those through esc(). Anywhere else a
+   text value or a key loses those four characters, and keys named __proto__, constructor or prototype are dropped, so an honest save is
+   unchanged. Paths: '*' is any key or index. */
+const SAVE_FREE = ['dog.name', 'dogs.*.name', 'kennel.*.name', 'rehomed.*.name', 'tree.*.name', 'dogs.*.preg.sireName', 'dogs.*.preg.pups.*.name',
+  'litters.*.sireName', 'litters.*.pups.*.name', 'npcLitters.*.pups.*.name', 'npcLitters.*.pickedName', 'npcLitters.*.npcName',
+  'mail.*.from', 'mail.*.title', 'mail.*.text', 'mail.*.ps', 'mail.*.cardText.*', 'mail.*.dog.name', 'mail.*.pups.*.name', 'mail.*.hpHelp.dog', 'mail.*.frPets.dog',
+  'dd.today.n', 'dd.today.gu.*.n', 'dd.today.sl.n', 'dd.diary.*.n', 'dd.diary.*.gu.*.n', 'dd.diary.*.sl.n', 'hp.sl.*.n', 'ff.pc.e.*.dog',
+  'fw.frames.name', 'fw.wish.name'];
+const SAVE_END = Symbol('free'), SAVE_FREE_T = (() => { const t = new Map(); SAVE_FREE.forEach((p) => { let n = t; p.split('.').forEach((k) => { if (!n.has(k)) n.set(k, new Map()); n = n.get(k); }); n.set(SAVE_END, true); }); return t; })();
+const SAVE_TXT_HAS = /[<>"`]/, SAVE_TXT_ALL = /[<>"`]/g, SAVE_KEY_OFF = new Set(['__proto__', 'constructor', 'prototype']);
+function saveTextSafe(o, node, depth) {
+  const sub = (k) => (node ? node.get(k) || node.get('*') || null : null);
+  const fix = (v, n) => (typeof v === 'string' ? (SAVE_TXT_HAS.test(v) && !(n && n.get(SAVE_END)) ? v.replace(SAVE_TXT_ALL, '') : v) : v && typeof v === 'object' ? (depth < 64 ? saveTextSafe(v, n, depth + 1) : null) : v);
+  if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) { const v = fix(o[i], sub('*')); if (v !== o[i]) o[i] = v; } return o; }
+  Object.keys(o).forEach((k) => {
+    if (SAVE_KEY_OFF.has(k)) { delete o[k]; return; }
+    const v = fix(o[k], sub(k)), nk = SAVE_TXT_HAS.test(k) ? k.replace(SAVE_TXT_ALL, '') : k;
+    if (nk !== k) { delete o[k]; if (nk && !SAVE_KEY_OFF.has(nk) && !Object.prototype.hasOwnProperty.call(o, nk)) o[nk] = v; } else if (v !== o[k]) o[k] = v;
+  });
+  return o;
+}
 function migrate(s) {
-  if (!s || !s.inv) return s;
-  dogIdsSafe(s); saveNumsSafe(s); // security round: before linkDogs, on the plain save
+  if (!s || typeof s !== 'object') return s;
+  saveTextSafe(s, SAVE_FREE_T, 0); dogIdsSafe(s); saveNumsSafe(s); // security round: before linkDogs, on the plain save
+  if (!s.inv) return s;
   linkDogs(s); // v1.5: S.dogs + live aliases (S.dog, S.stats, ...) of the active dog
   pupStartFields(s); // v2.19.3 Puppy start (V2193.md 3): once, the starters get their puppy months back (before the no-birthday fix below, so a dog with no born is left as it is)
   s.inv.charms = s.inv.charms || []; s.found = s.found || {}; s.mapPieces = s.mapPieces || []; s.walks = s.walks || 0;

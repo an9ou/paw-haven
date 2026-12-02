@@ -188,7 +188,7 @@ function mswNoteHTML(it, i) {
   const p = Math.min(it.p || 0, it.n), pct = Math.round(100 * p / (it.n || 1)), done = !!it.done, lbl = tt('ms2w.bar', '{n} of {total}', { n: p, total: it.n });
   const na = ms2Art('note', i % 5); // the art lane's pinned note is the row itself (stretched, the text inside noteText), else a small note doodle on a crayon card
   return `<li class="msw-note${done ? ' done' : ''}${na ? ' art' : ''}" data-req="${esc(it.id)}" data-v="${i % 5}">${na ? `<span class="msw-nbg" aria-hidden="true">${ms2Stretch(na)}</span>` : `<span class="msw-nart" aria-hidden="true">${mswNoteFB(i)}</span>`}<div class="msw-nmain"><p class="msw-who">${esc(mswWho(d.who))}</p><p class="msw-what">${esc(mswText(it))}</p>`
-    + `<div class="msw-barrow"><span class="msw-bar" role="progressbar" aria-label="${esc(lbl)}" aria-valuemin="0" aria-valuemax="${it.n}" aria-valuenow="${p}"><i style="width:${pct}%"></i></span><span class="msw-num">${done ? `<span class="msw-tick">${MSW_TICK}</span>${esc(tt('ms2w.done', 'Done'))}` : `${tnum(p)} / ${tnum(it.n)}`}</span></div></div></li>`;
+    + `<div class="msw-barrow"><span class="msw-bar" role="progressbar" aria-label="${esc(lbl)}" aria-valuemin="0" aria-valuemax="${esc(it.n)}" aria-valuenow="${esc(p)}"><i style="width:${pct}%"></i></span><span class="msw-num">${done ? `<span class="msw-tick">${MSW_TICK}</span>${esc(tt('ms2w.done', 'Done'))}` : `${tnum(p)} / ${tnum(it.n)}`}</span></div></div></li>`;
 }
 function mswCardHTML() {
   const wk = S.missions.wk, n = wk.card || 0, got = wk.cg && wk.cg.w === wk.w && wk.cg.n;

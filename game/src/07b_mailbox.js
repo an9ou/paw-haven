@@ -46,11 +46,15 @@ function mailFields() {
   }
 }
 /* ---------- v2.7: Collect (gifts wait in the letter until the player collects them) ---------- */
+// a letter gift from the save: its group is one the game sends (food, seeds, pantry), its key a plain own name, its count a whole number
+const MB_GIFT_CATS = ['food', 'seeds', 'pantry'];
+const mbKeyOk = (k) => typeof k === 'string' && k.length > 0 && k.length <= 64 && !/[<>"`\\\u0000-\u001f]/.test(k) && !(k in Object.prototype);
+const mbN = (g) => (g.n == null || g.n === 0 ? 1 : Number.isInteger(g.n) && g.n >= 1 && g.n <= 99 ? g.n : 0);
 const mbOwed = (m) => !!(m && m.gift && !m.gift.claimed && (m.gift.coins || m.gift.item));
 function mbGiftLabel(g) {
   if (!g) return '';
-  if (g.coins) return g.bag ? tt('fw.rew_bag_coins', 'A treat bag and {n, plural, one {# coin} other {# coins}}', { n: g.coins }) : tt('mail.coins', '{n, plural, one {# coin} other {# coins}}', { n: g.coins }); // v2.25: Gerald's welcome-back letter adds a treat bag (bag)
-  const n = g.n || 1, it0 = g.item || '', it = !it0 ? tt('mail.surprise', 'surprise') : g.cat === 'seeds' ? tdata('crops.' + tid(g.id) + '.seeditem', it0) : g.cat === 'pantry' ? tdata('pantry.' + tid(g.id) + '.name', it0) : g.cat === 'crops' ? tdata('crops.' + tid(g.id) + '.item', it0) : shNameAny(it0);
+  if (g.coins) { const c = Math.max(0, Math.round(+g.coins) || 0); return g.bag ? tt('fw.rew_bag_coins', 'A treat bag and {n, plural, one {# coin} other {# coins}}', { n: c }) : tt('mail.coins', '{n, plural, one {# coin} other {# coins}}', { n: c }); } // v2.25: Gerald's welcome-back letter adds a treat bag (bag)
+  const n = mbN(g) || 1, it0 = g.item || '', it = !it0 ? tt('mail.surprise', 'surprise') : g.cat === 'seeds' ? tdata('crops.' + tid(g.id) + '.seeditem', it0) : g.cat === 'pantry' ? tdata('pantry.' + tid(g.id) + '.name', it0) : g.cat === 'crops' ? tdata('crops.' + tid(g.id) + '.item', it0) : shNameAny(it0);
   return n > 1 || ['food', 'seeds', 'crops'].includes(g.cat) ? tt('mail.n_times', '{n} × {item}', { n, item: it }) : tt('mail.one_item', '{art, select, an {an {item}} other {a {item}}}', { art: /^[aeiou]/i.test(String(it)) ? 'an' : 'other', item: it });
 }
 const mbJoin = (a) => tlist(a);
@@ -59,8 +63,8 @@ function mbGrant(m) { // pays one letter's gift once. Returns { coins, item } or
   const g = m.gift; g.claimed = true; g.got = localISO();
   if (g.coins) { const n = addCoins(g.coins, { raw: true }); if (g.bag && typeof FW_BAG !== 'undefined') { FW_BAG.forEach(([f, q]) => { S.inv.food[f] = (S.inv.food[f] || 0) + q; }); return { coins: n || g.coins, item: tt('fw.rew_bag', 'A treat bag') }; } return { coins: n || g.coins }; } // v2.25: bag, the welcome-back treat bag (53_welcome.js)
   if (g.cat === 'clothes' && g.item) { if (!owns('clothes', g.item)) S.inv.clothes.push(g.item); return { item: mbGiftLabel(g), ward: g.item }; } // v2.4: the Knit Scarf letter
-  if (g.cat === 'crops' && g.id) { S.inv.crops = S.inv.crops || {}; const a = Array.isArray(S.inv.crops[g.id]) ? S.inv.crops[g.id] : (S.inv.crops[g.id] = [0, 0, 0]); a[0] += g.n || 1; return { item: mbGiftLabel(g) }; } // v2.19: a friend's crop (counts per star) arrives as 1★
-  if (g.cat && g.id) { S.inv[g.cat] = S.inv[g.cat] || {}; S.inv[g.cat][g.id] = (S.inv[g.cat][g.id] || 0) + (g.n || 1); }
+  if (g.cat === 'crops' && g.id) { if (mbKeyOk(g.id) && mbN(g)) { S.inv.crops = S.inv.crops || {}; const own = Object.prototype.hasOwnProperty.call(S.inv.crops, g.id), a = own && Array.isArray(S.inv.crops[g.id]) ? S.inv.crops[g.id] : (S.inv.crops[g.id] = [0, 0, 0]); a[0] += mbN(g); } return { item: mbGiftLabel(g) }; } // v2.19: a friend's crop (counts per star) arrives as 1★
+  if (MB_GIFT_CATS.includes(g.cat) && mbKeyOk(g.id) && mbN(g)) { const m2 = S.inv[g.cat] && typeof S.inv[g.cat] === 'object' && !Array.isArray(S.inv[g.cat]) ? S.inv[g.cat] : (S.inv[g.cat] = {}), had = Object.prototype.hasOwnProperty.call(m2, g.id) ? +m2[g.id] || 0 : 0; m2[g.id] = had + mbN(g); }
   return { item: mbGiftLabel(g) };
 }
 function mbCollect(ids) { // collect the gifts of these letters (ids) in one go. One toast names everything

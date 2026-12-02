@@ -316,7 +316,7 @@ function fsStallOpen0() {
   const card = (it) => {
     const have = it.cat === 'food' ? (S.inv.food[it.n] || 0) : 0;
     const act = owned(it) ? `<span class="chip own">${esc(tt('fest.owned', 'Owned'))}</span>` : `<button class="btn yes" data-fsbuy="${esc(it.n)}">${esc(it.cat === 'food' ? tt('fest.buy_ellipsis', 'Buy…') : tt('fest.buy', 'Buy'))}</button>`;
-    return `<div class="sitem fs-card" data-cat="${it.cat}"><span class="art">${itemArt(it.n)}</span><b>${esc(it.name)}</b><span class="desc">${esc(it.desc)}</span>${it.tip ? `<span class="small sh-tip">${esc(it.tip)}</span>` : ''}${priceHTML(it.cat === 'food' ? tt('fest.price_each', '{n} each', { n: tnum(it.price) }) : tnum(it.price))}${have ? `<span class="small">${esc(tt('fest.you_have', 'You have {n}', { n: tnum(have) }))}</span>` : ''}${act}</div>`;
+    return `<div class="sitem fs-card" data-cat="${esc(it.cat)}"><span class="art">${itemArt(it.n)}</span><b>${esc(it.name)}</b><span class="desc">${esc(it.desc)}</span>${it.tip ? `<span class="small sh-tip">${esc(it.tip)}</span>` : ''}${priceHTML(it.cat === 'food' ? tt('fest.price_each', '{n} each', { n: tnum(it.price) }) : tnum(it.price))}${have ? `<span class="small">${esc(tt('fest.you_have', 'You have {n}', { n: tnum(have) }))}</span>` : ''}${act}</div>`;
   };
   let p;
   if (wint) { // v2.8: Baker Bea's Winter Stall, in three sections
