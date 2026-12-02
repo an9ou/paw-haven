@@ -30,7 +30,7 @@ const sec = (s) => console.log('--- ' + s);
       if (m.idem) mail.seen.add(m.idem);
       mail.mails.push(m); return new Response('{"id":"mail_' + mail.mails.length + '"}', { status: 200 });
     };
-    const env = { DB, TIDY: '1', RATE_SCALE: '1', BT_FROM: '0', LETTERS_FROM: '0', RESEND_API_KEY: 're_test', LETTERS_KEY: KEY, MAIL_FETCH: mail.fetch, MAIL_WAIT: '1' };
+    const env = { DB, TIDY: '1', RATE_SCALE: '1', BT_FROM: '0', LETTERS_FROM: '0', RESEND_API_KEY: 're_test', LETTERS_KEY: KEY, MAIL_FETCH: mail.fetch, MAIL_WAIT: '1', MAIL_CONFIRM_DAY: '1000' }; // MAIL_CONFIRM_DAY: more confirmations than a day's budget here (test_sec_worker checks it)
     let ipN = 0;
     const freshIp = () => '10.32.' + ((++ipN >> 8) & 255) + '.' + (ipN & 255);
     const call = async (method, p, body, token, o) => {

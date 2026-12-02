@@ -61,7 +61,7 @@ async function checks(label, call, sql, mail) {
   r = await call('POST', '/register', { email: 'mochi@example.com', password: 'short' }, g.token); ok(r.status === 400 && r.json.error === 'weak_password', 'a password under 8 characters is refused');
   r = await call('POST', '/register', { email: 'not-an-email', password: 'pupper123' }, g.token); ok(r.status === 400 && r.json.error === 'invalid_email', 'a bad email is refused');
   r = await call('POST', '/register', { email: ' Mochi@Example.com ', password: 'pupper123' }, g.token);
-  ok(r.status === 200 && r.json.upgraded === true && r.json.user.id === g.user.id && r.json.user.email === 'mochi@example.com' && !r.json.user.guest, 'register on a guest keeps the user id (email stored in lower case)');
+  ok(r.status === 200 && r.json.upgraded === true && r.json.user.id === g.user.id && r.json.user.email === 'm\u2026@example.com' && !r.json.user.guest, 'register on a guest keeps the user id (email stored in lower case, answered masked)');
   const a = r.json;
   ok((await call('GET', '/me', null, g.token)).status === 401, 'the guest token is replaced by a fresh one');
   ok((await call('GET', '/save', null, a.token)).json.save.data.coins === 100, 'the account keeps the guest save');
@@ -102,7 +102,7 @@ async function checks(label, call, sql, mail) {
   ok(r.status === 200 && r.json.upgraded === false && r.json.user.id !== g2.user.id, 'register with fresh makes a new user, the guest stays');
   r = await call('POST', '/register', { email: 'third@example.com', password: 'biscuits9' }, a.token);
   ok(r.status === 200 && r.json.upgraded === false && r.json.user.id !== a.user.id, 'register while logged in to an account never renames it');
-  ok((await call('GET', '/me', null, a.token)).json.user.email === 'mochi@example.com', 'the first account keeps its email');
+  ok((await call('GET', '/me', null, a.token)).json.user.email === 'm\u2026@example.com', 'the first account keeps its email (masked in the answer)');
 
   // backups: the newest 5
   for (let i = 1; i <= 7; i++) await call('POST', '/backups', { data: save(i), reason: 'older than your other device' }, a.token);
@@ -126,7 +126,7 @@ async function checks(label, call, sql, mail) {
   ok(!(await sql('select * from users where email = ?', 'legacy@example.com')), 'and no user is made for it');
   const gR = (await call('POST', '/guest', {})).json;
   r = await call('POST', '/register', { email: 'Legacy@example.com', password: 'newpass123' }, gR.token);
-  ok(r.status === 200 && r.json.upgraded === true && r.json.user.email === 'legacy@example.com', 'an old Supabase email can sign up now (no more 409 from the legacy list)');
+  ok(r.status === 200 && r.json.upgraded === true && r.json.user.email === 'l\u2026@example.com', 'an old Supabase email can sign up now (no more 409 from the legacy list)');
   ok((await call('POST', '/register', { email: 'legacy@example.com', password: 'other-pass-1' })).status === 409, 'and then it has one account');
   ok((await call('POST', '/login', { email: 'legacy@example.com', password: 'newpass123' })).status === 200, 'which logs in with the new password');
   ok(!(await sql("select name from sqlite_master where type = 'table' and name = 'legacy'")), 'the legacy table is gone');
@@ -159,7 +159,7 @@ async function checks(label, call, sql, mail) {
   r = await rc('forgetful@example.com', other6(fm.code), 'remembered1');
   ok(r.status === 400 && r.json.error === 'wrong_code' && r.json.left === 4, 'a wrong code: wrong_code, 4 tries left');
   r = await rc(' Forgetful@Example.com ', ' ' + fm.code.slice(0, 3) + ' ' + fm.code.slice(3), 'remembered1');
-  ok(r.status === 200 && r.json.user.id === fu.user.id && r.json.token && r.json.user.email === 'forgetful@example.com' && !r.json.user.guest, 'the right code sets the new password and logs in (spaces and capitals are fine)');
+  ok(r.status === 200 && r.json.user.id === fu.user.id && r.json.token && r.json.user.email === 'f\u2026@example.com' && !r.json.user.guest, 'the right code sets the new password and logs in (spaces and capitals are fine)');
   ok((await call('GET', '/me', null, fu.token)).status === 401 && (await call('GET', '/me', null, fd2.token)).status === 401 && (await call('GET', '/me', null, r.json.token)).status === 200, 'a reset logs every other device out, this one stays in');
   ok((await call('POST', '/login', { email: 'forgetful@example.com', password: 'forgetful1' })).status === 401 && (await call('POST', '/login', { email: 'forgetful@example.com', password: 'remembered1' })).status === 200, 'the old password stops working, the new one works');
   r = await rc('forgetful@example.com', fm.code, 'again-again1'); ok(r.status === 400 && r.json.error === 'expired', 'a code works only once');
@@ -202,18 +202,19 @@ async function checks(label, call, sql, mail) {
   m0 = mail.mails.length; r = await call('POST', '/forgot', { email: 'NeverHadOne@example.com' });
   ok(r.status === 200 && r.json.mail === true && mail.mails.length === m0, 'an email with no account gets the same answer and no mail');
   const a1 = await rc('neverhadone@example.com', '000000', 'whatever-1');
-  await call('POST', '/forgot', { email: 'forgetful@example.com' });
-  const b2 = await rc('forgetful@example.com', mail.mails[mail.mails.length - 1].code === '000000' ? '000001' : '000000', 'whatever-1');
+  await call('POST', '/register', { email: 'forgetful4@example.com', password: 'forgetful4' }, null, { 'CF-Connecting-IP': '10.6.6.8' }); // forgetful@ has used its 10 tries of the day above
+  await call('POST', '/forgot', { email: 'forgetful4@example.com' }, null, { 'CF-Connecting-IP': '10.6.6.8' });
+  const b2 = await rc('forgetful4@example.com', mail.mails[mail.mails.length - 1].code === '000000' ? '000001' : '000000', 'whatever-1');
   ok(a1.status === b2.status && a1.text === b2.text && a1.json.error === 'wrong_code' && a1.json.left === 4, 'a wrong code: the same answer with or without an account ' + a1.text + ' / ' + b2.text);
   for (let i = 0; i < 4; i++) await rc('neverhadone@example.com', '000000', 'whatever-1');
   ok((await rc('neverhadone@example.com', '000000', 'whatever-1')).json.error === 'too_many_tries', 'and 5 wrong tries end the same way');
   const n1 = await rc('never-asked@example.com', '123456', 'whatever-1'), n2 = await rc('carry2@example.com', '123456', 'whatever-1');
   ok(n1.status === 400 && n1.text === n2.text && n1.json.error === 'expired', 'no code asked for: expired, with or without an account');
-  // the v2.8.2 links already sent keep working until they run out (no new ones are made)
+  // the v2.8.2 links (30 minutes each, none sent since v2.9.2) have all run out: the route only says so (2 Dec 2026)
   const old = 'L'.repeat(43);
   await sql('insert into resets (token_hash, user_id, created_at, expires_at) values (?, ?, ?, ?)', sha(old), fu.user.id, Date.now(), Date.now() + 6e5, true);
-  ok((await call('POST', '/reset', { token: old, password: 'from-a-link1' })).status === 200 && (await call('POST', '/login', { email: 'forgetful@example.com', password: 'from-a-link1' })).status === 200, 'an old emailed link still sets the password');
-  ok((await call('POST', '/reset', { token: old, password: 'again-again1' })).json.error === 'expired', 'an old link works only once');
+  ok((await call('POST', '/reset', { token: old, password: 'from-a-link1' })).json.error === 'expired' && (await call('POST', '/login', { email: 'forgetful@example.com', password: 'from-a-link1' })).status === 401, 'an old emailed link changes nothing: expired');
+  ok((await call('POST', '/reset', { token: old, password: 'short' })).json.error === 'weak_password', 'a short password is still weak_password first');
   ok((await call('POST', '/reset', { token: 'x'.repeat(43), password: 'whatever-1' })).json.error === 'expired' && (await call('POST', '/reset', { password: 'whatever-1' })).json.error === 'expired', 'a made-up or missing token: expired');
   ok((await call('POST', '/reset', { sb_token: 'sbat_bogus', password: 'whatever-1' })).json.error === 'expired', 'a Supabase link token is no longer accepted: expired');
 
@@ -397,7 +398,7 @@ async function checks(label, call, sql, mail) {
       ok(res.status === 200 && CODE.test(res.json.code) && /^[A-Za-z0-9_-]{22}$/.test(res.json.fid) && res.json.name.join() === want.join(), 'POST /friends/me returns a DOG- code and a 22-character fid');
       return res.json;
     };
-    const sent0 = JSON.stringify({ pet: false, note: false, gift: false, walk: false });
+    const sent0 = JSON.stringify({ pet: false, note: false, gift: false, walk: false, bowl: false, water: false, wish: false, sleep: false }); // v2.33 (open since 26 Nov): sent also says the helps and the sleepover
 
     const routes = [
       ['GET', '/friends', null], ['POST', '/friends/me', { name: [0, 1] }], ['POST', '/friends/code/new', {}],
@@ -413,7 +414,7 @@ async function checks(label, call, sql, mail) {
 
     const gMail = await user('10.19.20.8');
     const reg = await call('POST', '/register', { email: 'friends-mail@example.com', password: 'friendpass1' }, gMail.token, { 'CF-Connecting-IP': '10.19.20.9' });
-    ok(reg.status === 200 && reg.json.user.email === 'friends-mail@example.com' && reg.json.user.id === gMail.user.id, 'the friends account can be an email user');
+    ok(reg.status === 200 && reg.json.user.email === 'f\u2026@example.com' && reg.json.user.id === gMail.user.id, 'the friends account can be an email user');
     emails.push('friends-mail@example.com');
     const A = { token: reg.json.token, user: reg.json.user };
     const B = await user('10.19.20.2'), C = await user('10.19.20.3');
@@ -521,7 +522,7 @@ async function checks(label, call, sql, mail) {
     ok(rowB && rowB.seen === 'today' && rowB.dogs.length === 5 && rowB.dogs[0].b === 3 && JSON.stringify(rowB.sent) === sent0, 'the list takes the dogs from the snapshot and seen is today after they save a yard');
 
     // sends: per Japan day, friends only
-    ok((await frCall('POST', '/friends/send', { fid: pyB.fid, kind: 'note', data: { i: 12 } }, yA.token)).json.error === 'bad', 'a note past the 12 lines is bad');
+    ok((await frCall('POST', '/friends/send', { fid: pyB.fid, kind: 'note', data: { i: 13 } }, yA.token)).json.error === 'bad', 'a note past the 13 lines is bad (v2.33: note 12 is Thank you for helping)');
     ok((await frCall('POST', '/friends/send', { fid: pyB.fid, kind: 'note', data: { i: 0, text: 'hi' } }, yA.token)).json.error === 'bad', 'a note cannot carry typed text');
     ok((await frCall('POST', '/friends/send', { fid: pyB.fid, kind: 'gift', data: { i: 49, n: 1 } }, yA.token)).json.error === 'bad', 'a gift past the list (49, v2.34) is bad');
     ok((await frCall('POST', '/friends/send', { fid: pyB.fid, kind: 'gift', data: { i: 0, n: 2 } }, yA.token)).json.error === 'bad', 'a gift sends exactly one');
@@ -864,7 +865,7 @@ async function inNode() {
   const worker = (await import(path.join(ROOT, 'cloudflare', 'worker.js'))).default;
   const DB = d1(), mail = fakeMail();
   DB.raw.exec(require('fs').readFileSync(path.join(ROOT, 'cloudflare', 'schema.sql'), 'utf8')); // a second apply: the schema must be safe to re-run
-  const env = { DB, RESEND_API_KEY: 're_test', MAIL_FETCH: mail.fetch, MAIL_WAIT: '1', TIDY: '1' }; // TIDY: tidy after every request (Dog Cards: a deleted account)
+  const env = { DB, RESEND_API_KEY: 're_test', MAIL_FETCH: mail.fetch, MAIL_WAIT: '1', TIDY: '1', MAIL_RESET_DAY: '1000' }; // MAIL_RESET_DAY: this suite sends more code mails than a day's budget (test_sec_worker checks it). TIDY: tidy after every request (Dog Cards: a deleted account)
   const call = async (method, p, body, token, headers) => {
     const h = Object.assign({}, headers || {}); if (token) h.Authorization = 'Bearer ' + token;
     let b; if (body !== null && body !== undefined) { b = typeof body === 'string' ? body : JSON.stringify(body); h['Content-Type'] = 'application/json'; }
@@ -898,7 +899,7 @@ async function inMiniflare() {
     name: 'pawhaven-api', // the code itself, not a path: workerd refuses paths above its starting directory. v2.32: two modules (worker.js imports letters_text.js)
     modules: ['worker.js', 'letters_text.js'].map((f) => ({ type: 'ESModule', path: f, contents: require('fs').readFileSync(path.join(ROOT, 'cloudflare', f), 'utf8') })), compatibilityDate: '2026-08-01',
     d1Databases: { DB: 'pawhaven-test-' + Date.now() },
-    bindings: { RESEND_API_KEY: 're_test', MAIL_WAIT: '1', TIDY: '1' },
+    bindings: { RESEND_API_KEY: 're_test', MAIL_WAIT: '1', TIDY: '1', MAIL_RESET_DAY: '1000' },
     outboundService: (req) => (req.url.startsWith('https://api.resend.com/') ? mail.fetch(req) : new Response('{}', { status: 404 }))
   };
   let mf; // Miniflare 4 takes the worker's options at the top; Miniflare 5 wants them in workers[]

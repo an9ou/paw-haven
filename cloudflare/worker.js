@@ -7,10 +7,15 @@
 //   POST /forgot   {email}           -> { ok, mail }   always the same answer (no account lookup leaks); emails a 6-digit code (v2.9.2)
 //   POST /reset-code {email, code, password} -> { token, user }   the code sets the new password, logs out every other device and
 //                                    logs this one in. 400 wrong_code { left } / too_many_tries (5 wrong: the code is dead) / expired
-//   POST /reset    {token, password} -> { token, user }   v2.8.2 emailed links (no new ones since v2.9.2; kept for links already sent)
+//   POST /reset    {token, password} -> 400 expired       v2.8.2 emailed links: none has worked since v2.9.2 (30 minutes each), so it only says so
+//   Account safety (2 Dec 2026, V224.md 4.5): reset codes have daily and weekly limits per email, a login a daily one; an IPv6 address counts as its /64;
+//   a request whose Origin is not one of the game's own is refused 403 (not the Stripe and Resend webhooks or the letters pages); a deleted account's
+//   rows go with it (schema_triggers.sql users_data_gone); guests with no login left are removed by tidy()
 //   POST /login    {email,password}  -> { token, user }
 //   POST /migrate  -> 410 gone (v2.9.1: Supabase is switched off, nothing carries over any more)
 //   POST /logout   GET /me   POST /password {current, password}   the current password is required; a bearer token alone changes nothing
+//   POST /logout/all -> { ok }        every login of this account ends, this device's too (10 an hour). A login ends after SESSION_IDLE_DAYS unused
+//   Every user in an answer carries the email masked (mailMask: "a…@gmail.com", the game's own clMask form), never the full address
 //   GET  /save[?meta=1] -> { save: {data,rev,changed_at,device,updated_at} | null }
 //   PUT  /save {data,rev,changed_at,device} -> { rev }   409 { error:'stale', rev, changed_at } if the cloud has a newer rev, or a higher rev whose changed_at is older
 //   GET  /backups -> { backups: [{id,data,reason,created_at}] }   POST /backups {data,reason}  (the newest 5 are kept)
@@ -116,13 +121,23 @@ const ORIGINS = new Set([
 const TEST_ORIGIN = 'https://test.doodledoggo.app'; // POST /shop/checkout refuses it (shop_closed): nobody pays in the test copy
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
 const PW_MIN = 8, PW_MAX = 200, ITER = 100000, MAX_SAVE = 524288, MAX_BODY = 600000, KEEP = 5;
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/; // any address an account may already have: log in, Forgot password, the bounce hook
+// a new sign-up, and every address a mail goes to: one plain address (plus tags, dots, new TLDs and non-Latin letters are fine)
+const EMAIL_NEW = /^[^@\s<>()[\]\\,;:"\u0000-\u001f\u007f]+@[^@\s<>()[\]\\,;:"\u0000-\u001f\u007f]+\.[^@\s<>()[\]\\,;:"\u0000-\u001f\u007f]+$/;
+// the paths that answer whatever the Origin: the Stripe and Resend webhooks (server to server) and the letters pages opened from an email
+const ANY_ORIGIN = new Set(['/shop/webhook', '/letters/hook', '/letters/confirm', '/letters/unsub']);
+const DUMMY_SALT = '0'.repeat(32); // POST /login hashes the password once whether or not the email has an account
+const MAIL_RESET_DAY = 12, MAIL_CONFIRM_DAY = 8; // code mails and letters confirmation mails a UTC day, each its own budget: with LT_DAY (80 letters) inside Resend's 100 a day
+const SESSION_IDLE_MS = 60 * 864e5; // a login ends after 60 days unused (was 400); every use slides it on
+const GUEST_GONE_AT_ONCE = 100, GUEST_KEEP = 1; // tidy(): guests with no login left removed a run; backups a guest keeps
 const enc = new TextEncoder();
 
 export default {
   async fetch(req, env, ctx) {
-    const cors = corsFor(req.headers.get('Origin'));
+    const origin = req.headers.get('Origin'), cors = corsFor(origin);
     if (req.method === 'OPTIONS') return new Response(null, { status: cors ? 204 : 403, headers: cors || {} });
+    // a browser on another site: refused before any work (a request with no Origin, from an app or a server, goes on as before)
+    if (origin !== null && !cors && !ANY_ORIGIN.has(new URL(req.url).pathname.replace(/\/+$/, ''))) return fail('forbidden', 403);
     let res;
     try { res = await route(req, env, ctx); } catch (e) { console.error('pawhaven-api error', (e && e.message) || 'unknown'); res = json({ error: 'busy' }, 503); }
     if (cors) for (const k in cors) res.headers.set(k, cors[k]);
@@ -152,7 +167,7 @@ const fail = (error, status, more) => json(Object.assign({ error }, more || {}),
 
 async function route(req, env, ctx) {
   const url = new URL(req.url), p = url.pathname.replace(/\/+$/, '') || '/', m = req.method;
-  const ip = req.headers.get('CF-Connecting-IP') || 'local';
+  const ip = ipKey(req.headers.get('CF-Connecting-IP'));
   if (p === '/' && m === 'GET') return json({ ok: true, name: 'pawhaven-api' });
   if (p === '/shop/webhook' && m === 'POST') return shopWebhook(req, env); // Stripe, server to server: the signature covers the raw body, so it is read before any JSON parsing
   // v2.30 (final review): its routes open with the game (BT_FROM), not with the deploy. Before that they answer like a Worker without them (the game
@@ -179,6 +194,17 @@ async function route(req, env, ctx) {
   return R.fn({ req, env, ctx, url, ip, body, me });
 }
 
+// the rate-limit key of an address: IPv4 as it is, IPv6 as its /64 (one home line or phone has a whole /64)
+function ipKey(raw) {
+  const s = String(raw || '').trim().toLowerCase().replace(/%.*$/, '');
+  if (!s) return 'local';
+  if (!s.includes(':')) return s;
+  if (/\d+\.\d+\.\d+\.\d+$/.test(s)) return s.slice(s.lastIndexOf(':') + 1); // an IPv4 address written as IPv6
+  const parts = s.split('::'), head = parts[0] ? parts[0].split(':') : [], tail = parts.length > 1 && parts[1] ? parts[1].split(':') : [];
+  const g = parts.length > 1 ? head.concat(new Array(Math.max(0, 8 - head.length - tail.length)).fill('0'), tail) : head;
+  return g.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
+
 /* ---------------- crypto ---------------- */
 const hex = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
 const unhex = (s) => new Uint8Array(s.match(/../g).map((h) => parseInt(h, 16)));
@@ -197,7 +223,13 @@ const one = (env, sql, ...a) => env.DB.prepare(sql).bind(...a).first();
 const all = async (env, sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()).results || [];
 const run = (env, sql, ...a) => env.DB.prepare(sql).bind(...a).run();
 const norm = (e) => String(e || '').trim().toLowerCase();
-const pub = (u) => ({ id: u.id, email: u.email || null, guest: !!u.guest });
+// the email as the game shows it (game/src/22b_cloud.js clMask): the first character, an ellipsis, the domain. The full address never goes back out
+function mailMask(e) {
+  const s = String(e || ''), at = s.indexOf('@');
+  if (!s) return null;
+  return at > 0 ? Array.from(s.slice(0, at))[0] + '\u2026' + s.slice(at) : '\u2026';
+}
+const pub = (u) => ({ id: u.id, email: mailMask(u.email), guest: !!u.guest });
 
 // one counter per key and window; true when this request is over the limit
 async function limited(env, key, max, sec) {
@@ -216,7 +248,7 @@ async function tidy(env) {
     env.DB.prepare('delete from rate where reset_at < ?1').bind(now),
     env.DB.prepare('delete from reset_codes where expires_at < ?1').bind(now),
     env.DB.prepare('delete from resets where expires_at < ?1').bind(now),
-    env.DB.prepare('delete from sessions where last_seen < ?1').bind(now - 400 * 864e5),
+    env.DB.prepare('delete from sessions where last_seen < ?1').bind(now - SESSION_IDLE_MS),
     env.DB.prepare('delete from paws where day < ?1').bind(dcDay(now - 3 * 864e5)), // Dog Cards: paws only matter for today (index paws_day)
     env.DB.prepare('delete from purchases where user_id not in (select id from users)'), // v2.24: a deleted account's purchases go with it (Stripe keeps its own records)
     env.DB.prepare('delete from shop_holds where user_id not in (select id from users)'),
@@ -224,12 +256,26 @@ async function tidy(env) {
   ];
   // v2.25.5 gift codes, and (1 in 10 of these runs) v2.30's btTidy and v2.32's ltTidySt in the same round trip (no extra one); a table not made yet (schema first): the promo one alone
   const promo = env.DB.prepare('delete from promo_redemptions where user_id not in (select id from users)');
-  try { await env.DB.batch([promo].concat(env.TIDY || Math.random() < 0.1 ? btTidySt(env, now).concat(ltTidySt(env, now)) : [])); } catch (e) { try { await promo.run(); } catch (e2) { /* promo tables not made yet */ } }
+  try { await env.DB.batch([promo].concat(env.TIDY || Math.random() < 0.1 ? btTidySt(env, now).concat(ltTidySt(env, now), acTidySt(env, now)) : [])); } catch (e) { try { await promo.run(); } catch (e2) { /* promo tables not made yet */ } }
   let out;
   try { out = await env.DB.batch(st.concat([fill])); } // the lookup rides in the same batch: no extra round trip when there is nothing to fill
   catch (e) { if (!/shop_hash/.test(String((e && e.message) || e))) throw e; await env.DB.batch(st); return; } // users.shop_hash not added yet
   const rows = out && out[out.length - 1] && Array.isArray(out[out.length - 1].results) ? out[out.length - 1].results : [];
   if (rows.length) await shopHashFill(env, rows);
+}
+// Accounts (2 Dec 2026): guests that no device is logged in to any more (no row in sessions: never again reachable), a few a run, and the rows of
+// accounts deleted before the trigger users_data_gone (schema_triggers.sql) existed. Deleting a users row fires that trigger, so a removed guest's
+// save and backups go with it. A guest with a login, however old, stays; a guest that added an email is no guest (guest 0).
+// The 10 minutes: POST /guest writes the user before its session.
+function acTidySt(env, now) {
+  return [
+    env.DB.prepare(`delete from users where id in (select u.id from users u where u.guest = 1 and u.email is null and u.created_at < ?1
+      and not exists (select 1 from sessions s where s.user_id = u.id) limit ${GUEST_GONE_AT_ONCE})`).bind(now - 10 * 60e3),
+    env.DB.prepare('delete from saves where user_id not in (select id from users)'),
+    env.DB.prepare('delete from save_backups where user_id not in (select id from users)'),
+    env.DB.prepare('delete from sessions where user_id not in (select id from users)'),
+    env.DB.prepare('delete from resets where user_id not in (select id from users)')
+  ];
 }
 // Dog Cards: a deleted account's card and paws (both ways). Runs only from the card routes (about 1 in 50 of their requests), not on every route.
 async function dcTidy(env) {
@@ -254,7 +300,7 @@ async function who(req, env) {
   if (!m) return null;
   const th = await sha256(m[1]);
   const r = await one(env, 'select s.user_id as id, s.last_seen, u.email, u.guest from sessions s join users u on u.id = s.user_id where s.token_hash = ?1', th);
-  if (!r) return null;
+  if (!r || Date.now() - r.last_seen > SESSION_IDLE_MS) return null; // unused too long: ended (tidy() deletes the row)
   if (Date.now() - r.last_seen > 36e5) await run(env, 'update sessions set last_seen = ?1 where token_hash = ?2', Date.now(), th);
   return { id: r.id, email: r.email, guest: !!r.guest, th };
 }
@@ -280,6 +326,7 @@ Doodle Doggo`;
   return { subject: 'Your Doodle Doggo code', text, html };
 }
 async function sendMail(env, to, m) {
+  if (!EMAIL_NEW.test(String(to || ''))) return false; // one plain address, never a list or a display name
   const f = env.MAIL_FETCH || fetch; // tests pass a fake
   const r = await f('https://api.resend.com/emails', {
     method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
@@ -1086,7 +1133,7 @@ const ROUTES = {
 
   'POST /register': { async fn({ env, ip, body, me }) {
     const email = norm(body.email), pw = body.password;
-    if (!EMAIL.test(email) || email.length > 254) return fail('invalid_email', 400);
+    if (!EMAIL_NEW.test(email) || email.length > 254) return fail('invalid_email', 400); // stricter than EMAIL: only new addresses
     if (pwBad(pw)) return fail('weak_password', 400);
     if (await limited(env, 'reg:' + ip, 10, 3600)) return fail('rate_limited', 429);
     if (await one(env, 'select id from users where email = ?1', email)) return fail('email_exists', 409);
@@ -1098,12 +1145,12 @@ const ROUTES = {
           env.DB.prepare('delete from sessions where token_hash = ?1').bind(me.th)
         ]);
         await shopHashSet(env, me.id, email);
-        return json({ token: await newSession(env, me.id), user: { id: me.id, email, guest: false }, upgraded: true });
+        return json({ token: await newSession(env, me.id), user: { id: me.id, email: mailMask(email), guest: false }, upgraded: true });
       }
       const id = crypto.randomUUID();
       await run(env, 'insert into users (id, email, pw_hash, pw_salt, created_at, guest) values (?1, ?2, ?3, ?4, ?5, 0)', id, email, h.hash, h.salt, Date.now());
       await shopHashSet(env, id, email);
-      return json({ token: await newSession(env, id), user: { id, email, guest: false }, upgraded: false });
+      return json({ token: await newSession(env, id), user: { id, email: mailMask(email), guest: false }, upgraded: false });
     } catch (e) {
       if (/unique/i.test(String(e && e.message))) return fail('email_exists', 409);
       throw e;
@@ -1113,12 +1160,14 @@ const ROUTES = {
   'POST /login': { auth: false, async fn({ env, ip, body }) {
     const email = norm(body.email), pw = body.password;
     if (!EMAIL.test(email) || typeof pw !== 'string' || !pw || pw.length > PW_MAX) return fail('invalid_credentials', 401);
-    if ((await limited(env, 'login:' + ip, 30, 600)) || (await limited(env, 'login:' + (await sha256(email)), 10, 600))) return fail('rate_limited', 429);
+    const ek = await sha256(email);
+    if ((await limited(env, 'login:' + ip, 30, 600)) || (await limited(env, 'login:' + ek, 10, 600)) || (await limited(env, 'login:d:' + ek, 100, 86400))) return fail('rate_limited', 429);
     const u = await one(env, 'select * from users where email = ?1', email);
     if (u && u.pw_hash) {
       if (!same(await pbkdf2(pw, u.pw_salt), u.pw_hash)) return fail('invalid_credentials', 401);
       return json({ token: await newSession(env, u.id), user: pub(u) });
     }
+    await pbkdf2(pw, DUMMY_SALT); // the same work as a wrong password, so the time does not tell whether the email has an account
     return fail('invalid_credentials', 401); // an unknown email, or an old login with no password here: wrong email or password
   } },
 
@@ -1131,7 +1180,7 @@ const ROUTES = {
     if (await limited(env, 'forgot:' + ip, 10, 3600)) return fail('rate_limited', 429);
     const answer = json({ ok: true, mail: true }); // the same answer whether or not the email has an account
     const k = await sha256(email);
-    if (await limited(env, 'forgot:' + k, 5, 3600)) return answer; // quietly: at most 5 codes an hour per email
+    if ((await limited(env, 'forgot:' + k, 5, 3600)) || (await limited(env, 'forgot:d:' + k, 8, 86400))) return answer; // quietly: at most 5 codes an hour and 8 a day per email
     // Every email gets a code row, with or without an account, so /reset-code answers the same for both (only accounts get the mail).
     // A new code replaces the old one. Only a salted SHA-256 of the code is kept.
     const code = code6(), salt = hex(rnd(16)), now = Date.now();
@@ -1139,8 +1188,12 @@ const ROUTES = {
       on conflict(k) do update set code_hash = excluded.code_hash, salt = excluded.salt, created_at = excluded.created_at, expires_at = excluded.expires_at, tries = 0`,
       k, await sha256(salt + ':' + code), salt, now, now + RESET_MS);
     const u = await one(env, 'select id from users where email = ?1 and guest = 0', email);
-    if (u) { // the mail goes out after the answer, so an email with an account isn't answered any slower (tests set MAIL_WAIT to see it at once)
-      const sent = sendMail(env, email, codeMail(code)).catch((e) => { console.error('pawhaven-api mail', (e && e.message) || 'failed'); });
+    if (u) { // the mail goes out after the answer, so an email with an account isn't answered any slower (tests set MAIL_WAIT to see it at once).
+      // The day's code mails have their own budget (MAIL_RESET_DAY), so neither the letters nor their confirmations can use it up
+      const sent = (async () => {
+        if (await limited(env, 'mail:r:' + new Date(now).toISOString().slice(0, 10), ltInt(env.MAIL_RESET_DAY, MAIL_RESET_DAY, 0, 1e6), 2 * 86400)) return;
+        await sendMail(env, email, codeMail(code));
+      })().catch((e) => { console.error('pawhaven-api mail', (e && e.message) || 'failed'); });
       if (ctx && ctx.waitUntil && !env.MAIL_WAIT) ctx.waitUntil(sent); else await sent;
     }
     return answer;
@@ -1152,7 +1205,8 @@ const ROUTES = {
     if (pwBad(pw)) return fail('weak_password', 400); // checked first: a short password costs no try
     if (!/^\d{6}$/.test(code)) return fail('wrong_code', 400, { left: null }); // not six digits: a typo, costs no try
     const k = await sha256(email);
-    if ((await limited(env, 'code:' + ip, 30, 600)) || (await limited(env, 'code:' + k, 20, 3600))) return fail('rate_limited', 429);
+    // per email: 20 tries an hour, 10 a day and 20 a week, whatever the address they come from (each code also dies after CODE_TRIES wrong ones)
+    if ((await limited(env, 'code:' + ip, 30, 600)) || (await limited(env, 'code:' + k, 20, 3600)) || (await limited(env, 'code:d:' + k, 10, 86400)) || (await limited(env, 'code:w:' + k, 20, 7 * 86400))) return fail('rate_limited', 429);
     const now = Date.now();
     // every check takes a try first (atomically), so racing requests still get at most 5 between them
     const r = await one(env, 'update reset_codes set tries = tries + 1 where k = ?1 and expires_at > ?2 and tries < ?3 returning code_hash, salt, tries', k, now, CODE_TRIES);
@@ -1174,31 +1228,17 @@ const ROUTES = {
     return json({ token: await newSession(env, u.id), user: pub(nu) }); // and this device logs straight in
   } },
 
-  'POST /reset': { auth: false, async fn({ env, ip, body }) {
-    if (await limited(env, 'reset:' + ip, 20, 600)) return fail('rate_limited', 429);
-    const pw = body.password;
-    if (pwBad(pw)) return fail('weak_password', 400);
-    let uid = null;
-    if (typeof body.token === 'string' && /^[A-Za-z0-9_-]{20,100}$/.test(body.token)) {
-      const th = await sha256(body.token);
-      const r = await one(env, 'select user_id from resets where token_hash = ?1 and used = 0 and expires_at > ?2', th, Date.now());
-      if (!r) return fail('expired', 400);
-      const h = await newHash(pw);
-      const done = await one(env, 'update resets set used = 1 where token_hash = ?1 and used = 0 returning user_id', th); // single use, even when two taps race
-      if (!done) return fail('expired', 400);
-      uid = done.user_id;
-      await env.DB.batch([
-        env.DB.prepare('update users set pw_hash = ?1, pw_salt = ?2, guest = 0 where id = ?3').bind(h.hash, h.salt, uid),
-        env.DB.prepare('delete from resets where user_id = ?1').bind(uid)
-      ]);
-    } else return fail('expired', 400);
-    await run(env, 'delete from sessions where user_id = ?1', uid); // a new password logs every device out
-    const u = await one(env, 'select * from users where id = ?1', uid);
-    return json({ token: await newSession(env, uid), user: pub(u) });
-  } },
+  // v2.8.2 emailed links (30 minutes each, none sent since v2.9.2): every one has expired, so the route only says so, as it did for them
+  'POST /reset': { auth: false, async fn({ body }) { return fail(pwBad(body.password) ? 'weak_password' : 'expired', 400); } },
 
   'POST /logout': { async fn({ env, me }) {
     if (me) await run(env, 'delete from sessions where token_hash = ?1', me.th);
+    return json({ ok: true });
+  } },
+
+  'POST /logout/all': { auth: true, async fn({ env, me }) { // "Log out on all devices": this one too
+    if (await limited(env, 'loa:' + me.id, 10, 3600)) return fail('rate_limited', 429);
+    await run(env, 'delete from sessions where user_id = ?1', me.id);
     return json({ ok: true });
   } },
 
@@ -1621,7 +1661,7 @@ const ROUTES = {
     const reason = typeof body.reason === 'string' ? body.reason.slice(0, 80) : null;
     await env.DB.batch([
       env.DB.prepare('insert into save_backups (user_id, data, reason, created_at) values (?1, ?2, ?3, ?4)').bind(me.id, data, reason, new Date().toISOString()),
-      env.DB.prepare(`delete from save_backups where user_id = ?1 and id not in (select id from save_backups where user_id = ?1 order by created_at desc, id desc limit ${KEEP})`).bind(me.id)
+      env.DB.prepare(`delete from save_backups where user_id = ?1 and id not in (select id from save_backups where user_id = ?1 order by created_at desc, id desc limit ${me.guest ? GUEST_KEEP : KEEP})`).bind(me.id) // a guest keeps its newest one
     ]);
     return json({ ok: true });
   } },
@@ -1722,7 +1762,8 @@ const ROUTES = {
       return json(ltView(row));
     }
     // new, or still waiting for the address to say yes: one confirmation email (fixed text, nothing the player typed)
-    if ((await limited(env, 'lt:c:' + me.id + ':' + dcDay(now), LT_CONFIRM_DAY, 2 * 86400)) || (await limited(env, 'lt:cm:' + me.id, LT_CONFIRM_MONTH, 30 * 86400)) || (await limited(env, 'lt:cip:' + ip, LT_CONFIRM_IP, 3600))) return fail('rate_limited', 429, ltView(row));
+    if ((await limited(env, 'lt:c:' + me.id + ':' + dcDay(now), LT_CONFIRM_DAY, 2 * 86400)) || (await limited(env, 'lt:cm:' + me.id, LT_CONFIRM_MONTH, 30 * 86400)) || (await limited(env, 'lt:cip:' + ip, LT_CONFIRM_IP, 3600))
+      || (await limited(env, 'mail:c:' + new Date(now).toISOString().slice(0, 10), ltInt(env.MAIL_CONFIRM_DAY, MAIL_CONFIRM_DAY, 0, 1e6), 2 * 86400))) return fail('rate_limited', 429, ltView(row)); // and all accounts' a UTC day
     const r = await one(env, `insert into letters (user_id, lid, state, lang, at, ok_at, last_week, quiet) values (?1, ?2, 'pending', ?3, ?4, null, ?5, 0)
       on conflict(user_id) do update set lang = excluded.lang, at = excluded.at where letters.state = 'pending'
       returning lid, state, lang`, me.id, b64url(rnd(16)), lang || (row && row.lang) || 'en', now, ltWeek(now).id);
@@ -1852,6 +1893,7 @@ const ltUrl = (env, p, t) => String(env.LETTERS_URL || LT_API).replace(/\/+$/, '
 
 /* ---- sending (Resend). idem: Resend's Idempotency-Key, so a retry of the same letter is never a second email ---- */
 async function ltSend(env, to, m, idem) {
+  if (!EMAIL_NEW.test(String(to || ''))) return { ok: false, status: 400 }; // one plain address, never a list or a display name (refused for good, like Resend's 4xx)
   const f = env.MAIL_FETCH || fetch; // tests pass a fake
   const h = { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' }; if (idem) h['Idempotency-Key'] = idem;
   const body = { from: env.LETTERS_MAIL_FROM || LT_MAIL_FROM, to: [to], reply_to: LT_REPLY, subject: m.subject, text: m.text, html: m.html };
