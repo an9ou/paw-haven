@@ -2159,9 +2159,10 @@ function ncBlocks(h,s,B,bands,f){const b=s.body,yy=x=>b.ry*(f+.08)*Math.sqrt(Mat
 /* 1. Flamingo Shirt: a loose teal holiday shirt, a pale collar, white buttons down the front, two pink flamingos and two palm leaves */
 BODY2['Flamingo Shirt']=function(h,s,L,B,p){const b=s.body,f=s.fluff?1.12:1.08,lp=p.map(q=>[q[0]*1.03,q[1]*1.04]);
   h.shape(lp.map(B).map(hmCl),NC.teal,{w:4.6});h.crayon(b.rx*.7,b.ry*.7,q=>B([q[0]+b.rx*.3,q[1]]),NC.teal,6);
-  const lv=(x,y,an,k)=>{const c=B(hmIn(s,x,y)),z=Math.max(5,b.ry*.36)*k,t=an*D2R,e=[c[0]+Math.cos(t)*z*1.6,c[1]+Math.sin(t)*z*1.6];
+  // the leaves are laid out in the body's own frame (start and tip), so both stay on the cloth in every pose (art review 1: the back leaf used to print on the fur)
+  const lv=(x,y,an,k)=>{const c0=hmIn(s,x,y),z=Math.max(5,b.ry*.36)*k,t=an*D2R,c=B(c0),e=B([c0[0]+Math.cos(t)*z*1.6,c0[1]+Math.sin(t)*z*1.6]);
    h.shape(ncLeaf(c,e,Math.max(3,z*.55),z*.18).map(hmCl),NC.leaf,{w:1.8,step:30,ox:0,oy:0,sc:1,closed:1,amp:.25,famp:.15});h.line([c,e].map(q=>[q[0]*.9+c[0]*.1,q[1]*.9+c[1]*.1]).map(hmCl),1.1,NC.leafD,.1)};
-  lv(-.62,-.38,-20,1);lv(.18,.42,-160,.85);
+  lv(-.2,-.44,-14,.85);lv(.18,.42,-160,.85);
   const z=Math.max(3.2,Math.min(6,b.ry*.2));ncFlamingo(h,hmCl(B(hmIn(s,-.22,.12))),z);ncFlamingo(h,hmCl(B(hmIn(s,.38,-.05))),z*.9);
   const ed=[];for(let a=-70;a<=-14;a+=8)ed.push([Math.cos(a*D2R)*b.rx*f*.9,Math.sin(a*D2R)*b.ry*f*.9]);h.line(ed.map(B).map(hmCl),6.6,INK,.5);h.line(ed.map(B).map(hmCl),3.8,NC.tealL,.4);
   [[.8,-.2],[.82,.2],[.76,.56]].forEach(([x,y],i)=>{const q=hmCl(B(hmIn(s,x,y,.86)));if(i===1)h.line([[q[0]-1.6,q[1]],[q[0]+1.6,q[1]]],1.3,INK,.1);else h.dot(q[0],q[1],1.9,1.9,W)});// one button is always undone
