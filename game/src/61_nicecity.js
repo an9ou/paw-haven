@@ -38,13 +38,16 @@ const NC = { hello: null, letters: 0, svg: new Map(), acts: [] };
 
 /* ---------------- the items: the six yard decorations (HM_DECOR, appended after the v2.26 yard toys so FR_DECOR keeps the table order) ----------------
    Wall props hang on the fence band, floor props stand on the grass; catalogue spots inside what a phone shows (x 140-912); a buy lands at hoFreeSpot.
+   The catalogue spots are where the picker puts each in an empty yard: the sign on the fence right of the clothesline pole (never on the washing),
+   the palm by the fence right of the dog house, the deckchair, boombox and coconut bowl along the front, the flamingos by the path (off the bowl
+   and the veggie patch); none on the door, mailbox, bowl, garden or buttons.
    Props by world N (viewBox = vb). The Coconut Water Bowl is a look only: the real water bowl is unchanged */
 Object.assign(HM_DECOR, {
-  'Neon Palm Sign': { prop: 'ncpalmsign', at: [430, 196, 84, 102], vb: [120, 146], price: 2000, bond: 2, room: 'yard', zone: 'wall', kind: 'decor', lit: true, fest: 'nicecity', nc: true, story: 'A palm tree in pink and teal light tubes. After dark the whole fence feels like a holiday.' },
-  'Sunset Deckchair': { prop: 'ncdeckchair', at: [700, 470, 120, 100], vb: [180, 150], price: 1500, bond: 2, room: 'yard', zone: 'floor', kind: 'decor', fest: 'nicecity', nc: true, story: 'A striped deckchair under a little parasol. Someone always sits in it. It is usually the dog.' },
-  'Felt Palm Tree': { prop: 'ncfeltpalm', at: [820, 360, 80, 150], vb: [120, 220], price: 1400, room: 'yard', zone: 'floor', kind: 'decor', fest: 'nicecity', nc: true, story: 'A soft felt palm in a striped pot. Real sago palms are very poisonous to dogs, so this one is felt all the way through.' },
-  'Little Boombox': { prop: 'ncboombox', at: [560, 520, 84, 64], vb: [140, 100], price: 1200, room: 'yard', zone: 'floor', kind: 'decor', fest: 'nicecity', nc: true, story: 'A chunky little stereo with big round speakers. It plays nothing at all. The dog hums along anyway.' },
-  'Plastic Flamingo Pair': { prop: 'ncflamingos', at: [180, 470, 84, 110], vb: [140, 180], price: 1000, room: 'yard', zone: 'floor', kind: 'decor', fest: 'nicecity', nc: true, story: 'Two pink lawn flamingos on wire legs. They stand on one leg all day and never get tired. Show-offs.' },
+  'Neon Palm Sign': { prop: 'ncpalmsign', at: [690, 196, 84, 102], vb: [120, 146], price: 2000, bond: 2, room: 'yard', zone: 'wall', kind: 'decor', lit: true, fest: 'nicecity', nc: true, story: 'A palm tree in pink and teal light tubes. After dark the whole fence feels like a holiday.' },
+  'Sunset Deckchair': { prop: 'ncdeckchair', at: [536, 496, 120, 100], vb: [180, 150], price: 1500, bond: 2, room: 'yard', zone: 'floor', kind: 'decor', fest: 'nicecity', nc: true, story: 'A striped deckchair under a little parasol. Someone always sits in it. It is usually the dog.' },
+  'Felt Palm Tree': { prop: 'ncfeltpalm', at: [832, 230, 80, 150], vb: [120, 220], price: 1400, room: 'yard', zone: 'floor', kind: 'decor', fest: 'nicecity', nc: true, story: 'A soft felt palm in a striped pot. Real sago palms are very poisonous to dogs, so this one is felt all the way through.' },
+  'Little Boombox': { prop: 'ncboombox', at: [676, 532, 84, 64], vb: [140, 100], price: 1200, room: 'yard', zone: 'floor', kind: 'decor', fest: 'nicecity', nc: true, story: 'A chunky little stereo with big round speakers. It plays nothing at all. The dog hums along anyway.' },
+  'Plastic Flamingo Pair': { prop: 'ncflamingos', at: [290, 486, 84, 110], vb: [140, 180], price: 1000, room: 'yard', zone: 'floor', kind: 'decor', fest: 'nicecity', nc: true, story: 'Two pink lawn flamingos on wire legs. They stand on one leg all day and never get tired. Show-offs.' },
   'Coconut Water Bowl': { prop: 'nccocobowl', at: [440, 540, 72, 48], vb: [120, 80], price: 1000, room: 'yard', zone: 'floor', kind: 'decor', fest: 'nicecity', nc: true, story: 'A bowl painted like half a coconut, full of plain fresh water. No straw, no umbrella: water is the best drink for a dog on a hot day.' }
 });
 // the beach ball: a ball-play toy (38_ball.js BL_TOYS, FETCH_TOYS; real coins under the ball-play caps), out of the toy-game list like the Tennis Ball (BL_BALLS)

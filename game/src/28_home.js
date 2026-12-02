@@ -21,7 +21,7 @@ const HO_OLD_ZONE = { 'Family Photo Frame': 'wall', 'Paper Bat Bunting': 'wall',
 const HO_PH_SEEN = [140, 912];
 const HO_DOG_REST = [328, 335, 204, 180], HO_STATUS = [0, 147, 262, 42]; // the place and time chip (top left) covers the wall under it
 const HO_KEEP = {
-  yard: [[210, 470, 80, 80], [286, 288, 90, 120], [208, 318, 50, 64], [640, 340, 204, 186], [850, 525, 150, 50], [179, 258, 66, 88], [140, 288, 60, 118]], // v2.16.1: + the mailbox by the front door (07b_mailbox.js MB_BOX_BACK); v2.33 fix: + the front door and its step (overlap review S3)
+  yard: [[210, 470, 80, 80], [286, 288, 90, 120], [208, 318, 50, 64], [640, 340, 204, 186], [850, 525, 150, 50], [179, 258, 66, 88], [140, 288, 60, 118], [10, 430, 205, 160]], // v2.16.1: + the mailbox by the front door (07b_mailbox.js MB_BOX_BACK); v2.33 fix: + the front door and its step (overlap review S3); v2.34: + the veggie patch (the scene's data-hot garden box, kept also when a thing is bought away from the yard)
   house: [[210, 470, 80, 80], [850, 525, 150, 50]]
 };
 // a few short lines a dog says on a piece of furniture (by prop and spot)
@@ -71,18 +71,21 @@ function hoClamp(n, x, y) {
   return [x, y];
 }
 const hoHit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
-// boxes a new spot keeps clear of: the fixed ones, the nursery basket, the scene hotspots on show, every other item out in the room
-function hoKeepBoxes(room, skip, noItems) {
-  const out = [HO_DOG_REST, HO_STATUS].concat(HO_KEEP[room] || []);
+// boxes a new spot keeps clear of: the fixed ones, the nursery basket, the scene hotspots on show, every other item out in the room.
+// hard (v2.34): only what a thing may never stand on, even in a full yard (the door, mailbox, bowl, dog house, buttons, chip, the scene's hot spots
+// such as the veggie patch, the nursery basket, festival props); the dog at rest, the pack's spots and the visitor's spot stay soft
+function hoKeepBoxes(room, skip, noItems, hard) {
+  const mbOff = hard && room === 'yard' && typeof mbBox === 'function' ? (mbBox() === MB_BOX ? MB_BOX_BACK : MB_BOX).join() : ''; // (the mailbox not drawn in this yard)
+  const out = (hard ? [] : [HO_DOG_REST]).concat([HO_STATUS], (HO_KEEP[room] || []).filter((b) => b.join() !== mbOff));
   // where the pack dogs stand (13_more_dogs.js PACK_SPOTS): a tall thing behind a standing dog would look like the dog stands on it
   // and the phone spots (PACK_SPOTS_PH, UI/UX): one save is played on both, so a spot keeps clear of both sets
   const sets = [typeof PACK_SPOTS === 'object' && PACK_SPOTS[room], typeof PACK_SPOTS_PH === 'object' && PACK_SPOTS_PH[room]].filter(Boolean);
-  if (S.dogs.length > 1) sets.forEach((ps) => ps.slice(0, Math.min(3, S.dogs.length - 1)).forEach(([fx, fy, , sc]) => { const w = DW * sc, h = DH * sc; out.push([fx - w / 2 + 20 * sc, fy - h * 205 / 220 + 30 * sc, w - 40 * sc, h - 30 * sc]); }));
+  if (S.dogs.length > 1 && !hard) sets.forEach((ps) => ps.slice(0, Math.min(3, S.dogs.length - 1)).forEach(([fx, fy, , sc]) => { const w = DW * sc, h = DH * sc; out.push([fx - w / 2 + 20 * sc, fy - h * 205 / 220 + 30 * sc, w - 40 * sc, h - 30 * sc]); }));
   if (room === 'yard' && Array.isArray(S.litters) && S.litters.length && typeof NURSERY_AT !== 'undefined') out.push(NURSERY_AT.art);
   const svg = cur.mode === 'yard' && S.place === room && $('svg.world', view);
   if (svg) svg.querySelectorAll('#sceneG [data-hot]').forEach((el) => { const r = el.getBoundingClientRect(); if (!r.width) return; const a = toWorld(svg, r.left, r.top), b = toWorld(svg, r.right, r.bottom); out.push([a.x, a.y, b.x - a.x, b.y - a.y]); });
-  if (room === 'yard' && hoYvKeep()) out.push(HO_YV_KEEP);
-  if (!noItems) hoOutIn(room).forEach((m) => { if (m !== skip) out.push(hoFoot(m)); });
+  if (room === 'yard' && hoYvKeep() && !hard) out.push(HO_YV_KEEP);
+  if (!noItems && !hard) hoOutIn(room).forEach((m) => { if (m !== skip) out.push(hoFoot(m)); });
   if (typeof fsKeepOut === 'function') { try { (fsKeepOut(room) || []).forEach((b) => { if (Array.isArray(b) && b.length === 4) out.push(b); }); } catch (e) { /* festival boxes unavailable */ } } // v2.8: festival props up now (V28.md section 2)
   return out;
 }
@@ -151,8 +154,9 @@ function hoSeenAt(n, p, L, room) {
   L.forEach((o) => { if (!hoHit(b, o.b)) return; over += hoOverlap(b, o.b); if (hoAfter(k, o.k) < 0) return; const f = hoSeenFrac(o.b, o.occ.concat([b])); low = Math.min(low, f); if (f < Math.min(HO_SEEN_PICK, o.f) - 1e-6) ok = false; });
   return { ok, own, low: Math.min(own, low), over };
 }
-// the house scene's own wall furniture (bookshelf, picture, window, sign, kitchen): a hung item looks for bare wall first
-const HO_WALL_KEEP = { house: [[25, 147, 190, 252], [233, 147, 82, 88], [340, 147, 236, 114], [578, 160, 68, 56], [676, 147, 154, 58]], yard: [[40, 147, 345, 248]] };
+// the house scene's own wall furniture (bookshelf, picture, window, sign, kitchen): a hung item looks for bare wall first. The yard: the cottage, and
+// (v2.34) the washing line's clothes, the towel and the pink shirt right of the cottage box (world A, the clothesline cl(t) from x 250 to 588 at y 216-244)
+const HO_WALL_KEEP = { house: [[25, 147, 190, 252], [233, 147, 82, 88], [340, 147, 236, 114], [578, 160, 68, 56], [676, 147, 154, 58]], yard: [[40, 147, 345, 248], [385, 226, 180, 60]] };
 const hoOverlap = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
 // a free spot: the catalogue spot if clear, else the first clear box scanning the zone (back to front, left to right, step 24).
 // v2.33 fix (overlap review S3): when nothing is clear (a full room) it takes, on a finer scan, the spot where the new thing and every thing it
@@ -170,12 +174,13 @@ function hoFreeSpot(n, start) {
   const y1 = wall && room === 'yard' ? Math.min(z.y1, HO_FENCE_Y) : z.y1; // a thing hung up by the picker hangs on the fence, not over the lawn (a player may still hang it lower)
   const scan = (st, fn) => { for (let v = z.y0; v <= y1 - (wall ? h : 0); v += st) for (let x = x0; x <= x1 - w + st - 1; x += st) { const r = fn(hoClamp(n, Math.min(x, x1 - w), wall ? v : v - h)); if (r) return r; } return null; };
   const clear = scan(24, (p) => (ok(p) ? p : null)); if (clear) return clear;
-  // tiers: 3 everything in sight, off the visitor's spot; 2 everything in sight (a full yard: the visitor finds another spot or stands at the front);
-  // 1 and 0 the most of everything in sight, off the visitor's spot first
-  const fixed = area(hoKeepBoxes(room, n, true).concat(wall ? HO_WALL_KEEP[room] || [] : [])); let best = null;
+  // tiers: 7 everything in sight, off the visitor's spot; 6 everything in sight (a full yard: the visitor finds another spot or stands at the front),
+  // both the least on the keep boxes; 3 and 2 the most of everything in sight, off the hard keep boxes (v2.34: a full yard never puts a thing on the
+  // door, the mailbox, the bowl, the dog house, the veggie patch or the buttons while a spot off them is left); 1 and 0 the most in sight anywhere
+  const fixed = area(hoKeepBoxes(room, n, true).concat(wall ? HO_WALL_KEEP[room] || [] : [])), hard = hoKeepBoxes(room, n, true, true), onHard = (p) => hard.some((b) => hoHit(hoInk(n, [p[0], p[1], w, h]), b)); let best = null;
   scan(12, (p) => {
-    const s = hoSeenAt(n, p, L, room), sc = fixed(p[0], p[1]) * 3 + s.over, tier = (s.ok ? 2 : 0) + (onYv(p) ? 0 : 1);
-    if (!best || tier > best.tier || (tier === best.tier && (tier >= 2 ? sc < best.sc : s.low > best.low + 1e-6 || (s.low > best.low - 1e-6 && sc < best.sc)))) best = { p, tier, low: s.low, sc };
+    const s = hoSeenAt(n, p, L, room), sc = fixed(p[0], p[1]) * 3 + s.over, tier = (s.ok ? 4 : 0) + (s.ok || !onHard(p) ? 2 : 0) + (onYv(p) ? 0 : 1);
+    if (!best || tier > best.tier || (tier === best.tier && (tier >= 4 ? sc < best.sc : s.low > best.low + 1e-6 || (s.low > best.low - 1e-6 && sc < best.sc)))) best = { p, tier, low: s.low, sc };
     return null;
   });
   return best ? best.p : at;
