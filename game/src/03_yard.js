@@ -1036,7 +1036,7 @@ function propTint(svg, lit, indoor) { const P = window.PawArt; return P && typeo
 function hmDecorArt(name) {
   const D = HM_DECOR[name], glows = D.lit || D.prop === 'hwlanterns', lit = glows && isNight(), a = glows ? art('prop', D.prop, { lit }) : D.prop === 'trophyshelf' ? art('prop', D.prop, { cups: typeof msCups === 'function' ? msCups() : [] }) : art('prop', D.prop); // v2.20: the trophy shelf shows the gold badge cups // v2.6: the lantern trio glows after dark (v2.7: and every lit decoration)
   let sv = place(propTint(a, lit, (D.room || 'yard') !== 'yard'), 0, 0, D.vb[0], D.vb[1]); // v2.6.1: yard decor takes the scene's time tint (v2.7: house things the indoor one)
-  if (D.prop === 'photoframe') sv += `<g data-photo-heads>${hmPhotoHeads()}</g>`;
+  if (D.prop === 'photoframe') sv += `<g data-photo-heads="">${hmPhotoHeads()}</g>`; // v2.34: a value, so the share picture (an svg image, strict XML) draws with the frame out
   return `<svg viewBox="0 0 ${D.vb[0]} ${D.vb[1]}" xmlns="http://www.w3.org/2000/svg">${sv}</svg>`;
 }
 // the tap rect; on phones it grows to at least 48 screen px each way (the scene is scaled to the screen height)
@@ -1046,7 +1046,7 @@ function hmDecorHit(x, y, w, h) {
 }
 // v2.7: each yard decoration at its own spot (S.decor[n].at, else the catalogue spot): hung things first, then flat ones, then the rest by bottom edge (28_home.js)
 function hmDecorSVG() {
-  hmDecorFields();
+  hmDecorFields(); if (typeof hoScaleTidy === 'function') hoScaleTidy(); // v2.34: the yard back to full size tidies what grew over its neighbours (28_home.js)
   return `<g id="decorG" data-tod="${timePhase()}">${hoOrder(hoOutIn('yard')).map(hoItemSVG).join('')}</g>`;
 }
 // binds the yard decorations, or in the house every bed (the Care tray), decoration (its card) and piece of furniture (its card). Long-press shows the name (phones).
