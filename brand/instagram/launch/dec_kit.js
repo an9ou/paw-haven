@@ -273,6 +273,7 @@ window.frame=function(t, N){
   const bad=centreCheck($('st')); if(bad.length) return 'not centred: '+bad.join('; ');
   const outS=safeCheck($('st')); if(outS.length) return 'outside SAFE: '+outS.join('; ');
   const near=apartCheck($('st'),28); if(near.length) return 'too close: '+near.join('; ');
+  if(window.extraCheck){ const x=window.extraCheck($('st')); if(x) return x; }   // a Reel's own check (optional; the gingerbread v2: no text touching text)
   for(const e of $('ov').querySelectorAll('[data-apart],[data-key]')){ const r=e.getBoundingClientRect(); if(!r.width) continue; let o=1; for(let p=e;p&&p.id!=='ov';p=p.parentNode) if(p.getAttribute('opacity')!=null) o*=+p.getAttribute('opacity'); if(o<=0.05) continue;
     if(r.right>MX[1]+4||r.left<MX[0]-4||r.top<MX[2]-4||r.bottom>MX[3]+4) return 'outside x '+MX[0]+'..'+MX[1]+', y '+MX[2]+'..'+MX[3]+': '+(e.getAttribute('data-apart')||e.getAttribute('data-key'))+' '+[r.left,r.top,r.right,r.bottom].map(Math.round); }
   if(end){ const lg=$('ec').querySelector('.endcard svg').getBoundingClientRect(), tx=[...$('ec').querySelectorAll(':scope>g>text')].find((e)=>e.textContent===PLAY);

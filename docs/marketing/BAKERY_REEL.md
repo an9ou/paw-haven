@@ -76,3 +76,92 @@ VO_LINES=brand/instagram/launch/bakery_reel/vo_bakery.json python3 brand/instagr
 NODE_PATH=$(npm root -g) node brand/instagram/launch/bakery_reel/capture_bakery.js <main> <caps dir> <vo dir>        # about 3 min
 ART_ROOT=<main> CAPS=<caps dir> NODE_PATH=$(npm root -g) node brand/instagram/launch/bakery_reel/build_bakery.js <workdir> <vo dir>
 ```
+
+## v2: "1 Christmas cookie your dog should never eat" (made 2 Dec 2026)
+
+The owner on 2 Dec 2026: "create it with fable, with good hook, the background can be more simple, now too much decoration on the background". **English cut only. Nothing posted, nothing sent.** No cover, no captions, no RedNote cut. The first cut (`doodle-doggo-gingerbread.mp4`) is kept.
+
+| File | What |
+|---|---|
+| `doodle-doggo-gingerbread-v2.mp4` | The cut: 1080 x 1920, 30 fps, h264 + AAC stereo, **26.81 s (804 frames)**: 24.31 s of Reel, then the standard end card for 2.5 s. Each card stays up for its line + 0.4 s, 0.15 s between beats. Mix at -16 LUFS. |
+| `capture_bakery_v2.js` | The game footage with the simple background, and `plan()`. |
+| `build_bakery_v2.js` | The cards, the snowfall, the checks, the sound, the encode. Same fact checks as v1 (it stops if one changed on main). `CHECK=1`, `FRAMES=a-b`, `ONLY=stills`. |
+| `vo_bakery_v2.json` | Noodle's lines (Kokoro af_bella 1.1x). |
+
+### The hook
+
+21 options scored with `python3 .claude/skills/ig-reel/hookscore.py`. Used: **"1 Christmas cookie your dog should never eat."** **100.0 STRONG**. It ties the old hook on the score and adds a curiosity gap: the card asks "Which one?" with a red "?" from frame 1, and the answer ("Gingerbread!", the red no-sign) lands on the word, 2.4 s in. It is true by the game's own lessons (the table of facts above); no numbers and no vet claims.
+
+| Score | Option | Why (not) |
+|---|---|---|
+| **100.0** | **1 Christmas cookie your dog should never eat.** | **Used.** Opens a question. |
+| 100.0 | Don't give your dog gingerbread. Give them these 2 instead. | The old hook: gives the answer away at once. |
+| 93.8 | Never share gingerbread with your dog. Share these 2 instead. | Same shape as the old one. |
+| 93.8 | Stop! Your dog can't have that gingerbread. Give these 2 instead. | Longer. |
+| 88.0 | 1 bite of gingerbread your dog should skip. 2 treats to give instead. | Long. |
+| 87.0 | Stop! Don't share that gingerbread with your dog. | No payoff promised. |
+| 85.6 | Gingerbread is not for dogs. Here's why your dog can't have it. | |
+| 84.4 | The 1 Christmas cookie your dog can't have, and 2 they can. | Weaker stakes. |
+| 83.0 | Don't let your dog eat gingerbread this Christmas. Here's why. | |
+| 80.0 | Your dog should never eat gingerbread. 2 treats to give instead. | |
+| 79.4 | Your dog can't eat gingerbread. Here's why, and 2 treats they can. | |
+| 67.4 | Your dog wants your gingerbread. Say no. Give these 2 instead. | Payload late. |
+| 63.8 | Gingerbread can make your dog ill. Give these 2 treats instead. | |
+| 63.8 | Nutmeg can make your dog ill. So no gingerbread. Give these 2. | |
+| 62.2 | Your dog wants your gingerbread. Don't share it. | |
+| 62.2 | Your dog wants your gingerbread. 3 reasons to say no. | Not true to the script. |
+| 52.2 | Before you share gingerbread with your dog, watch this. | Nothing concrete. |
+| 47.0 | This Christmas cookie isn't safe for your dog. (the brief's example) | Weak stakes on the scorer. |
+| 46.6 | Your dog is begging for gingerbread. Say no, here's why. | |
+| 45.2 | Your dog wants your gingerbread. Here's why they can't have it. (the brief's example) | Payload late. |
+| 42.2 | Your gingerbread can make your dog ill. Here are 2 safe swaps. | |
+
+"Vets see this every December" was not used: we have no source for it.
+
+### The simple background
+
+The same real place and date (the Town Square on 2 Dec 2026, Japan date, the phone layout, Baker Bea's Winter Stall up), now in snow weather, with everything but the stall taken out of the picture in the captured page:
+
+- **Hidden:** the fountain and its fairy lights, both lamps, the bench, the planter, the tub (`#pack > .gr-prop`), the Ugly Sweater Contest banner, the town painter's easel, and 623 of the drawing's parts (the shop fronts and signs, the notice board, the run gate, the sun and clouds, the string of lights, the pigeons, the pegs, the paving stones and their lines).
+- **Kept:** the game's own sky, horizon line and snowy ground with its speckle, six of the Square's own snow patches placed on the open snow (none within 28 px of the stall, the kennel, Noodle or the card), and the stall with its "Winter Stall" chip (x 236..674, y 290..734).
+- **The kennel beat:** the game's own Gingerbread Kennel (`PawArt.house`) alone on the same snow, where the stall stood (the stall is back for the ask).
+- **Added:** a gentle snowfall of 40 small flakes; a flake fades out before it reaches Noodle, the stall, the kennel or the card.
+- **Noodle** is bigger: 614 px long standing (v1: 567), in the middle of the safe zone, his drawn box within y 798..1112, 64 px or more under the stall.
+
+### Script and shots
+
+| Starts | Beat | Noodle says | Card | Noodle |
+|---|---|---|---|---|
+| 0.10 s | hook | "One Christmas cookie your dog should never eat: gingerbread!" (3.21 s) | "1 Christmas cookie / your dog should / never eat", a red "?" ("Guess!"), "Which one?"; at 2.4 s the red no-sign pops ("No gingerbread") with a red "Gingerbread!" | Happy, hearts; **surprised** on the answer |
+| 3.86 s | why | "Nutmeg and other baking spices, plus sugar or xylitol in some recipes, can make dogs ill." (5.99 s) | The no-sign stays; the same line on three lines | Sits; **guilty** ("oops") at 1.2 s |
+| 10.40 s | one | "Give this instead: Warm Carob Cup. Carob only looks like cocoa!" (4.10 s) | **Warm Carob Cup**, 8 coins: "Carob only looks like cocoa. / Chocolate is poison to dogs." Five paws from 0.9 s | Sits; **yum** at 1.6 s |
+| 15.05 s | two | "Or Snowflake Oat Cookies. No macadamia nuts!" (2.88 s) | **Snowflake Oat Cookies**, 9 coins: "No macadamia nuts: / they make dogs ill." Five paws | Stands; **hearts** at 1.0 s |
+| 18.48 s | kennel | "And the Gingerbread Kennel? A look, not a snack." (2.61 s) | **Gingerbread Kennel**, 900 coins: "A look, not a snack. / Wood all the way through." The kennel stands on the snow | Happy, then sits with a **pout** ("hmph") at 1.3 s |
+| 21.64 s | ask | "Cup or cookies? Tell me below!" (1.77 s, card +0.3 s) | "Cup or cookies?" + red "Tell me below!", red crayon arrow down | **wink** |
+| 24.31 s | end card | (music fades) | Standard end card, 2.5 s | |
+
+Tightened from v1 (29.80 s, over the 28 s limit) by 3 s: the "one" and "two" lines are shorter (the chocolate and "make dogs ill" lessons stay on the cards), and the ask holds 0.3 s less. The why, kennel and ask lines are v1's.
+
+Sound: the game's own Winter Market Christmas tune (`mods/pawaudio.js`, place `fmarket`, fest `winter`, tune `xmas`) 11 dB under the voice; the game's coin chime on each price card, its xp sparkle when the paws fill, a soft tick on the answer, the why card and the ask.
+
+### Facts
+
+The same as v1 (the table above), checked again by `build_bakery_v2.js` against origin/main 434ef78a: no gingerbread food in `FOOD`; the nutmeg, baking-spice and xylitol lessons; Warm Carob Cup 8 coins and Snowflake Oat Cookies 9 coins, both Snow Days foods of Baker Bea's stall, on sale in the running game on 2026-12-02; the Gingerbread Kennel 900 coins, "A look, not a snack: it is wood all the way through." "Chocolate is poison to dogs." is the Warm Carob Cup tip shortened ("Real cocoa and chocolate are poison to them").
+
+### Checks
+
+- Captured from a fresh worktree of origin/main (434ef78a), game date 2 Dec 2026, on the **frozen page clock** (freezeClock, stepClock(t0 + n x 1000/30), releaseClock; frame n at n/30 + 0.0001). The game drew the Square once. The camera drifts on a 3 px circle (one turn in 6 s).
+- **Every frame (804)** passes `centreCheck()`, `safeCheck()`, `apartCheck()` at 28 px and the new **`inkApartCheck()` at 12 px** (no text touching text; from `gta_reel/build_gta.js`, through the kit's new optional `window.extraCheck`); the card and Noodle inside x 60..850, y 270..1440; Noodle and the card 28 px or more from the stall and the kennel.
+- **checkFrames, one run per beat: doubled [] in all six.** Medians 0.27 to 0.29, smallest changes 0.15 to 0.21 (lower than v1 because the background is plain). The jumps are the card fade-ins at each cut, the answer's pop, the face cues and the game's own pose step every 10 frames.
+- Looked at 1x: the answer frame and the kennel frame; the 14 check stills; the 10-still contact sheet of the final MP4.
+- ffprobe: h264 1080 x 1920, 30/1 fps, 804 frames, 26.80 s; AAC 44.1 kHz stereo.
+- `dec_kit.js` changed by one line: `window.extraCheck` runs if a Reel's page defines it. The other December Reels do not, so their builds are unchanged.
+
+### Remake
+
+```
+git worktree add --detach <main> origin/main && cd <main> && node game/build.js && node game/harness.js merged
+VO_LINES=brand/instagram/launch/bakery_reel/vo_bakery_v2.json python3 brand/instagram/launch/friends_reel/vo_friends.py <kokoro dir> <vo dir> af_bella 1.1
+NODE_PATH=$(npm root -g) node brand/instagram/launch/bakery_reel/capture_bakery_v2.js <main> <caps dir> <vo dir>        # about 3 min
+ART_ROOT=<main> CAPS=<caps dir> NODE_PATH=$(npm root -g) node brand/instagram/launch/bakery_reel/build_bakery_v2.js <workdir> <vo dir>
+```
