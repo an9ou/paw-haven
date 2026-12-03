@@ -23,6 +23,8 @@ const ms2Obj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
 const MS2_LIFE = ['ms', 'help', 'harvest', 'cook', 'bath', 'trick', 'fetch', 'boards'];
 
 /* ---------------- Part A: save fields ---------------- */
+// a mission row from the save: n (the goal) and p (the progress) are whole numbers; an empty slot is left as it is
+const ms2RowOk = (x) => x == null || (typeof x === 'object' && Number.isInteger(x.n) && x.n >= 1 && x.n <= 9999 && (x.p == null || (Number.isInteger(x.p) && x.p >= 0 && x.p <= 9999)));
 // additive (S.v stays 1). fresh: a brand-new save (freshState), which gets the new-player notebook; an old save gets nb: null
 function v220Fields(s, fresh) {
   if (!s) return s;
@@ -38,6 +40,7 @@ function v220Fields(s, fresh) {
   if (ms2On()) m.on2 = 1; else if (m.on2 !== 1) { m.on2 = 0; m.trbf = 0; }
   if (m.mpop !== 1) m.mpop = 0; // part C (fix batch): 1 while the Crayon Medal popup is still to show, saved so a reload before a quiet yard keeps it
   if (!ms2Obj(m.wk)) m.wk = {}; str(m.wk, 'w'); str(m.wk, 'got'); num(m.wk, 'card'); if (!Array.isArray(m.wk.list)) m.wk.list = [];
+  [m.help, m.wk, m].forEach((o) => { if (Array.isArray(o.list) && o.list.some((x) => !ms2RowOk(x))) o.list = o.list.filter(ms2RowOk); }); // counts stay whole numbers
   // part D (24d_week.js): lt the thank-you letter on its way (null or { w, d: local date filled, ids, c: card stamps, g: card gift }), cards: full
   // neighbour cards, cg: this week's card gift { w, n }, seen: the board state last looked at (the soft dot)
   if (m.wk.lt !== null && !ms2Obj(m.wk.lt)) m.wk.lt = null; num(m.wk, 'cards'); str(m.wk, 'seen'); if (!ms2Obj(m.wk.cg)) m.wk.cg = { w: '', n: '' };
@@ -218,7 +221,7 @@ const MS2_TABS = [
 const ms2Tabs = () => MS2_TABS.filter((x) => { try { return x.shown(); } catch (e) { return false; } });
 function ms2TabsHTML() {
   const L = ms2Tabs(); if (!L.some((x) => x.k === MS2.tab)) MS2.tab = 'today';
-  return `<div class="ms-tabs" role="tablist" aria-label="${esc(tt('journal.tab_missions', 'Missions'))}">${L.map((x) => { const on = x.k === MS2.tab, ic = ms2Art('tab', x.k) || x.ic(); return `<button class="ms-tab${on ? ' on' : ''}" type="button" role="tab" aria-selected="${on}" data-mstab="${x.k}"><span class="ms-tic" aria-hidden="true">${ic}</span><span class="ms-tl">${esc(x.label())}</span></button>`; }).join('')}</div>`;
+  return `<div class="ms-tabs" role="tablist" aria-label="${esc(tt('journal.tab_missions', 'Missions'))}">${L.map((x) => { const on = x.k === MS2.tab, ic = ms2Art('tab', x.k) || x.ic(); return `<button class="ms-tab${on ? ' on' : ''}" type="button" role="tab" aria-selected="${on}" data-mstab="${esc(x.k)}"><span class="ms-tic" aria-hidden="true">${ic}</span><span class="ms-tl">${esc(x.label())}</span></button>`; }).join('')}</div>`;
 }
 function ms2Soon(ic, text) { return `<div class="ms2-soon"><span class="ms2-soonic" aria-hidden="true">${ic}</span><p>${esc(text)}</p></div>`; }
 function ms2TabBody(stampNew) {
@@ -233,7 +236,7 @@ function ms2SheetHTML(stampNew) { ms2Mine(); return `<div class="ms-sheet" data-
 // the two help rows under the clipboard (the story mission is the clipboard itself, the larger row)
 function ms2HelpsHTML() {
   const H = ms2Helps(), free = S.missions.swap !== jstISO();
-  const rows = H.map((it, i) => `<li class="ms2-h${it.done ? ' done' : ''}" data-help="${esc(it.id)}">${MS_TICK}<span class="ms2-t">${esc(ms2HelpText(it))}</span><span class="ms2-p">${it.done ? `<span class="ms2-bond">${esc(tt('ms2.bond', 'Bond'))}</span>` : `${Math.min(it.p || 0, it.n)}/${it.n}`}</span>${free && ms2SwapFree(i) ? `<button class="btn ms2-swap" type="button" data-row="${i}" aria-label="${esc(tt('ms2.swap_help_aria', 'Swap this little help: {help}', { help: ms2HelpText(it, true) }))}">${esc(tt('ms2.swap_short', 'Swap'))}</button>` : ''}</li>`).join('');
+  const rows = H.map((it, i) => `<li class="ms2-h${it.done ? ' done' : ''}" data-help="${esc(it.id)}">${MS_TICK}<span class="ms2-t">${esc(ms2HelpText(it))}</span><span class="ms2-p">${it.done ? `<span class="ms2-bond">${esc(tt('ms2.bond', 'Bond'))}</span>` : `${esc(Math.min(it.p || 0, it.n))}/${esc(it.n)}`}</span>${free && ms2SwapFree(i) ? `<button class="btn ms2-swap" type="button" data-row="${i}" aria-label="${esc(tt('ms2.swap_help_aria', 'Swap this little help: {help}', { help: ms2HelpText(it, true) }))}">${esc(tt('ms2.swap_short', 'Swap'))}</button>` : ''}</li>`).join('');
   return `<section class="ms2-helps" aria-label="${esc(tt('ms2.helps', 'Little helps'))}"><h3>${esc(tt('ms2.helps', 'Little helps'))}</h3><ul>${rows}</ul><p class="small ms2-hnote">${esc(tt('ms2.helps_note', 'Tiny kind things. They give Bond, not coins.'))}</p></section>`;
 }
 function ms2PouchHTML() {

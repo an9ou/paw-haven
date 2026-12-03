@@ -274,11 +274,25 @@ const NEWS_V233 = {
   ]
 };
 const nwV233Due = () => !!NEWS_V233.date && nwDue(NEWS_V233);
+/* v2.34 "Nice City" (V234.md 9; 61_nicecity.js): a full entry that leads the sheet. No date gate: it is in the list whenever the place is
+   (always in the game; under the test harness only with prefs.ncTest, like ncOn(), so the older suites never see it) */
+const NEWS_V234 = {
+  id: '2.34', date: '2026-12-03', // the release day in Japan (the only place it lives)
+  c: '#FDE2E4', d: 'sun', pic: { item: 'Flamingo Suit' },
+  title: () => tt('nw.v234.title', 'Nice City Boardwalk'),
+  items: [
+    { ic: () => nwItemArt('Neon Palm Sign'), tx: () => tt('nw.v234.night', 'After dark the neon palms light up the boardwalk') },
+    { ic: () => nwItemArt('Flamingo Suit'), tx: () => tt('nw.v234.place', 'Rosa from Nice City has opened her stalls on the seafront, all year round, from town level 5') },
+    { ic: () => nwItemArt('Sunset Bungalow'), tx: () => tt('nw.v234.items', 'Costumes, yard decorations, toys, two beds, a bungalow and two cool dog-safe treats, all for coins') },
+    { ic: () => nwItemArt('Flamingo Shirt'), tx: () => tt('nw.v234.pack', 'Six Nice City Sunset outfits in the Kind shop, each also for coins') }
+  ]
+};
+const nwV234On = () => !navigator.webdriver || !!(typeof prefs !== 'undefined' && prefs && prefs.ncTest);
 // v2.30: both parts (58_invite.js, 58b_goal.js) open on NEWS_V230.date; tests turn them on with prefs.btTest. Never under webdriver otherwise
 function btOn() { return (!navigator.webdriver && nwV230Due()) || !!(typeof prefs !== 'undefined' && prefs && prefs.btTest); }
 // Daily rhythm: NEWS is read newest first by date (a later version first on the same date), so an entry put in front at load time (50_friends.js unshifts NEWS_V219 when FR_LIVE is on) still lands in its place
 const nwVer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-function nwSort() { if (nwV220Due() && !NEWS.includes(NEWS_V220)) NEWS.unshift(NEWS_V220); if (nwV221Due() && !NEWS.includes(NEWS_V221)) NEWS.unshift(NEWS_V221); if (nwV222Due() && !NEWS.includes(NEWS_V222)) NEWS.unshift(NEWS_V222); if (nwV223Due() && !NEWS.includes(NEWS_V223)) NEWS.unshift(NEWS_V223); if (nwV2232Due() && !NEWS.includes(NEWS_V2232)) NEWS.unshift(NEWS_V2232); if (nwV224Due() && !NEWS.includes(NEWS_V224)) NEWS.unshift(NEWS_V224); if (nwV2241Due() && !NEWS.includes(NEWS_V2241)) NEWS.unshift(NEWS_V2241); if (nwV225Due() && !NEWS.includes(NEWS_V225)) NEWS.unshift(NEWS_V225); [NEWS_V226, NEWS_V227, NEWS_V228, NEWS_V229, NEWS_V2291, NEWS_V231, NEWS_V232, NEWS_V2321, NEWS_V2332].forEach((e) => { if (nwDue(e) && !NEWS.includes(e)) NEWS.unshift(e); }); if (NW.no2332) { const j = NEWS.indexOf(NEWS_V2332); if (j >= 0) NEWS.splice(j, 1); } if (nwV230Due() && !NEWS.includes(NEWS_V230)) NEWS.unshift(NEWS_V230); { const i = NEWS.indexOf(NEWS_V233); if (nwV233Due()) { if (i < 0) NEWS.unshift(NEWS_V233); } else if (i >= 0) NEWS.splice(i, 1); } NEWS.sort((a, b) => (a.date === b.date ? nwVer(b.id, a.id) : a.date < b.date ? 1 : -1)); return NEWS; }
+function nwSort() { if (nwV220Due() && !NEWS.includes(NEWS_V220)) NEWS.unshift(NEWS_V220); if (nwV221Due() && !NEWS.includes(NEWS_V221)) NEWS.unshift(NEWS_V221); if (nwV222Due() && !NEWS.includes(NEWS_V222)) NEWS.unshift(NEWS_V222); if (nwV223Due() && !NEWS.includes(NEWS_V223)) NEWS.unshift(NEWS_V223); if (nwV2232Due() && !NEWS.includes(NEWS_V2232)) NEWS.unshift(NEWS_V2232); if (nwV224Due() && !NEWS.includes(NEWS_V224)) NEWS.unshift(NEWS_V224); if (nwV2241Due() && !NEWS.includes(NEWS_V2241)) NEWS.unshift(NEWS_V2241); if (nwV225Due() && !NEWS.includes(NEWS_V225)) NEWS.unshift(NEWS_V225); [NEWS_V226, NEWS_V227, NEWS_V228, NEWS_V229, NEWS_V2291, NEWS_V231, NEWS_V232, NEWS_V2321, NEWS_V2332].forEach((e) => { if (nwDue(e) && !NEWS.includes(e)) NEWS.unshift(e); }); if (NW.no2332) { const j = NEWS.indexOf(NEWS_V2332); if (j >= 0) NEWS.splice(j, 1); } if (nwV230Due() && !NEWS.includes(NEWS_V230)) NEWS.unshift(NEWS_V230); { const i = NEWS.indexOf(NEWS_V233); if (nwV233Due()) { if (i < 0) NEWS.unshift(NEWS_V233); } else if (i >= 0) NEWS.splice(i, 1); } { const i = NEWS.indexOf(NEWS_V234); if (nwV234On()) { if (i < 0) NEWS.unshift(NEWS_V234); } else if (i >= 0) NEWS.splice(i, 1); } NEWS.sort((a, b) => (a.date === b.date ? nwVer(b.id, a.id) : a.date < b.date ? 1 : -1)); return NEWS; }
 const nwLatest = () => nwSort()[0].id;
 const nwSafe = (f) => { try { return f(); } catch (e) { return ''; } };
 function v2182Fields(s) { if (s && typeof s.newsSeen !== 'string') s.newsSeen = ''; return s; } // additive: '' = an old save, it sees the newest entry once

@@ -56,6 +56,10 @@ const LV_UNLOCK = (() => {
   put(20, 'item', ['Royal Castle Kennel']);
   return T;
 })();
+/* v2.34 Nice City (V234.md 3): the boardwalk opens at town level 5, put(5, 'place', ['nicecity']). The row is in LV_UNLOCK only while the place is
+   (lvLate, called by ncSync in 61_nicecity.js), so a build or a suite without the place has no row for a place that is not there (A3) */
+const LV_LATE = { 'place:nicecity': 5 };
+function lvLate(k, on) { if (!(k in LV_LATE)) return; if (on) LV_UNLOCK[k] = LV_LATE[k]; else delete LV_UNLOCK[k]; }
 const LV_FEAT_BOND = { garden: 2, kitchen: 3, stall: 2 }; // today's Bond for the features (gardenUnlocked, kitchenUnlocked, the ffstall mission)
 let lvQueue = []; // levels reached and not yet shown (part C's card reads it)
 

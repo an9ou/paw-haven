@@ -71,7 +71,7 @@ function fbNapFit(pose) {
 // bed's lip (.ho-bedfront) shows while its own pack dog naps, and the dog is centred and fitted on that bed (28_home.js hoPackSpot puts it there)
 function fbPackNapFit() {
   const svg = $('svg.world', view); if (!svg || !S) return; const house = S.place === 'house';
-  svg.querySelectorAll('.ho-bedfront[data-bed]').forEach((f) => { const b = f.dataset.bed; f.style.display = house && S.dogs.some((d) => d.id !== S.activeId && hoNapping(d) && !rmSt(d).tw && svg.querySelector(`#pack [data-dog="${d.id}"]`) && hoBedFor(d) === b) ? '' : 'none'; });
+  svg.querySelectorAll('.ho-bedfront[data-bed]').forEach((f) => { const b = f.dataset.bed; f.style.display = house && S.dogs.some((d) => d.id !== S.activeId && hoNapping(d) && !rmSt(d).tw && svg.querySelector(`#pack [data-dog="${CSS.escape(d.id)}"]`) && hoBedFor(d) === b) ? '' : 'none'; });
   svg.querySelectorAll('#pack .packdog').forEach((g) => {
     g.removeAttribute('transform'); const d = dogById(g.dataset.dog); if (!house || !d || !hoNapping(d) || rmSt(d).tw) return; const b = hoBedFor(d); if (!b) return; // v2.19: the night's sleep or a nap in its own bed (28_home.js hoPackNap), once it lies there
     const lipEl = b === S.bed ? $('#bedFront .pa-bed-front') : svg.querySelector(`.ho-bedfront[data-bed="${CSS.escape(b)}"] .pa-bed-front`), lipR = lipEl && lipEl.getBoundingClientRect();
@@ -778,7 +778,7 @@ function feed(name) {
 /* ---------------- PLAY ---------------- */
 function openPlayTray() {
   if (cur.mode !== 'yard') go('yard');
-  const fts = FETCH_TOYS.filter((t) => owns('toys', t)), sub = { 'Tennis Ball': tt('yard.free_throws_every_dog_races', 'Free throws, every dog races'), Frisbee: tt('yard.long_throws_3_coins', 'Long throws: 3 coins'), 'Driftwood Stick': tt('yard.tumbles_3_coins', 'Tumbles: 3 coins'), 'Glow Ball': tt('yard.glows_after_dark', 'Glows after dark'), 'Bamboo Ring': tt('tracks.ring_sub', 'Floats, 3 coins'), 'Squeaky Ghost': tt('fm.ghost_sub', 'Squeaks, 2 coins'), 'Pumpkin Ball': tt('fm.ball_sub', 'Bounces, 2 coins'), 'Snowball Ball': tt('fm.ball_sub', 'Bounces, 2 coins') };
+  const fts = FETCH_TOYS.filter((t) => owns('toys', t)), sub = { 'Tennis Ball': tt('yard.free_throws_every_dog_races', 'Free throws, every dog races'), Frisbee: tt('yard.long_throws_3_coins', 'Long throws: 3 coins'), 'Driftwood Stick': tt('yard.tumbles_3_coins', 'Tumbles: 3 coins'), 'Glow Ball': tt('yard.glows_after_dark', 'Glows after dark'), 'Bamboo Ring': tt('tracks.ring_sub', 'Floats, 3 coins'), 'Squeaky Ghost': tt('fm.ghost_sub', 'Squeaks, 2 coins'), 'Pumpkin Ball': tt('fm.ball_sub', 'Bounces, 2 coins'), 'Snowball Ball': tt('fm.ball_sub', 'Bounces, 2 coins'), 'Sunset Beach Ball': tt('fm.ball_sub', 'Bounces, 2 coins') }; // v2.34: the Nice City beach ball (61_nicecity.js NC_BALLS)
   const b = fts.map((t) => `<button class="card" data-play="ball:${esc(t)}"><span class="art">${art('item', t)}</span><b>${tt('yard.play_ball', 'Play ball')}</b><span class="small">${esc(tt('yard.toy_sub', '{toy}: {sub}', { toy: homeName(t), sub: sub[t] }))}</span></button>`); // v2.10: free ball play where you are (38_ball.js) replaces the timed Fetch challenge
   toysPlayable().forEach((t) => b.push(`<button class="card" data-play="toy:${esc(t)}"><span class="art">${art('item', t)}</span><b>${tt('yard.play', 'Play')}</b><span class="small">${esc(homeName(t))}${hwTag(t)}</span></button>`));
   b.push(`<button class="card" data-play="tricks"><span class="art">${ICON('star')}</span><b>${tt('yard.tricks', 'Tricks')}</b><span class="small">${esc(tt('yard.learned', '{n} learned', { n: learnedCount() }))}</span></button>`);
@@ -823,7 +823,7 @@ const learnedCount = () => TRICKS.filter((t) => trickSt(t.n).p >= 1).length;
 function openTricks() { return openTraining(); // legacy tray retired in v1.7.1; the lure mini-games replace it
   const btns = TRICKS.map((t) => {
     const lock = S.bond.level < t.bond, prog = S.tricks[t.n] || 0, name = t.n === 'Signature' ? sigOf(S.dog.key).n : t.n;
-    return `<button class="btn" data-trick="${t.n}" ${lock ? 'aria-disabled="true"' : ''}>${esc(name)}<small>${lock ? 'Bond ' + t.bond : prog >= TNEED() ? 'learned' : `teach ${prog}/${TNEED()}`}</small></button>`;
+    return `<button class="btn" data-trick="${esc(t.n)}" ${lock ? 'aria-disabled="true"' : ''}>${esc(name)}<small>${lock ? 'Bond ' + t.bond : prog >= TNEED() ? 'learned' : `teach ${prog}/${TNEED()}`}</small></button>`;
   }).join('');
   setTray(`Tricks: tap ${TNEED()} times to teach, then show off${owns('toys', 'Rubber Chicken') ? ' (Rubber Chicken helps)' : ''}`, `<div class="trickgrid">${btns}</div>`, { mini: true });
   dock.querySelectorAll('[data-trick]').forEach((b) => { b.onclick = () => doTrick(b.dataset.trick); });
@@ -1036,7 +1036,7 @@ function propTint(svg, lit, indoor) { const P = window.PawArt; return P && typeo
 function hmDecorArt(name) {
   const D = HM_DECOR[name], glows = D.lit || D.prop === 'hwlanterns', lit = glows && isNight(), a = glows ? art('prop', D.prop, { lit }) : D.prop === 'trophyshelf' ? art('prop', D.prop, { cups: typeof msCups === 'function' ? msCups() : [] }) : art('prop', D.prop); // v2.20: the trophy shelf shows the gold badge cups // v2.6: the lantern trio glows after dark (v2.7: and every lit decoration)
   let sv = place(propTint(a, lit, (D.room || 'yard') !== 'yard'), 0, 0, D.vb[0], D.vb[1]); // v2.6.1: yard decor takes the scene's time tint (v2.7: house things the indoor one)
-  if (D.prop === 'photoframe') sv += `<g data-photo-heads>${hmPhotoHeads()}</g>`;
+  if (D.prop === 'photoframe') sv += `<g data-photo-heads="">${hmPhotoHeads()}</g>`; // v2.34: a value, so the share picture (an svg image, strict XML) draws with the frame out
   return `<svg viewBox="0 0 ${D.vb[0]} ${D.vb[1]}" xmlns="http://www.w3.org/2000/svg">${sv}</svg>`;
 }
 // the tap rect; on phones it grows to at least 48 screen px each way (the scene is scaled to the screen height)
@@ -1046,7 +1046,7 @@ function hmDecorHit(x, y, w, h) {
 }
 // v2.7: each yard decoration at its own spot (S.decor[n].at, else the catalogue spot): hung things first, then flat ones, then the rest by bottom edge (28_home.js)
 function hmDecorSVG() {
-  hmDecorFields();
+  hmDecorFields(); if (typeof hoScaleTidy === 'function') hoScaleTidy(); // v2.34: the yard back to full size tidies what grew over its neighbours (28_home.js)
   return `<g id="decorG" data-tod="${timePhase()}">${hoOrder(hoOutIn('yard')).map(hoItemSVG).join('')}</g>`;
 }
 // binds the yard decorations, or in the house every bed (the Care tray), decoration (its card) and piece of furniture (its card). Long-press shows the name (phones).

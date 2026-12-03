@@ -177,8 +177,8 @@ function ddTrackRows(L, d) {
     if (!lv && typeof TK_PLACES !== 'undefined' && typeof tkOn === 'function' && tkOn()) { const tk = Object.keys(TK_PLACES).filter((k) => TK_PLACES[k].bond === L).map(ddPlaceName); if (L === TK_STATION_BOND) tk.unshift(ddPlaceName('station')); if (tk.length) add('map', tt('dd.tr_tokyo', 'Tokyo: {list}', { list: tlist(tk) })); }
     const shop = TOYS.concat(CLOTHES).filter((x) => x.bond === L && notShop(x) && !lv).map((x) => shNameAny(x.n)).concat(typeof twTools === 'function' ? twTools().filter((x) => x.bond === L).map((x) => tt('shop.gene_sniffer', 'Gene Sniffer')) : []);
     if (shop.length) add('shop', tt('dd.tr_shop', 'Shop: {list}', { list: tlist(shop) }));
-    HOUSES.forEach((h) => { if (h.bond === L && !h.reward && !h.fm && !lv) add('house', tt('core.unlock_house', 'House: {house}', { house: tItem(h.n) })); });
-    const home = BEDS.filter((b) => b.bond === L && !b.fm).map((b) => tdata('beds.' + tid(b.n) + '.n', b.n)).concat(Object.keys(HM_DECOR).filter((n) => HM_DECOR[n].bond === L && !HM_DECOR[n].fest && !HM_DECOR[n].ed).map((n) => tdata('hm_decor.' + tid(n) + '.n', n)));
+    HOUSES.forEach((h) => { if (h.bond === L && !h.reward && !h.fm && !h.nc && !lv) add('house', tt('core.unlock_house', 'House: {house}', { house: tItem(h.n) })); });
+    const home = BEDS.filter((b) => b.bond === L && !b.fm && !b.nc).map((b) => tdata('beds.' + tid(b.n) + '.n', b.n)).concat(Object.keys(HM_DECOR).filter((n) => HM_DECOR[n].bond === L && !HM_DECOR[n].fest && !HM_DECOR[n].ed).map((n) => tdata('hm_decor.' + tid(n) + '.n', n)));
     if (home.length && !lv) add('decor', tt('dd.tr_home', 'For the home: {list}', { list: tlist(home) }));
     SPOT_RULES.forEach((r, i) => { if (r && r.bond === L) add('spots', tt('dd.tr_spot', 'Room for dog number {n} (with its other rules)', { n: i })); });
     if (L === 2) { if (!lv) add('garden', tt('dd.tr_garden', 'The veggie patch')); if (typeof fwOn === 'function' && fwOn()) add('heart', tt('dd.tr_party', 'A Bond 2 party with a gift')); }
@@ -453,7 +453,7 @@ function ddBookHTML() {
   if (!S || !S.dd) return ''; ddStickers(true);
   const defs = ddStickerDefs(), n = defs.filter((s) => S.dd.st[s.id]).length;
   let pg = DD.spg; if (pg < 0 || pg >= DD_PAGES.length) { pg = DD_PAGES.findIndex((k, i) => ddPageCount(i) < 6); if (pg < 0) pg = 0; } DD.spg = pg;
-  const cells = defs.filter((s) => s.pg === pg).map((s) => { const on = !!S.dd.st[s.id]; return `<li class="dd-st${on ? ' on' : ''}" data-st="${s.id}"><span class="dd-sa" aria-hidden="true">${on ? ddStArt(s.a) : '<b>?</b>'}</span><span class="dd-sl">${esc(s.label())}</span></li>`; }).join('');
+  const cells = defs.filter((s) => s.pg === pg).map((s) => { const on = !!S.dd.st[s.id]; return `<li class="dd-st${on ? ' on' : ''}" data-st="${esc(s.id)}"><span class="dd-sa" aria-hidden="true">${on ? ddStArt(s.a) : '<b>?</b>'}</span><span class="dd-sl">${esc(s.label())}</span></li>`; }).join('');
   const gift = S.dd.pg[pg], r = gift ? (/^p\d+$/.test(gift) ? { t: 'frame', f: gift } : { t: 'cloth', n: gift }) : ddPageReward(pg), what = r.t === 'cloth' ? shNameAny(r.n) : tt('dd.fr_label', 'a photo frame ({name})', { name: ddFrameName(r.f) });
   const foot = gift ? tt('dd.pg_got', 'Page gift: {gift}. It is yours.', { gift: what }) : tt('dd.pg_gift', 'Fill the page for a gift: {gift}.', { gift: what });
   const dots = DD_PAGES.map((k, i) => `<i class="${i === pg ? 'on' : ''}${ddPageCount(i) === 6 ? ' full' : ''}"></i>`).join('');

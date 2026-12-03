@@ -50,6 +50,9 @@ const BEDS = [
   ,{ n: 'Giant Mitten Bed', price: 450, bond: 3, bonus: 0.15, fest: 'winter', fm: true, note: 'A huge knitted mitten with a fleecy lining to curl up inside. Somebody lost the other one.' }
   // v2.24 Kind shop (V224.md 1, 52_kindshop.js): Cozy Winter's bed, sold only in the kind shop (ks), never at Barkitecture
   ,{ n: 'Tea-Cosy Bed', price: 0, bond: 1, bonus: 0.10, ks: 'cozy', reward: true, note: 'A giant knitted tea cosy with a pompom on top and a round door. The teapot moved out.' }
+  // v2.34 Nice City (V234.md 2): Rosa's homes stand only, all year (fest 'nicecity', nc), never at Barkitecture
+  ,{ n: 'Surfboard Bed', price: 2000, bond: 1, bonus: 0.10, fest: 'nicecity', nc: true, note: 'A soft cushion on a striped surfboard. It never goes in the water. It is a bed with big dreams.' }
+  ,{ n: 'Flamingo Float Bed', price: 2500, bond: 2, bonus: 0.10, fest: 'nicecity', nc: true, note: 'A flamingo pool float filled with a cushion instead of air. It floats on the floor only.' }
 ];
 const BED_BOX = [610, 360, 260, 160]; // x, y, w, h in the house scene (floor contact y = 360 + 152)
 const bedInfo = (n) => BEDS.find((b) => b.n === (n || S.bed)) || BEDS[0];

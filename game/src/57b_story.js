@@ -57,7 +57,7 @@ const SM_CH = [
   { n: 3, place: 'market', scene: 'ch3', rw: { xp: 50, bond: 15, c: 80 },
     old: (s) => !!s.missions && ((s.missions.stamps || 0) + (s.missions.cards || 0)) >= 1 && (s.walks || 0) >= 5,
     tasks: [
-      { id: 'c3_buy', n: 1, m: (a) => a.kind === 'buy' && !['tokyo', 'station', 'popup', 'stall'].includes(a.shop), rw: { xp: 20, bond: 5, c: 20 }, t: () => tt('sm.c3_buy', 'Buy something in a Market Street shop') },
+      { id: 'c3_buy', n: 1, m: (a) => a.kind === 'buy' && !['tokyo', 'station', 'popup', 'stall', 'nicecity'].includes(a.shop), rw: { xp: 20, bond: 5, c: 20 }, t: () => tt('sm.c3_buy', 'Buy something in a Market Street shop') },
       { id: 'c3_square', n: 1, m: (a) => a.kind === 'travel' && a.place === 'square', rw: { xp: 20, bond: 5, c: 20 }, t: () => tt('sm.c3_square', 'Look around the Town Square') },
       { id: 'c3_cafe', n: 1, m: (a) => a.kind === 'travel' && a.place === 'cafe', rw: { xp: 20, bond: 5, c: 20 }, t: () => tt('sm.c3_cafe', 'Ask at the Pupuccino Café') },
       { id: 'c3_mission', n: 1, m: smAnyAct('msdone'), rw: { xp: 20, bond: 5, c: 20 }, t: () => tt('sm.c3_mission', "Finish the day's mission") }

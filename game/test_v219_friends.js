@@ -110,8 +110,8 @@ run('v219_friends', async (t) => {
   const order = await ev(() => window.__paw.fr.orderOk());
   const lim = await ev(() => window.__paw.fr.lim());
   ok(order.gifts && order.decor && order.houses && order.notes, 'FR_GIFTS, FR_DECOR, FR_HOUSES and FR_NOTES match the game tables: ' + JSON.stringify(order.n));
-  ok(lim.notes === 13 && lim.gifts === 47 && lim.decor === 36 && lim.houses === 15, 'lengths are notes 13 (v2.33: + note 12, Say thanks), gifts 47, decor 36, houses 15 (v2.24: + the Golden Paw Cottage; v2.26: + the four yard toys; v2.25.5: + the Paw-Print Pennant after them)');
-  ok(workerLim === 'notes:13,gifts:47,decor:36,houses:15' && lim.notes === 13 && lim.gifts === 47 && lim.decor === 36 && lim.houses === 15, 'client lengths match FR_LIM in cloudflare/worker.js (' + workerLim + ')');
+  ok(lim.notes === 13 && lim.gifts === 49 && lim.decor === 42 && lim.houses === 16, 'lengths are notes 13 (v2.33: + note 12, Say thanks), gifts 49, decor 42, houses 16 (v2.24: + the Golden Paw Cottage; v2.26: + the four yard toys; v2.25.5: + the Paw-Print Pennant after them; v2.34: + the two Nice City treats, six decorations and the Sunset Bungalow): ' + JSON.stringify(lim));
+  ok(workerLim === 'notes:13,gifts:49,decor:42,houses:16' && lim.notes === 13 && lim.gifts === 49 && lim.decor === 42 && lim.houses === 16, 'client lengths match FR_LIM in cloudflare/worker.js (' + workerLim + ')');
   ok(await ev(() => !window.__paw.fr.lists().gifts.includes('Golden Bone') && !window.__paw.fr.lists().gifts.includes('Fresh Water') && window.__paw.fr.lists().gifts[33] === 'Wild Berries' && window.__paw.fr.lists().gifts[34] === "Duck's Picnic Sandwich"), 'Wild Berries and the sandwich follow the foods. No Golden Bone, no Fresh Water');
 
   // owner, 2 Nov 2026: Friends on by default on the GitHub Pages test copy only (tools/pages.js), never itch.io or /play/ (tools/itch.js passes --itch)
@@ -634,7 +634,7 @@ run('v219_friends', async (t) => {
   await t.until(() => !!(window.__paw && window.__paw.fr), null, 8000);
   const refs = await ev(() => window.__paw.fr.giftRefs()), people = await ev(() => window.__paw.fr.people());
   const BAD = /chocolate|cocoa|grape|raisin|onion|garlic|leek|chive|xylitol|gum|macadamia|avocado|coffee|caffeine|alcohol|wine|beer|nutmeg|cherry|mushroom|rhubarb|tomato leaf|yew|holly|mistletoe|bone$/i;
-  ok(refs.length === 47 && refs.every((g) => ['food', 'seeds', 'crops'].includes(g.cat)), 'every FR_GIFTS entry is a FOOD row, a walk treasure food, a seed packet or a crop: ' + JSON.stringify(refs.filter((g) => !g.cat)));
+  ok(refs.length === 49 && refs.every((g) => ['food', 'seeds', 'crops'].includes(g.cat)), 'every FR_GIFTS entry is a FOOD row, a walk treasure food, a seed packet or a crop: ' + JSON.stringify(refs.filter((g) => !g.cat)));
   ok(refs.every((g) => !people.includes(g.n) && !BAD.test(g.n)), 'none is a people food the kitchen bounces (' + people.join(', ') + ') or anything toxic to dogs: ' + JSON.stringify(refs.filter((g) => people.includes(g.n) || BAD.test(g.n)).map((g) => g.n)));
   await befriend(t, ['DOG-4K7PM', 'DOG-9QRST']);
   await t.until(() => (window.__paw.S.mail || []).some((m) => m && m.id === 'fr_gift_3'), null, 5000);

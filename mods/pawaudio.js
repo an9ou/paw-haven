@@ -11,7 +11,8 @@
   /* ---------------- shared names (V12 contract) ---------------- */
   var PLACES = ['title', 'yard', 'house', 'garden', 'kitchen', 'park', 'river', 'woods', 'beach', 'shelter', 'market', 'fmarket', 'shop', 'map', 'walk', 'fetch', 'toy', 'bath', 'sleep', 'journal', 'wardrobe',
     'square', 'cafe', 'dogpark', 'vet', 'salon', 'hilltop', 'pier',   // v1.6 town places
-    'nursery'];   // v2 puppy nursery: soft lullaby variant of the home music
+    'nursery',   // v2 puppy nursery: soft lullaby variant of the home music
+    'nicecity'];   // v2.34 the Nice City Boardwalk (V234.md 6): the market music by the sea, waves and gulls
   var HANGOUTS = { park: 1, river: 1, woods: 1, beach: 1, hilltop: 1, pier: 1 };   // v1.2.1 hub places: yard-style music + that area's ambience
   var TIMES = ['dawn', 'day', 'dusk', 'night'];
   var WEATHERS = ['sunny', 'cloudy', 'rain', 'snow'];
@@ -198,7 +199,7 @@
       L: { keys: 0.85, pad: 0.35, bass: 0.6, kick: 0.35, snare: 0.35, hats: 0.25, top: 0.7 } })
   };
   var PLACE_BASE = { title: 'theme', yard: 'yard', house: 'house', garden: 'garden', kitchen: 'kitchen', park: 'yard', river: 'yard', woods: 'yard', beach: 'yard',
-    square: 'square', cafe: 'cafe', dogpark: 'dogpark', vet: 'vet', salon: 'salon', hilltop: 'hill', pier: 'pier', map: 'yard', shelter: 'home', market: 'market', fmarket: 'market', shop: 'market', walk: 'walk',
+    square: 'square', cafe: 'cafe', dogpark: 'dogpark', vet: 'vet', salon: 'salon', hilltop: 'hill', pier: 'pier', map: 'yard', shelter: 'home', market: 'market', fmarket: 'market', nicecity: 'market', shop: 'market', walk: 'walk',
     fetch: 'play', nursery: 'nursery', toy: 'play', bath: 'bath', sleep: 'sleep', journal: 'calm', wardrobe: 'calm' };
   var KEEP_PROG = { wmarket: 1, wxmas: 1, nursery: 1, theme: 1, market: 1, play: 1, bath: 1, sleep: 1, cafe: 1, dogpark: 1, salon: 1 };
   var STRONG = { wmarket: 1, wxmas: 1, market: 1, play: 1, bath: 1, cafe: 1, dogpark: 1, salon: 1, square: 1 };   // places whose character survives time-of-day changes
@@ -304,6 +305,7 @@
     if (place === 'market' || place === 'fmarket') a.market = 1;
     if (wm) { a.market = 0.7; a.snowmkt = 0.8; a.wind = Math.min(a.wind, 0.3); }
     if (place === 'shop') a.market = 0.55;
+    if (place === 'nicecity') { a.market = 0.6; a.waves = 0.6; a.birds = 0; if (time !== 'night') a.gulls = weather === 'rain' ? 0.3 : 0.6; if (a.crickets) a.crickets = 0.3; }   // v2.34: a seaside market, waves under the stalls, gulls by day (no new tune)
     if (place === 'walk' || HANGOUTS[place]) {
       if (area === 'park') a.birds *= 1.3;
       else if (area === 'river') { a.river = 0.85; a.birds *= 0.6; }

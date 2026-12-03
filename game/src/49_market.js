@@ -181,10 +181,11 @@ function fmSignLayout(t, phone) {
   const one = fit([t], R.one, 26);
   return one >= 17 || !two ? { lines: [t], fs: one, dx: 0 } : { lines: two, fs: fit(two, R.one, 19), dx: 0 };
 }
-// the sign's <text>: one or two lines, centred on the board (the glyphs' middle on the board's middle line, sy)
-function fmSignText(t, phone) {
+// the sign's <text>: one or two lines, centred on the board (the glyphs' middle on the board's middle line, sy).
+// v2.34: board = another scene's board centre [x, y] (the Nice City Boardwalk's PawArt.NC_SIGN, 61_nicecity.js); none = the market's own
+function fmSignText(t, phone, board) {
   if (!t) return '';
-  const [sx, sy] = (window.PawArt && PawArt.FM_SIGN) || [500, 192], L = fmSignLayout(t, phone), fs = L.fs, x = sx + L.dx, gap = fs * 1.05;
+  const [sx, sy] = (Array.isArray(board) && board.length >= 2 ? board : null) || (window.PawArt && PawArt.FM_SIGN) || [500, 192], L = fmSignLayout(t, phone), fs = L.fs, x = sx + L.dx, gap = fs * 1.05;
   const y0 = sy + 0.35 * fs - (L.lines.length - 1) * gap / 2;
   const body = L.lines.length > 1 ? L.lines.map((l, i) => `<tspan x="${x}" y="${(y0 + i * gap).toFixed(1)}">${esc(l)}</tspan>`).join('') : esc(t);
   return `<text class="fm-sign" x="${x}" y="${y0.toFixed(1)}" text-anchor="middle" font-family="'Caveat',cursive" font-weight="700" font-size="${fs.toFixed(1)}" fill="#5B3D32">${body}</text>`;
@@ -263,16 +264,23 @@ async function fmBuy(p, it) {
   if (!q || !fmSync() || (!stack && fmOwned(it))) return;
   if (!fmOnSale(it)) { fmGone(); return; }
   const cost = it.price * q; if (S.coins < cost) { nope(tt('fm.poor', 'Not enough coins. Walks pay well, and the market is open until the sign says.')); return; }
-  S.coins -= cost; SFX.kaching(); trackAct('buy', { name: it.n, cat: it.kind === 'food' ? 'food' : it.kind, qty: q, shop: 'market' });
+  fmGive(it, q, 'market');
+  fmSheet();
+  if (it.kind === 'clothes') { const pp = $('.panel', modal); const w = await confirmIn(pp, esc(tt('fest.wear_q', 'Put the {item} on {name} now?', { item: it.name, name: NAME() })), tt('fm.wear', 'Wear it'), tt('fm.later', 'Later')); if (w) equip(it.n, true); if (!modal.hidden && fmSync()) fmSheet(); }
+}
+
+// v2.34: the one grant, cut out of fmBuy unchanged, shared with the Nice City stall (61_nicecity.js ncBuy). it: an fmRow, q: how many, shop: 'market' |
+// 'nicecity' (the trackAct shop; S.fm.bought counts market buys, S.nc.bought Nice City buys)
+function fmGive(it, q, shop) {
+  const stack = it.kind === 'food', cost = it.price * q;
+  S.coins -= cost; SFX.kaching(); trackAct('buy', { name: it.n, cat: it.kind === 'food' ? 'food' : it.kind, qty: q, shop });
   if (stack) S.inv.food[it.n] = (S.inv.food[it.n] || 0) + q;
   else if (it.kind === 'decor') { hmDecorFields(); const at = typeof hoFreeSpot === 'function' ? hoFreeSpot(it.n) : null; S.decor[it.n] = Object.assign({ got: localISO(), out: true }, at ? { at } : {}); } // a free spot (28_home.js), as Barkitecture places a new thing: never on the dog house, the pack or another thing already out
   else if (it.kind === 'beds') S.beds.push(it.n);
   else S.inv[it.kind].push(it.n);
-  S.fm.bought = (S.fm.bought || 0) + 1; markDirty(); updateHUD(); saveNow();
+  const box = shop === 'nicecity' && S.nc ? S.nc : S.fm; box.bought = (box.bought || 0) + 1; markDirty(); updateHUD(); saveNow();
   if (it.kind === 'decor') emit('decor:new', { name: it.n });
   else toast(tt('fm.bought', '{multi, select, yes {Bought {n} × {item}. It is yours to keep.} other {Bought {item}. It is yours to keep.}}', { multi: q > 1 ? 'yes' : 'no', n: q, item: it.name }), 'gold');
-  fmSheet();
-  if (it.kind === 'clothes') { const pp = $('.panel', modal); const w = await confirmIn(pp, esc(tt('fest.wear_q', 'Put the {item} on {name} now?', { item: it.name, name: NAME() })), tt('fm.wear', 'Wear it'), tt('fm.later', 'Later')); if (w) equip(it.n, true); if (!modal.hidden && fmSync()) fmSheet(); }
 }
 
 /* ---------------- the market balls: ball-play toys (38_ball.js BL_TOYS, FETCH_TOYS; real coins under the ball-play caps BL_COIN_SES / BL_COIN_DAY) ----------------

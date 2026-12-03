@@ -39,7 +39,7 @@ function v233Fields(s) {
   if (!Array.isArray(h.sl)) h.sl = [];
   h.sl = h.sl.filter((x) => x && typeof x === 'object' && !Array.isArray(x) && day(x.day)).slice(-HP_SL_KEEP);
   if (!Array.isArray(h.gu)) h.gu = [];
-  h.gu = h.gu.filter((x) => x && typeof x === 'object' && !Array.isArray(x) && day(x.day)).slice(-HP_GUESTS);
+  h.gu = h.gu.filter((x) => x && typeof x === 'object' && !Array.isArray(x) && day(x.day) && ((Number.isInteger(x.id) && x.id > 0) || dogIdOk(x.id))).slice(-HP_GUESTS); // a guest's id is the act's number
   // part 4 (V233.md 7): the page keys S.dd.pg is numbered by ([] = numbered without the "Helping paws" page) and that page's gift
   if (!Array.isArray(h.pk) || h.pk.length > 80 || !h.pk.every((k) => typeof k === 'string' && k.length < 24)) h.pk = [];
   str('pg');

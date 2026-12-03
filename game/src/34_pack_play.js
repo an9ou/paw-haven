@@ -40,7 +40,7 @@ function pkSkipSay(skip, delay, mode) {
 // heads of every dog present; sel = the id that is picked now
 function pkPickHTML(sel, label) {
   if (!crPack()) return '';
-  const chips = crPresent().map((d) => `<button class="chip cr-chip on pk-pickb" data-pkdog="${d.id}" aria-pressed="${d.id === sel}" aria-label="${esc(d.sleeping ? tt('packplay.dog_asleep', '{name}, asleep', { name: d.name }) : d.name)}"><span class="cr-head" aria-hidden="true">${headSVG(d)}</span><span class="cr-name">${esc(d.name)}</span>${d.sleeping ? '<span class="cr-zz" aria-hidden="true">zz</span>' : ''}</button>`).join('');
+  const chips = crPresent().map((d) => `<button class="chip cr-chip on pk-pickb" data-pkdog="${esc(d.id)}" aria-pressed="${d.id === sel}" aria-label="${esc(d.sleeping ? tt('packplay.dog_asleep', '{name}, asleep', { name: d.name }) : d.name)}"><span class="cr-head" aria-hidden="true">${headSVG(d)}</span><span class="cr-name">${esc(d.name)}</span>${d.sleeping ? '<span class="cr-zz" aria-hidden="true">zz</span>' : ''}</button>`).join('');
   return `<div class="cr-wrap pk-pickwrap"><div class="pk-pick" role="group" aria-label="${esc(label || tt('packplay.pick_dog', 'Pick a dog'))}">${chips}</div></div>`;
 }
 function pkBindPick(root, fn) {
@@ -139,8 +139,8 @@ function pkPlayStart(crew, tug) {
   const t = performance.now() + 2600; PKS.tug = null;
   crew.forEach((d) => { packNext[d.id] = Math.max(packNext[d.id] || 0, t); packPose[d.id] = tug ? 'crouch' : 'happy'; redrawPackDog(d); });
   if (!tug) return;
-  const L = pkArtBox($('#dogArt')); if (!L) { crew.forEach((d) => { const g = $(`#pack [data-dog="${d.id}"]`); if (g) g.classList.add('pk-tug'); }); return; }
-  const pile = crew.map((d) => ({ d, g: $(`#pack [data-dog="${d.id}"]`) })).filter((o) => o.g);
+  const L = pkArtBox($('#dogArt')); if (!L) { crew.forEach((d) => { const g = $(`#pack [data-dog="${esc(d.id)}"]`); if (g) g.classList.add('pk-tug'); }); return; }
+  const pile = crew.map((d) => ({ d, g: $(`#pack [data-dog="${esc(d.id)}"]`) })).filter((o) => o.g);
   PKS.tug = pile.map((o, k) => {
     const [fx, fy, face, sc] = pkSpotOf(o.d), m = PK_TUG.sc * sizeK(o.d) / sc, sx = face === 'right' ? m : -m, lvl = pile.length - 1 - k; // the last one drawn is the bottom of the pile
     const A = pkArtBox(o.g) || [fx - 60 * sc, fy - 100 * sc, fx + 60 * sc, fy], hd = ((face === 'right' ? A[2] - fx : fx - A[0])) * m, tl = ((face === 'right' ? fx - A[0] : A[2] - fx)) * m;
@@ -153,7 +153,7 @@ function pkPlayEnd(crew) {
   const tug = PKS.tug; PKS.tug = null;
   crew.forEach((d) => {
     packPose[d.id] = 'happy'; if (cur.mode !== 'yard' || d.sleeping) return; redrawPackDog(d);
-    const p = tug && tug.find((x) => x.id === d.id), g = p && $(`#pack [data-dog="${d.id}"]`); if (!g) return;
+    const p = tug && tug.find((x) => x.id === d.id), g = p && $(`#pack [data-dog="${esc(d.id)}"]`); if (!g) return;
     // back to its spot, facing the way it goes (f -1: drawn mirrored on the way, it turns round when it gets there)
     const f = (p.face === 'right' ? 1 : -1) * (p.fx >= p.X ? 1 : -1), back = f > 0 ? '' : `translate(${f1(2 * p.fx)}px, 0px) scale(-1, 1)`;
     pkSlide(g, `translate(${f1(p.X - f * p.m * p.fx)}px, ${f1(p.Y - p.m * p.fy)}px) scale(${(f * p.m).toFixed(3)}, ${p.m.toFixed(3)})`, back);
@@ -205,7 +205,7 @@ function pkFolSpots(lx, ly, dir) {
 // T: the run's length in seconds (the nearest dog sets off first), none: placed at once
 function pkFolPlace(spots, face, T) {
   const P = PKS.fetch, box = $('#pkFol'); if (!box) return;
-  const els = P.dogs.map((d) => box.querySelector(`[data-pkfl="${d.id}"]`)), idx = P.dogs.map((d, i) => i).filter((i) => els[i]);
+  const els = P.dogs.map((d) => box.querySelector(`[data-pkfl="${esc(d.id)}"]`)), idx = P.dogs.map((d, i) => i).filter((i) => els[i]);
   const byX = (a, b) => a[0] - b[0], sp = spots.slice(0, idx.length).sort(byX), now = idx.slice().sort((a, b) => P.at[a][0] - P.at[b][0]);
   now.forEach((i, k) => { P.at[i] = sp[k]; });
   const want = idx.slice().sort((a, b) => P.at[a][1] - P.at[b][1] || [...box.children].indexOf(els[a]) - [...box.children].indexOf(els[b]));
@@ -225,12 +225,12 @@ function pkFolPlace(spots, face, T) {
 function pkFetchStart() {
   PKS.fetch = null; const l = pkDogs('fetch').slice(1); const svg = $('svg.world', view);
   if (!l.length || !svg || !$('#dogPos')) return [];
-  l.forEach((d) => { const g = $(`#pack [data-dog="${d.id}"]`); if (g) g.remove(); }); // they leave their spots and join in
-  const g = l.map((d) => `<g class="pk-fl" data-pkfl="${d.id}" style="transition:none;transform:${pkXf(PK_FOL.x0, PK_FOL.y0)}"><g class="pk-fart">${pkFolArt(d, 'idle', 'right')}</g></g>`).join('');
+  l.forEach((d) => { const g = $(`#pack [data-dog="${esc(d.id)}"]`); if (g) g.remove(); }); // they leave their spots and join in
+  const g = l.map((d) => `<g class="pk-fl" data-pkfl="${esc(d.id)}" style="transition:none;transform:${pkXf(PK_FOL.x0, PK_FOL.y0)}"><g class="pk-fart">${pkFolArt(d, 'idle', 'right')}</g></g>`).join('');
   $('#dogPos').insertAdjacentHTML('afterend', `<g id="pkFol" pointer-events="none">${g}</g>`); // drawn after the leader: a follower in the front row stands in front of it
   // measure the drawings: the leader's back and front halves, each follower's length and how far its middle sits from its box centre (facing right)
   const L = pkArtBox($('#dogArt')), lens = [], mid = [];
-  l.forEach((d) => { const b = pkArtBox($(`#pkFol [data-pkfl="${d.id}"]`)); lens.push(b ? b[2] - b[0] : 120); mid.push(b ? (b[0] + b[2]) / 2 - PK_FOL.x0 : 0); });
+  l.forEach((d) => { const b = pkArtBox($(`#pkFol [data-pkfl="${esc(d.id)}"]`)); lens.push(b ? b[2] - b[0] : 120); mid.push(b ? (b[0] + b[2]) / 2 - PK_FOL.x0 : 0); });
   const zones = ['#houseG', '#bedG'].map((q) => pkArtBox($(q, svg))).filter(Boolean).map((b) => [b[0] - 6, b[2] + 6, b[3] - 40]); // feet clearly further back than its front: it would be drawn standing on it
   PKS.fetch = { dogs: l, lb: L ? clamp(PK_FOL.x0 - L[0], 60, 140) : 100, lf: L ? clamp(L[2] - PK_FOL.x0, 50, 140) : 90, len: Math.min(150, lens.reduce((a, b) => a + b, 0) / lens.length), mid, zones, xmin: S.place === 'yard' ? 226 : 30, at: l.map((d, i) => [i, 0]), lead: [F.dogX, F.dogY] };
   pkFolPlace(pkFolSpots(F.dogX, F.dogY, 1), 'right');
@@ -242,14 +242,14 @@ function pkFetchRun(x, y, T, dir) {
   if (!PKS.fetch) return;
   const face = dir < 0 ? 'left' : 'right';
   PKS.fetch.dogs.forEach((d) => {
-    const g = $(`#pkFol [data-pkfl="${d.id}"]`); if (!g) return;
+    const g = $(`#pkFol [data-pkfl="${esc(d.id)}"]`); if (!g) return;
     const art = g.querySelector('.pk-fart'); art.innerHTML = pkFolArt(d, 'walk', face); art.classList.add('pk-run'); g.dataset.face = face;
   });
   PKS.fetch.lead = [x, y]; pkFolPlace(pkFolSpots(x, y, dir), face, T);
 }
 function pkFetchRest(pose) {
   if (!PKS.fetch) return;
-  PKS.fetch.dogs.forEach((d) => { const g = $(`#pkFol [data-pkfl="${d.id}"]`); if (!g) return; const art = g.querySelector('.pk-fart'); art.classList.remove('pk-run'); art.innerHTML = pkFolArt(d, pose, g.dataset.face || 'right'); });
+  PKS.fetch.dogs.forEach((d) => { const g = $(`#pkFol [data-pkfl="${esc(d.id)}"]`); if (!g) return; const art = g.querySelector('.pk-fart'); art.classList.remove('pk-run'); art.innerHTML = pkFolArt(d, pose, g.dataset.face || 'right'); });
 }
 
 /* ---------------- Walks ---------------- */

@@ -62,6 +62,11 @@
   {"n":"Tokyo Tower Bandana","kind":"clothes","slot":"neck"},
   {"n":"Follower Star Bandana","kind":"clothes","promo":true,"slot":"neck"},
   {"n":"Friendship Bandana","kind":"clothes","promo":true,"slot":"neck"},
+  {"n":"Flamingo Suit","kind":"clothes","slot":"body"},
+  {"n":"Palm Tree Hat","kind":"clothes","slot":"head"},
+  {"n":"Neon Sweatband","kind":"clothes","slot":"head"},
+  {"n":"Beach Towel Poncho","kind":"clothes","slot":"body"},
+  {"n":"Sunset Bandana","kind":"clothes","slot":"neck"},
   {"n":"Jack-o-Lantern Trio","kind":"decor"},
   {"n":"Paper Bat Bunting","kind":"decor"},
   {"n":"Friendly Scarecrow","kind":"decor"},
@@ -108,6 +113,12 @@
   {"n":"Puddle Pool","kind":"decor"},
   {"n":"Play Tunnel","kind":"decor"},
   {"n":"Bubble Fountain","kind":"decor"},
+  {"n":"Neon Palm Sign","kind":"decor"},
+  {"n":"Sunset Deckchair","kind":"decor"},
+  {"n":"Felt Palm Tree","kind":"decor"},
+  {"n":"Little Boombox","kind":"decor"},
+  {"n":"Plastic Flamingo Pair","kind":"decor"},
+  {"n":"Coconut Water Bowl","kind":"decor"},
   {"n":"Classic Wooden Doghouse","kind":"houses"},
   {"n":"Cozy Cottage","kind":"houses"},
   {"n":"Snow Igloo","kind":"houses"},
@@ -120,6 +131,7 @@
   {"n":"Lighthouse Kennel","kind":"houses"},
   {"n":"Friendly Haunted Kennel","kind":"houses"},
   {"n":"Gingerbread Kennel","kind":"houses"},
+  {"n":"Sunset Bungalow","kind":"houses"},
   {"n":"Plaid Pillow","kind":"beds"},
   {"n":"Fluffy Donut Bed","kind":"beds"},
   {"n":"Banana Bed","kind":"beds"},
@@ -136,6 +148,8 @@
   {"n":"Little Sleigh Bed","kind":"beds"},
   {"n":"Snowball Nest","kind":"beds"},
   {"n":"Giant Mitten Bed","kind":"beds"},
+  {"n":"Surfboard Bed","kind":"beds"},
+  {"n":"Flamingo Float Bed","kind":"beds"},
   {"n":"Tennis Ball","kind":"toys"},
   {"n":"Squeaky Duck","kind":"toys"},
   {"n":"Rope Tug","kind":"toys"},
@@ -162,7 +176,10 @@
   {"n":"Snowball Ball","kind":"toys"},
   {"n":"Present Puzzle Box","kind":"toys"},
   {"n":"Squeaky Ghost","kind":"toys"},
-  {"n":"Shinkansen Plush","kind":"toys"}
+  {"n":"Shinkansen Plush","kind":"toys"},
+  {"n":"Squeaky Flamingo","kind":"toys"},
+  {"n":"Pineapple Plush","kind":"toys"},
+  {"n":"Sunset Beach Ball","kind":"toys"}
  ],
  "treats": [
   "Basic Kibble",
@@ -197,6 +214,8 @@
   "Frozen Yoghurt Snowballs",
   "Sweet Potato Strip",
   "Dog Senbei",
-  "Frozen Pupsicle"
+  "Frozen Pupsicle",
+  "Frozen Mango Pops",
+  "Banana Palm Biscuits"
  ]
 }

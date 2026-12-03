@@ -1,0 +1,37 @@
+/* v2.34 Nice City (tag nc, V234.md 3 and 4): the stall sheet is the shop sheet (.panel.shop) with the Festive Market's rules (50_market.css), by
+   selector here for .nc-pop (never .fm-pop: a market closing closes only .fm-pop sheets). Phone rules under html[data-layout="phone"] (PHONE.md):
+   taps 44 px, text 15 px, no sideways scroll. */
+.nc-pop .nc-lead{margin:0 0 6px}
+.nc-pop .nc-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.nc-pop .nc-tabs .btn{min-height:46px}
+.nc-pop .nc-grid{max-height:min(54vh,520px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+.nc-pop .nc-card.lockd{opacity:.7}
+.nc-pop .nc-card .art.house svg{max-height:96px}
+.panel.nc-pop .nc-foot{margin:0 auto 4px 10px;padding:2px 0;font-size:17px;font-weight:700}
+.panel.nc-pop .nc-ks{margin:0 10px 4px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.panel.nc-pop .nc-ks .btn{min-height:44px}
+html[data-layout="phone"] .panel.nc-pop .nc-foot{font-size:15px;margin-bottom:12px}
+html[data-layout="phone"] .panel.nc-pop .nc-ks{font-size:15px}
+html[data-layout="phone"] .nc-pop .nc-grid{max-height:none}
+html[data-layout="phone"] .nc-pop .nc-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+html[data-layout="phone"] .nc-pop .nc-tabs .btn{flex:none;font-size:16px}
+#view svg.world .nc-stall-sign{pointer-events:none}
+/* at the boardwalk (#stage.nchere, 61_nicecity.js ncArrive) wide screens hang the HUD's Next tags at the right, clear of the name board (the fmhere rule) */
+html:not([data-layout="phone"]) #stage.nchere #hud{position:relative}
+html:not([data-layout="phone"]) #stage.nchere #hud :is(.bond,#lvBtn){position:static}
+html:not([data-layout="phone"]) #stage.nchere #hud :is(.fw-next,.lv-next){left:auto;right:16px;top:calc(100% + 4px)}
+html:not([data-layout="phone"]) #stage.nchere #hud:has(#fwNext:not([hidden])) .lv-next{top:calc(100% + 49px)}
+html:not([data-layout="phone"]) #stage.nchere #hud .fw-next .fw-nlong{display:none}
+html:not([data-layout="phone"]) #stage.nchere #hud .fw-next .fw-nshort{display:inline}
+/* v2.34 phone review N2: Japanese has no spaces, so the title, the card names and the foot break by phrase (word-break: auto-phrase, ja only; a
+   browser without it breaks as before), in balanced lines (no "ン" alone on the last line, no "海/辺通り" or "ヤ/シ看板") */
+.panel.nc-pop :is(h2,.nc-card > b,.nc-foot){text-wrap:balance}
+:lang(ja) .panel.nc-pop :is(h2,.nc-card > b,.nc-foot){word-break:auto-phrase}
+/* the ja title (nc.place, its phrases ごきげんシティ / 海辺 / 通り) on a phone: the panel fits about 8 of its 11 characters, so the line breaks inside 海辺;
+   the title's width is held to 7.6 em so it breaks after シティ instead */
+html[data-layout="phone"]:lang(ja) .panel.nc-pop h2{max-width:7.6em}
+/* the nc fit step (test_i18n_fit.js): a long German name or word ("Sonnenuntergangstuch", "Sonnenuntergangsfarben") is hyphenated inside its card,
+   never past or onto the card's pencil line (2 px more room for it in the Latin-script languages); a Japanese phrase wider than its card (auto-phrase
+   keeps phrases whole) still breaks inside the card (anywhere also lets the card's centred name shrink to the card) */
+.panel.nc-pop .nc-card > :is(b,.desc,.sh-tip){overflow-wrap:anywhere;hyphens:auto}
+html:is(:lang(de),:lang(fr),:lang(es),:lang(pt),:lang(id)) .panel.nc-pop .nc-card{padding-left:12px;padding-right:12px}

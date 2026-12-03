@@ -1,7 +1,7 @@
 /* ======================= v1.5A: more dogs ======================= */
 const PER_DOG = ['stats', 'bond', 'outfit', 'potty', 'sleeping', 'dishLog', 'buff', 'glowUntil', 'pupUntil', 'tricks'];
 const HOUSE_CAP = { 'Cardboard Box': 1, 'Classic Wooden Doghouse': 2, 'Cozy Cottage': 2, 'Snow Igloo': 2, 'Treehouse Den': 3, 'Royal Castle Kennel': 4,
-  'Little Tea House': 2, 'Beach Hut': 2, 'Camper Van': 3, 'Pumpkin Cottage': 3, 'Lighthouse Kennel': 3, 'Rocket Ship': 3, 'Golden Paw Cottage': 2 }; // v2.4 (v2.24: the Supporter House)
+  'Little Tea House': 2, 'Beach Hut': 2, 'Camper Van': 3, 'Pumpkin Cottage': 3, 'Lighthouse Kennel': 3, 'Rocket Ship': 3, 'Golden Paw Cottage': 2, 'Sunset Bungalow': 2 }; // v2.4 (v2.24: the Supporter House; v2.34: the Sunset Bungalow, never a house for 3)
 const PGN = () => (window.PawGenes && typeof window.PawGenes.phenotype === 'function' ? window.PawGenes : null);
 const D = () => S.dog; // the active dog
 const capacity = () => HOUSE_CAP[S.house] || 1; // how many dogs the current house fits (v2: dog spots also need Bond, see dogSlots)
@@ -17,7 +17,7 @@ const others = () => S.dogs.filter((d) => d.id !== S.activeId && !(awayFromHome(
 function hashId(s) { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function activeOf(s) { return s.dogs.find((d) => d.id === s.activeId) || s.dogs[0]; }
 function dogDefaults(d, s) {
-  d.id = d.id || 'd_' + Math.random().toString(36).slice(2, 9);
+  if (!dogIdOk(d.id)) d.id = freshDogId(s && Array.isArray(s.dogs) ? new Set(s.dogs.map((x) => x && x.id)) : null); // security round: migrate() has already repaired the links of a bad id (dogIdsSafe)
   d.stats = d.stats || { hunger: 70, happy: 70, energy: 80, clean: 80 };
   d.bond = d.bond || { level: 1, pts: 0 };
   d.outfit = d.outfit || { head: null, eyes: null, neck: null, body: null, feet: null, charm: null }; if (!('charm' in d.outfit)) d.outfit.charm = null; if (!('feet' in d.outfit)) d.outfit.feet = null; // v2.24: the feet slot (additive)
@@ -116,7 +116,7 @@ const PACK_SPOTS_PH = { yard: [[222, 596, 'right', 0.58], [930, 438, 'left', 0.5
 function packSpots() { const l = others().map((d) => { const r = rmSt(d); return [r.x, r.y, r.face, rmK(r)]; }), f = rmFreeSpot(); while (f && l.length < Math.min(3, Math.max(0, S.dogs.length - 1))) l.push(f); if (f) l.push(f); return l; }
 function packDogSVG(d, i) {
   rmApplyFixed(d, i); // napping at the door or on its bed, on furniture, the Proud Mum by the chair: those spots still win
-  return `<g class="rmdog packdog hot" data-dog="${d.id}" tabindex="0" role="button" aria-label="${esc(tt('pack.rub_or_tap_to_pet', '{sex, select, female {{name}: rub or tap to pet her} other {{name}: rub or tap to pet him}}', { sex: homeSx(d), name: d.name }))}">${rmPackInner(d, i)}</g>`;
+  return `<g class="rmdog packdog hot" data-dog="${esc(d.id)}" tabindex="0" role="button" aria-label="${esc(tt('pack.rub_or_tap_to_pet', '{sex, select, female {{name}: rub or tap to pet her} other {{name}: rub or tap to pet him}}', { sex: homeSx(d), name: d.name }))}">${rmPackInner(d, i)}</g>`;
 }
 function hmMumIn(d) { return typeof mumInBasket === 'function' && mumInBasket(d); } // a nursing mum is drawn in the nursery basket, not with the pack
 function hmChairOut4(d) { return !!(d.proud && S.place === 'yard' && hmDecorOut('Rocking Chair') && Math.random() < 0.25); } // about 1 in 4 idle picks
@@ -135,7 +135,7 @@ function bindPack() {
   if (typeof fbPackNapFit === 'function') fbPackNapFit(); // v2.5: a pack dog napping on the house bed lies on it, over the bed's front lip
   rmDepth();
 }
-function redrawPackDog(d) { if (!d || d === D()) return; const g = $(`#pack .packdog[data-dog="${d.id}"]`); if (!g) return; const i = others().indexOf(d); g.outerHTML = packDogSVG(d, i); bindPack(); }
+function redrawPackDog(d) { if (!d || d === D()) return; const g = $(`#pack .packdog[data-dog="${esc(d.id)}"]`); if (!g) return; const i = others().indexOf(d); g.outerHTML = packDogSVG(d, i); bindPack(); }
 function packAmbient() {
   if (S.dogs.length < 2 || cur.mode !== 'yard' || busy || !modal.hidden || RM.paused.size || (typeof blOn === 'function' && blOn())) return; // v2.10: quiet during ball play
   const os = others(); if (!os.length) return;
@@ -157,7 +157,7 @@ function greetWalker() {
 /* ---- HUD switcher ---- */
 function renderDogChips() {
   const wrap = $('#hudPack'); if (!wrap) return;
-  wrap.innerHTML = S.dogs.length > 1 ? others().map((d) => `<button class="dchip" data-dog="${d.id}" aria-label="${esc(tt('pack.switch_to', 'Switch to {name}', { name: d.name }))}" title="${esc(d.name)}">${headSVG(d)}<i class="mood ${moodOf(d)}"></i><span class="dsx">${d.sex === 'female' ? '♀' : '♂'}</span></button>`).join('') : '';
+  wrap.innerHTML = S.dogs.length > 1 ? others().map((d) => `<button class="dchip" data-dog="${esc(d.id)}" aria-label="${esc(tt('pack.switch_to', 'Switch to {name}', { name: d.name }))}" title="${esc(d.name)}">${headSVG(d)}<i class="mood ${moodOf(d)}"></i><span class="dsx">${d.sex === 'female' ? '♀' : '♂'}</span></button>`).join('') : '';
   wrap.querySelectorAll('[data-dog]').forEach((b) => { b.onclick = () => switchDog(b.dataset.dog); });
   const md = $('#hudMood'); if (md) md.className = 'mood ' + moodOf(D());
   requestAnimationFrame(() => phChipsFit(wrap)); // test round 17 Nov 2026: the desktop bar too (a stage under 1130 px clips the row, 14_pack.css)
@@ -193,7 +193,7 @@ function phChipsWatch() {
 }
 on('game:ready', phChipsWatch);
 function openPackSheet() {
-  const p = openModal(tt('pack.your_pack', 'Your pack'), `<div class="packpick">${others().map((d) => `<button class="card" data-dog="${d.id}"><span class="pp-head" aria-hidden="true">${headSVG(d)}</span><b>${esc(d.name)} ${sexSym(d.sex)}</b><span class="small">${tt('pack.tap_to_switch', 'Tap to switch')}</span></button>`).join('')}</div>`, { cls: 'packsheet' });
+  const p = openModal(tt('pack.your_pack', 'Your pack'), `<div class="packpick">${others().map((d) => `<button class="card" data-dog="${esc(d.id)}"><span class="pp-head" aria-hidden="true">${headSVG(d)}</span><b>${esc(d.name)} ${sexSym(d.sex)}</b><span class="small">${tt('pack.tap_to_switch', 'Tap to switch')}</span></button>`).join('')}</div>`, { cls: 'packsheet' });
   p.querySelectorAll('[data-dog]').forEach((b) => { b.onclick = () => { SFX.click(); closeModal(); switchDog(b.dataset.dog); }; });
 }
 function chipsKey() { return S.dogs.map((d) => d.id + d.name + d.sex + moodOf(d) + (d.id === S.activeId ? '*' : '') + (awayFromHome() && staysHome(d) ? 'h' : '')).join('|') + '|' + (S.title || ''); }
@@ -378,8 +378,8 @@ function shelterCard(spec, kind) {
     <b>${esc(sr ? spec.name : info.name)} ${sr ? sexSym(spec.sex) : ''}</b>
     <span class="desc">${esc(adBreed(info))}${sr ? ` · ${spec.sex === 'female' ? tt('pack.girl', 'Girl') : tt('pack.boy', 'Boy')} · ${ageText(spec.months)}` : ''}<br>${sr ? esc(tt('pack.coat_and_eyes', '{coat}, {eyes} eyes', { coat: coatShown(coatName, spec.key), eyes: eyeShown(eyes) })) + '<br>' : '' /* v2.23: a starter card says its coat (and eyes) in its colour row */}<i>${esc(sr && spec.trait ? spec.trait : tdata('fallback_dogs.' + info.key + '.personality', info.personality))}</i></span>
     ${kind === 'starter' ? coatPickHTML(spec.key, (shelterCoat[spec.key] || {}).c | 0, (shelterCoat[spec.key] || {}).e | 0, (shelterCoat[spec.key] || {}).id, 'shcp|' + spec.key) : ''}
-    ${kind === 'starter' ? `<div class="wrap" style="justify-content:center"><button class="btn ${sx === 'male' ? 'yes' : ''}" data-shsex="${spec.key}|male" aria-pressed="${sx === 'male'}">${tt('pack.boy', 'Boy')} ♂</button><button class="btn ${sx === 'female' ? 'yes' : ''}" data-shsex="${spec.key}|female" aria-pressed="${sx === 'female'}">${tt('pack.girl', 'Girl')} ♀</button></div>` : ''}
-    ${home ? '<span class="chip own">' + tt('pack.already_home', 'Already home') + '</span>' : `<div class="sr-cardbtns">${sr ? `<button class="btn" data-srmeet="${esc(spec.id)}">${tt('pack.meet', 'Meet')}</button>` : ''}<button class="btn ${blocked ? '' : 'go'}" data-shadopt="${kind}|${spec.id || spec.key}" ${blocked ? 'aria-disabled="true"' : ''}>${kind === 'rescue' ? tt('pack.rescue', 'Rescue') : kind === 'resident' ? tt('pack.adopt', 'Adopt') : tt('pack.adopt_a_starter', 'Adopt a starter')}</button></div>`}</div>`;
+    ${kind === 'starter' ? `<div class="wrap" style="justify-content:center"><button class="btn ${sx === 'male' ? 'yes' : ''}" data-shsex="${esc(spec.key)}|male" aria-pressed="${sx === 'male'}">${tt('pack.boy', 'Boy')} ♂</button><button class="btn ${sx === 'female' ? 'yes' : ''}" data-shsex="${esc(spec.key)}|female" aria-pressed="${sx === 'female'}">${tt('pack.girl', 'Girl')} ♀</button></div>` : ''}
+    ${home ? '<span class="chip own">' + tt('pack.already_home', 'Already home') + '</span>' : `<div class="sr-cardbtns">${sr ? `<button class="btn" data-srmeet="${esc(spec.id)}">${tt('pack.meet', 'Meet')}</button>` : ''}<button class="btn ${blocked ? '' : 'go'}" data-shadopt="${esc(kind)}|${esc(spec.id || spec.key)}" ${blocked ? 'aria-disabled="true"' : ''}>${kind === 'rescue' ? tt('pack.rescue', 'Rescue') : kind === 'resident' ? tt('pack.adopt', 'Adopt') : tt('pack.adopt_a_starter', 'Adopt a starter')}</button></div>`}</div>`;
 }
 // v2.23: redraw the Shelter list where the player was (a Boy / Girl or colour tap on a starter card far down the sheet keeps it in view)
 function shRefresh(p) { const els = (q) => [q, q.querySelector('.panel-body')].filter(Boolean), was = els(p).map((e) => e.scrollTop); const p2 = openShelterList(); els(p2).forEach((e, i) => { e.scrollTop = was[i] || 0; }); }

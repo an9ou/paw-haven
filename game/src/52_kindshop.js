@@ -6,7 +6,7 @@
    are sold nowhere else either (every one carries ks + reward: true, so the Boutique, Barkitecture, the stalls, the markets, the level and Bond lists
    and the journeys skip them). The test copy / dev override: window.__ddShopTest or prefs.shopTest (like __ddFrTest / prefs.frTest).
    Save (additive, v stays 1; v224Fields from migrate() and freshState()):
-     S.shop.owned    ids of one-time things owned through a purchase or a coin buy: 'supporter', 'tokyo', 'cozy', 'robo', 'sprinkler', 'bowl', 'comfort'
+     S.shop.owned    ids of one-time things owned through a purchase or a coin buy: 'supporter', 'tokyo', 'cozy', 'nicecity' (v2.34), 'robo', 'sprinkler', 'bowl', 'comfort'
      S.shop.claimed  purchase ids (Stripe Checkout session ids) granted in this save, so a second poll or a synced save never grants twice
      S.shop.refunded purchase ids whose refund was handled (taken back once)
      S.shop.onceBack the Supporter Pack once a full refund took it back: never for sale again (owner, 13 Nov 2026). Other ids an older build
@@ -26,12 +26,15 @@ const KS_TOKYO = ['Sukajan Jacket', 'Bucket Hat', 'Little Sneakers', 'Paw Tote',
 const KS_COZY_DECOR = ['Cable-Knit Rug', 'Cocoa Mug Lamp', 'Doggy Snow Globe', 'Cardboard Fireplace', 'Woolly Armchair'];
 const KS_COZY_BED = 'Tea-Cosy Bed', KS_HOUSE = 'Golden Paw Cottage', KS_TAG = 'Golden Name Tag';
 const KS_COZY = KS_COZY_DECOR.concat([KS_COZY_BED]);
+// v2.34 Nice City Sunset (V234.md 5): six outfits, the Tokyo Street pattern (CLOTHES rows ks: 'nicecity', reward: true, in 00_core.js)
+const KS_NICE = ['Flamingo Shirt', 'Neon Windbreaker', 'Neon Sun Visor', 'Sunset Shades', 'Paper Flower Lei', 'Little Pool Slides'];
 const KS_LOOK_COINS = 1500, KS_SUP_COINS = 2000, KS_WALK_K = 0.2, KS_GROW_MUL = 1.25; // grow time x0.8
 const KS_TOOLS = ['robo', 'sprinkler', 'bowl'];
 const KS_ITEMS = {
   supporter: { usd: '4.99', tab: 'supporter' },
   tokyo: { usd: '2.99', tab: 'looks', looks: KS_TOKYO },
   cozy: { usd: '2.99', tab: 'looks', looks: KS_COZY },
+  nicecity: { usd: '2.99', tab: 'looks', looks: KS_NICE }, // v2.34 (the Worker's SHOP_ITEMS.nicecity, 299 cents, once)
   robo: { usd: '1.99', tab: 'tools', coins: 10000, prop: 'Robo Scoop' },
   sprinkler: { usd: '0.99', tab: 'tools', coins: 6000, prop: 'Garden Sprinkler' },
   bowl: { usd: '0.99', tab: 'tools', coins: 6000, prop: 'Auto Water Bowl' },
@@ -385,6 +388,7 @@ function ksArt(id) {
   if (I.prop) return ksToolArt(id);
   if (id === 'comfort') return `<span class="ks-trio" style="display:flex;align-items:flex-end;justify-content:center;gap:2px;width:100%;height:100%">${KS_TOOLS.map((t) => `<span style="flex:1 1 0;min-width:0;height:62%">${ksToolArt(t)}</span>`).join('')}</span>`;
   if (id === 'cozy') return ksLookArt(KS_COZY_BED);
+  if (id === 'nicecity') return ksLookArt(KS_NICE[0]); // the Flamingo Shirt card (world/pawart_shop.js, part C); until it lands, the dog wearing it (ksLookArt's fallbacks)
   return ksLookArt(I.looks[0]);
 }
 
@@ -394,6 +398,7 @@ function ksName(id) {
     case 'supporter': return tt('ks.n_supporter', 'Supporter Pack');
     case 'tokyo': return tt('ks.n_tokyo', 'Tokyo Street');
     case 'cozy': return tt('ks.n_cozy', 'Cozy Winter');
+    case 'nicecity': return tt('ks.n_nicecity', 'Nice City Sunset');
     case 'robo': return tt('ks.robo', 'Robo Scoop');
     case 'sprinkler': return tt('ks.sprinkler', 'Garden Sprinkler');
     case 'bowl': return tt('ks.bowl', 'Auto Water Bowl');
@@ -406,6 +411,7 @@ function ksLine(id) {
     case 'supporter': return tt('ks.l_supporter', 'A thank-you pack for helping make the game. Only once, never for coins.');
     case 'tokyo': return tt('ks.l_tokyo', 'Six street outfits, with sneakers for a new Feet slot. Looks only.');
     case 'cozy': return tt('ks.l_cozy', 'Six cosy things for the house, with a tea-cosy bed. Looks only.');
+    case 'nicecity': return tt('ks.l_nicecity', 'Six sunny outfits, with pool slides for the Feet slot. Looks only.');
     case 'robo': return tt('ks.l_robo', 'Tidies one pee or poop at home once a game hour. Never in town.');
     case 'sprinkler': return tt('ks.l_sprinkler', 'Waters a dry veggie plot back to full.');
     case 'bowl': return tt('ks.l_bowl', 'Fills the water bowl and your dog drinks when it is ready.');
@@ -461,7 +467,7 @@ function ksLookCardHTML(n) {
 }
 function ksTabHTML(t) {
   if (t === 'supporter') return ksCardHTML('supporter');
-  if (t === 'looks') return ksCardHTML('tokyo') + KS_TOKYO.map(ksLookCardHTML).join('') + ksCardHTML('cozy') + KS_COZY.map(ksLookCardHTML).join('');
+  if (t === 'looks') return ['tokyo', 'cozy', 'nicecity'].map((id) => ksCardHTML(id) + KS_ITEMS[id].looks.map(ksLookCardHTML).join('')).join(''); // Tokyo Street, Cozy Winter, then Nice City Sunset (V234.md 5)
   if (t === 'tools') return KS_TOOLS.map(ksCardHTML).join('') + (ksAllTools() ? '' : ksCardHTML('comfort')); // the Comfort Kit is not offered once all three are owned
   return ['coins_1k', 'coins_3k', 'coins_8k'].map(ksCardHTML).join('');
 }
@@ -486,6 +492,7 @@ function ksEmailSheet(panel) {
 }
 function ksOpen(tab) {
   if (!ksOn() || !S) return null;
+  const fromNc = tab === 'looks' && !!$('.nc-pop', modal) && !modal.hidden; // v2.34: from the Nice City clothes stall's "Kind shop" button: show its pack
   v224Fields(S); if (KS_TABS.includes(tab)) ksTab = tab;
   SFX.boop(620); audioPlace('shop');
   const duck = typeof gdDuck === 'function' ? gdDuck('sit') : '';
@@ -499,7 +506,13 @@ function ksOpen(tab) {
   p.querySelectorAll('[data-kscoin]').forEach((b) => { b.onclick = () => { SFX.click(); ksCoinBuy(p, b.dataset.kscoin); }; });
   p.querySelectorAll('[data-kslook]').forEach((b) => { b.onclick = () => { SFX.click(); ksCoinBuy(p, b.dataset.kslook); }; });
   const rs = $('#ksRestore', p); if (rs) rs.onclick = () => { SFX.click(); if (ksCashMode() === 'guest') ksEmailSheet(p); else ksRestore(); };
+  if (fromNc) ksShowCard(p, 'nicecity');
   return p;
+}
+// scroll the sheet so one pack card is in view (its own scroller only, never the page)
+function ksShowCard(p, id) {
+  const go = () => { try { const c = p.querySelector(`.ks-card[data-ks="${id}"]`); if (!c || !p.isConnected) return; let sc = c.parentElement; while (sc && sc !== p && !(sc.scrollHeight > sc.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement; if (!sc || (sc === p && !(p.scrollHeight > p.clientHeight + 1))) return; sc.scrollTop += c.getBoundingClientRect().top - sc.getBoundingClientRect().top - 8; } catch (e) { /* the sheet closed */ } };
+  requestAnimationFrame(go);
 }
 // the confirm sheet for a cash price: the item, exactly what you get, the price, where you pay. Resolves true when Pay was tapped
 function ksConfirm(panel, id) {
@@ -556,6 +569,13 @@ function ksLinkSheet(url) {
 }
 // the test copy at test.doodledoggo.app (tools/pages.js --test, owner 18 Nov 2026): payments are off, so Stripe is never opened there
 const ksNoPay = () => typeof window !== 'undefined' && !!window.__ddNoPay;
+// the only page a Pay button opens: Stripe's own Checkout (https, that exact host, no user, no port)
+const KS_PAY_HOST = 'checkout.stripe.com';
+function ksPayUrlOk(u) {
+  if (typeof u !== 'string' || u.length > 2048) return false;
+  let x; try { x = new URL(u); } catch (e) { return false; }
+  return x.protocol === 'https:' && x.hostname === KS_PAY_HOST && !x.port && !x.username && !x.password;
+}
 function ksCheckout(id) {
   if (!KS_ITEMS[id]) return Promise.resolve(false);
   if (ksNoPay()) { toast(KS_SOON(), 'good'); return Promise.resolve(false); }
@@ -566,7 +586,7 @@ function ksCheckout(id) {
   if (w) { try { w.opener = null; w.document.title = 'Stripe'; w.document.body.innerHTML = '<p style="font:18px Georgia,serif;margin:40px;color:#5B3D32">Opening Stripe…</p>'; } catch (e) { /* another origin already */ } }
   const shut = () => { try { if (w && !w.closed) w.close(); } catch (e) { /* gone */ } };
   return clApi('POST', '/shop/checkout', { item: id }).then((r) => {
-    const url = r && r.ok && r.data && typeof r.data.url === 'string' && /^https:\/\//.test(r.data.url) ? r.data.url : null;
+    const url = r && r.ok && r.data && ksPayUrlOk(r.data.url) ? r.data.url : null;
     if (!url) {
       shut(); const code = r && r.data && r.data.error; ksErrToast(code);
       if (code === 'refunded') { const sh = ksShopReady(); if (sh && ksOnceEver(id) && !sh.onceBack.includes(id)) { sh.onceBack.push(id); markDirty(); saveNow(); } if ($('.panel.ks', modal)) ksOpen(); }
@@ -588,6 +608,7 @@ function ksWhere(id) {
   if (I.pack) return tt('ks.where_coins', 'Added to your Paw Coins.');
   if (id === 'tokyo') return tt('ks.where_tokyo', 'Find them in the Wardrobe.');
   if (id === 'cozy') return tt('ks.where_cozy', 'Find them in your house, ready to place.');
+  if (id === 'nicecity') return tt('ks.where_nicecity', 'Find them in the Wardrobe.');
   return tt('ks.where_tool', 'Working at home now. You can switch it off in Settings.');
 }
 // a coin pack in a delivery: its own size (an old pack restored on a new device is its old size), and how it split when it settled a refund
@@ -650,7 +671,7 @@ function ksPoll(force) {
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ksPoll(false); });
 // a coin buy: a look (KS_LOOK_COINS) or a tool (its own price), through the same coin window as every shop. Never the Supporter Pack or coins
 async function ksCoinBuy(panel, n) {
-  const tool = KS_TOOLS.includes(n), look = KS_TOKYO.includes(n) || KS_COZY.includes(n); if (!tool && !look) return false;
+  const tool = KS_TOOLS.includes(n), look = KS_TOKYO.includes(n) || KS_COZY.includes(n) || KS_NICE.includes(n); if (!tool && !look) return false;
   const price = tool ? KS_ITEMS[n].coins : KS_LOOK_COINS, owned = tool ? ksTool(n) : ksLookOwned(n), nm = tool ? ksName(n) : homeName(n);
   const c = CLOTHES.find((x) => x.n === n);
   const q = await buyWindow(panel, { art: tool ? ksToolArt(n) : ksLookArt(n), name: nm, desc: tool ? ksLine(n) : c ? shPerk(c) : '', price, stack: false, one: true, owned, have: owned ? 1 : 0, haveLabel: tt('shop.owned', 'Owned') });
@@ -673,13 +694,13 @@ async function ksCoinBuy(panel, n) {
 function ksExpose() {
   if (!window.__paw || window.__paw.ks) return;
   window.__paw.ks = {
-    on: () => ksOn(), live: SHOP_LIVE, newsDate: NEWS_V224.date, items: KS_ITEMS, tokyo: KS_TOKYO.slice(), cozy: KS_COZY.slice(), LOOK: KS_LOOK_COINS,
+    on: () => ksOn(), live: SHOP_LIVE, newsDate: NEWS_V224.date, items: KS_ITEMS, tokyo: KS_TOKYO.slice(), cozy: KS_COZY.slice(), nice: KS_NICE.slice(), LOOK: KS_LOOK_COINS,
     grant: (l, g) => ksGrant(l, g), cashMode: () => ksCashMode(), bowlWait: () => shWaterWait() + KS_BOWL_GRACE, fields: (s) => v224Fields(s), sup: () => ksSup(), tool: (t) => ksTool(t), toolOn: (t) => ksToolOn(t), owned: (id) => ksOwnedId(id), look: (n) => ksLookOwned(n),
     walkBonus: (n) => (ksSup() ? Math.floor(Math.max(0, +n || 0) * KS_WALK_K) : 0), growMul: () => ksGrowMul(), gift2: (ym, d) => ksGift2(ym, d), gift2Claim: () => ksGift2Claim(), gift2Can: () => ksGift2Can(),
     open: (t) => ksOpen(t), confirm: (id) => { const p = $('.panel.ks', modal) || ksOpen(); return p ? (ksConfirm(p, id), true) : false; }, coinBuy: (n) => { const p = $('.panel.ks', modal) || ksOpen(); return p ? ksCoinBuy(p, n) : false; },
     tick: () => { ksLastMin = -1; ksTick(); }, robo: () => ksRoboTick(), bowl: () => ksBowlTick(), gardenCtx: () => ksGardenCtx(), checkout: (id) => ksCheckout(id), restore: (m) => ksRestore(m), poll: (f) => ksPoll(f),
     garden: (h, w) => gardenAdvance({ steps: h || 1, stepWeather: w || 'cloudy' }), rec: () => { KS_REC = []; return true; }, acts: () => (KS_REC || []).slice(),
-    debt: () => ksDebt(), settleNote: (d) => ksSettleNote(d), settleTake: () => ksSettleTake(), refundedId: (id) => ksRefundedId(id), nominal: (p) => ksNominal(p), packsAt: KS_PACKS_AT,
+    debt: () => ksDebt(), payUrlOk: (u) => ksPayUrlOk(u), settleNote: (d) => ksSettleNote(d), settleTake: () => ksSettleTake(), refundedId: (id) => ksRefundedId(id), nominal: (p) => ksNominal(p), packsAt: KS_PACKS_AT,
     addCoins: (n, raw) => addCoins(n, { raw: !!raw }), addCoinsD: (n, raw) => addCoinsD(n, { raw: !!raw }), delivered: (out) => ksDelivered(out), grantToast: (out) => ksGrantToast(out), gotLine: (id, g) => ksGotLine(id, g), errToast: (c) => ksErrToast(c), paused: () => ksPaused(), pause: (on) => { ksPauseUid = on ? ksAcct() : null; return ksPaused(); }
   };
 }

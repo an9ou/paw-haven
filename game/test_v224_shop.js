@@ -198,7 +198,7 @@ run('v224_shop', async (t) => {
     K.open('looks'); await new Promise((r) => setTimeout(r, 200));
     const tk = document.querySelector('#modal [data-ks="tokyo"]');
     o.tokRef = !!tk && !tk.querySelector('.ks-refunded') && !!(tk.querySelector('[data-kscash]') || tk.querySelector('.ks-yours')); // for sale again (Yours when every look was bought with coins)
-    o.lookCoins = document.querySelectorAll('#modal [data-kslook]').length + document.querySelectorAll('#modal [data-kslookcard] .ks-yours').length === 12;
+    o.lookCoins = document.querySelectorAll('#modal [data-kslook]').length + document.querySelectorAll('#modal [data-kslookcard] .ks-yours').length === 18; // Tokyo Street, Cozy Winter and (v2.34) Nice City Sunset, six each
     K.open('tools'); await new Promise((r) => setTimeout(r, 200));
     const kit = document.querySelector('#modal [data-ks="comfort"]');
     o.kit = !kit || (!kit.querySelector('.ks-refunded') && !!kit.querySelector('[data-kscash]'));

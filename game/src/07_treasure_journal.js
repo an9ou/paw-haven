@@ -156,7 +156,7 @@ function famChip(r) {
   const who = r.family || r.owner; return `<span class="fchip npc">${who ? esc(tt('journal.chip_with', 'With {family}', { family: shortFam(who) })) : tt('journal.chip_town_dog', 'Town dog')}</span>`;
 }
 function pdogTabs(selId) {
-  return S.dogs.length > 1 ? `<div class="tabs pdogs" role="tablist">${S.dogs.map((d) => `<button class="btn" role="tab" data-pdog="${d.id}" aria-selected="${d.id === selId}"><span class="ic">${headSVG(d)}</span>${esc(d.name)} ${d.sex === 'female' ? '♀' : '♂'}</button>`).join('')}</div>` : '';
+  return S.dogs.length > 1 ? `<div class="tabs pdogs" role="tablist">${S.dogs.map((d) => `<button class="btn" role="tab" data-pdog="${esc(d.id)}" aria-selected="${d.id === selId}"><span class="ic">${headSVG(d)}</span>${esc(d.name)} ${d.sex === 'female' ? '♀' : '♂'}</button>`).join('')}</div>` : '';
 }
 
 /* ---------- Family tab ---------- */

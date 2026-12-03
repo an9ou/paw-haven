@@ -533,7 +533,7 @@ function tkOwned(it) { return it.cat === 'decor' ? !!(S.decor && S.decor[it.n]) 
 function tkShop() {
   if (!S || !TK_SOUVENIRS[S.place]) return null;
   const items = tkSouvenirItems(S.place);
-  const card = (it) => `<div class="sitem" data-cat="${it.cat}"><span class="art">${itemArt(it.n)}</span><b>${esc(tkItemName(it))}</b><span class="desc">${esc(it.desc)}</span>${priceHTML(it.price)}${tkOwned(it) ? `<span class="chip own">${esc(tt('tokyo.owned', 'Owned'))}</span>` : `<button class="btn yes" data-tkbuy="${esc(it.n)}">${esc(tt('tokyo.buy', 'Buy'))}</button>`}</div>`;
+  const card = (it) => `<div class="sitem" data-cat="${esc(it.cat)}"><span class="art">${itemArt(it.n)}</span><b>${esc(tkItemName(it))}</b><span class="desc">${esc(it.desc)}</span>${priceHTML(it.price)}${tkOwned(it) ? `<span class="chip own">${esc(tt('tokyo.owned', 'Owned'))}</span>` : `<button class="btn yes" data-tkbuy="${esc(it.n)}">${esc(tt('tokyo.buy', 'Buy'))}</button>`}</div>`;
   const p = openModal(tt('tokyo.souv_title', 'Souvenirs'), `<p class="small">${esc(tt('tokyo.souv_intro', '"Only here, only in Tokyo." You have {coins} Paw Coins.', { coins: fmtC(S.coins) }))}</p><div class="shopgrid">${items.map(card).join('')}</div>`, { cls: 'shop tk-shop' });
   p.querySelectorAll('[data-tkbuy]').forEach((b) => { b.onclick = () => tkShopBuy(b.dataset.tkbuy, p); });
   return p;

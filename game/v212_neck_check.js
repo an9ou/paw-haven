@@ -13,7 +13,7 @@ const vm = require('vm');
 const MK = [
   ['  // neck: a short tube from the chest to the head, behind the body\n', 'h._m0=h.acc.length;'],
   ['  if(!sheet)drawEars(h,s,L,HT,false);', 'h._m1=h.acc.length;'],
-  ['  if(s.topknot&&!hat&&', 'h._m1b=h.acc.length;'],
+  ['  if(s.topknot&&', 'h._m1b=h.acc.length;'],
   ['  {const a0=h.acc.length;drawFace(h,s,L,HT);', 'h._m2=h.acc.length;'],
   ['  if(!sheet)drawEars(h,s,L,HT,true);', 'h._m3=h.acc.length;'],
   ["  if(body==='Ghost Sheet'){drawGhost", 'h._m4=h.acc.length;']];

@@ -10,7 +10,7 @@
    PawArt.prop(id, o)                  the Cozy Winter decor, by the game's HM_DECOR prop ids: ksrug 'Cable-Knit Rug' 240x80 (flat floor rug),
                                        kslamp 'Cocoa Mug Lamp' 100x140 {lit}, ksglobe 'Doggy Snow Globe' 120x140, ksfireplace 'Cardboard Fireplace' 160x160,
                                        ksarmchair 'Woolly Armchair' 160x150; ksrobo: the Robo Scoop rolling in the yard, 60x50, {k: 0..2} (wheels turn, antenna nods)
-   PawArt.item(name)                   64 item cards: the 7 wearables, the 5 decorations, the Tea-Cosy Bed, the Golden Paw Cottage
+   PawArt.item(name)                   64 item cards: the 7 wearables, the 5 decorations, the Tea-Cosy Bed, the Golden Paw Cottage; v2.34: the six Nice City Sunset looks (PawArt.SHOP.NAMES.nicecity)
    PawArt.SHOP.prop(name)    the shop sheet's pictures: 'Golden Name Tag' 120x120, 'Founding Friend Badge' 120x120, 'Thank-You Letter' 140x120,
                              'Robo Scoop' 120x120, 'Garden Sprinkler' 120x120, 'Auto Water Bowl' 120x120, and the decor and bed by name (or by prop id)
                              (PawArt.SHOP.VB[name] holds each viewBox)
@@ -568,6 +568,45 @@ ITEM['Lucky Cat Charm']=function(b){b.raw(b.st('M8 12Q32 34 56 12',TK.red,3));
   b.sh([[x-R,y-R*.2],[x-R*.95,y-R*1.4],[x-R*.3,y-R*.85],[x+R*.3,y-R*.85],[x+R*.95,y-R*1.4],[x+R,y-R*.2],[x+R*.8,y+R*.8],[x-R*.8,y+R*.8]],'#FFFFFF',{k:.1,hatch:0,hl:0,lw:.85,base:'#FFFFFF'});
   b.raw(b.st(`M${x-7} ${y-3}l4 -1M${x+3} ${y-4}l4 1`,INK,1.2),'top');b.dot(x-9,y-12,1.4,'#FF9EB8','top');b.dot(x+9,y-12,1.4,'#FF9EB8','top');
   b.sh(E(x,y+5,3.2,3.2,10),GLD,{k:0,hatch:0,hl:0,lw:.6,top:1});b.sh(E(x+R+2,y-9,4,5,10),'#FFFFFF',{k:.1,hatch:0,hl:0,lw:.7,top:1});b.ex('spark',56,48,3.4,'#FFE07A')};
+/* v2.34 the Nice City Sunset pack (V234.md 5, 7): the six looks laid flat, in the wearables' colours (dogs/pawart_dogs.js NC). No lettering on any of them */
+const NCK={pink:'#FF5FA2',pinkD:'#D63F80',pinkL:'#FFB3D1',teal:'#2EC4B6',tealD:'#16857C',tealL:'#9BE7DE',purple:'#8A5CC8',purpleL:'#C9B3EA',
+  orange:'#FF9A3C',yellow:'#FFD84A',fl:'#FF8DB5',flL:'#FFC4DA',leaf:'#3FA45A',leafD:'#22703A',beak:'#FFF1D6',tip:'#2E2832'};
+function ncFlam(b,x,y,s){// a tiny flamingo for the shirt: a pink body, an S neck, a round head, a dark beak tip, one leg
+  b.ln([[x,y+s*.5],[x,y+s*1.6]],{w:.9,col:INK,top:1});b.raw(b.st(`M${R1(x+s*.6)} ${R1(y-s*.2)}Q${R1(x+s*1.2)} ${R1(y-s*1.2)} ${R1(x+s*.6)} ${R1(y-s*1.7)}`,NCK.fl,Math.max(1.2,s*.45)),'top');
+  b.sh(E(x,y,s,s*.62,10),NCK.fl,{k:.1,hatch:0,hl:0,lw:.5,top:1});b.sh(E(x+s*.65,y-s*1.85,s*.36,s*.34,8),NCK.fl,{k:.05,hatch:0,hl:0,lw:.45,top:1});b.dot(x+s*1.05,y-s*1.7,s*.2,NCK.tip,'top')}
+ITEM['Flamingo Shirt']=function(b){// a loose teal holiday shirt: short sleeves, a pale camp collar, white buttons (one undone), pink flamingos, palm leaves
+  b.sh([[18,10],[6,18],[2,30],[12,33],[15,26],[16,56],[48,56],[49,26],[52,33],[62,30],[58,18],[46,10],[39,10],[32,18],[25,10]],NCK.teal,{k:.06,sh:NCK.tealD,base:NCK.tealL,
+    marks:[{pts:leafP(20,44,13,6,-.5),fill:NCK.leaf},{pts:leafP(44,22,11,5,2.4),fill:NCK.leaf}]});
+  [[[24,9],[32,19],[27,22],[19,12]],[[40,9],[32,19],[37,22],[45,12]]].forEach(P=>b.sh(P,'#D8FFF8',{k:.05,hatch:0,hl:0,lw:.7,base:'#FFFFFF',top:1}));
+  b.ln([[32,20],[32,55]],{w:.9,col:NCK.tealD});[[32,28],[32,42],[32,49]].forEach(([x,y])=>b.dot(x,y,1.5,'#FFFFFF','top'));b.raw(b.st('M30.6 35.2h2.8',INK,1.1),'top');
+  ncFlam(b,23,32,3.4);ncFlam(b,42,40,3)};
+ITEM['Neon Windbreaker']=function(b){// a crinkly teal jacket with a purple block and a pink block (marks inside its outline, a seam between), a white zip with a pull
+  b.sh([[18,10],[8,22],[4,48],[11,50],[15,30],[16,56],[48,56],[49,30],[53,50],[60,48],[56,22],[46,10],[39,10],[32,16],[25,10]],NCK.teal,{k:.06,sh:NCK.tealD,base:NCK.tealL,
+    marks:[{pts:[[0,34],[33,34],[33,64],[0,64]],fill:NCK.purple,k:0},{pts:[[33,34],[64,34],[64,64],[33,64]],fill:NCK.pink,k:0}],
+    inner:b.st('M2 34H62',INK,1.1,.6)+b.st('M20 20l3 2 3-2M40 24l3 2 3-2M22 44l3 2 3-2',INK,1,.4)});
+  b.sh(ribbon([[24,11],[32,16],[40,11]],[3.6,3.6,3.6]),NCK.tealD,{k:1/6,hatch:0,hl:0,lw:.6,top:1});
+  b.ln([[32,17],[32,55]],{w:2.6,col:INK,top:1});b.ln([[32,17],[32,55]],{w:1.3,col:'#FFFFFF',top:1});b.sh(RR(30.4,22,3.2,6,1),'#FFFFFF',{k:0,hatch:0,hl:0,lw:.5,top:1});
+  b.ex('spark',58,10,3.2,'#FFE07A')};
+ITEM['Neon Sun Visor']=function(b){// three-quarter view (art review 3: it read as a bowl): the pink band's back, a long teal peak out to the front left, the band's front over its root
+  const ring=(a0,a1)=>{const P=[];for(let i=0;i<=10;i++){const a=a0+(a1-a0)*i/10;P.push([38+Math.cos(a)*19,22+Math.sin(a)*8])}return P},back=ring(Math.PI*1.02,Math.PI*1.98),front=ring(Math.PI*.04,Math.PI*.96);
+  b.ln(back,{w:7.2,col:INK});b.ln(back,{w:4.6,col:NCK.pink});
+  b.sh([[56,25],[52,34],[40,44],[22,50],[6,48],[8,38],[20,28],[38,30]],NCK.teal,{k:.25,hatch:0,hl:0,lw:.85,base:NCK.tealL,inner:b.st('M52 36Q40 47 8 47',NCK.tealD,2.4,.7)+b.st('M22 34Q30 38 44 36','#FFFFFF',1.4,.6)});
+  b.ln(front,{w:7.2,col:INK,top:1});b.ln(front,{w:4.6,col:NCK.pink,top:1});b.ln(ring(Math.PI*.2,Math.PI*.8),{w:1.3,col:NCK.pinkL||'#FFB3D1',top:1});
+  b.ex('spark',56,12,3.2,'#FFE07A')};
+ITEM['Sunset Shades']=function(b){// square pink frames, each lens three outlined stripes: yellow, orange, deep pink
+  b.raw(b.st('M27 28Q32 24 37 28M6 26L1 22M58 26L63 22',INK,3.6)+b.st('M27 28Q32 24 37 28M6 26L1 22M58 26L63 22',NCK.pink,1.8));
+  [[16,32],[48,32]].forEach(([x,y])=>{b.sh(RR(x-11,y-10,22,20,4),NCK.pink,{k:.05,hatch:0,hl:0,lw:.85,base:NCK.pinkL});
+    [[0,NCK.yellow],[1,NCK.orange],[2,NCK.pinkD]].forEach(([i,c])=>b.sh([[x-7.6,y-6.6+i*4.6],[x+7.6,y-6.6+i*4.6],[x+7.6,y-2+i*4.6],[x-7.6,y-2+i*4.6]],c,{k:0,hatch:0,hl:0,lw:.5,top:1}));
+    b.raw(b.st(`M${x-6} ${y-4.6}h4`,'#FFFFFF',1.4,.9),'top')});
+  b.ex('spark',56,50,3.2,'#FFE07A')};
+ITEM['Paper Flower Lei']=function(b){// a string loop of paper flowers in pink, yellow and teal (paper: nothing to nibble)
+  const C=[[NCK.pink,NCK.yellow],[NCK.yellow,NCK.orange],[NCK.teal,NCK.yellow],[NCK.pinkL,NCK.pinkD]],pts=[];for(let i=0;i<9;i++){const a=-Math.PI*.1+i/9*Math.PI*2;pts.push([32+Math.cos(a)*21,33+Math.sin(a)*17])}
+  b.loop(E(32,33,21,17,24),{w:1.2});pts.forEach(([x,y],i)=>{const [c,m]=C[i%4];b.sh(flowerP(x,y,6.4,5,i*.4),c,{k:.15,hatch:0,hl:0,lw:.6,dr:.2});b.dot(x,y,1.7,m)});
+  b.ex('spark',58,8,3.2,'#FFE07A')};
+function slideCard(b,x,y,s){const P=(pts)=>pts.map(([u,v])=>[x+u*s,y+v*s]);
+  b.sh(P([[-1.05,.08],[1.7,.08],[1.95,.26],[1.75,.5],[-1.1,.5]]),NCK.teal,{k:.2,hatch:0,hl:0,lw:.75,base:NCK.tealL});
+  b.sh(P([[-.3,-.6],[.8,-.66],[1.1,.14],[-.48,.14]]),NCK.pink,{k:.15,hatch:0,hl:0,lw:.75,base:NCK.pinkL});b.raw(b.st(`M${R1(x-.05*s)} ${R1(y-.3*s)}h${R1(.7*s)}`,'#FFFFFF',1.2,.8),'top')}
+ITEM['Little Pool Slides']=function(b){slideCard(b,14,24,9);slideCard(b,41,24,9);slideCard(b,12,46,9.4);slideCard(b,40,46,9.4);b.ex('spark',58,10,3.2,'#FFE07A')};
 // the decor, the bed and the house: their own art fitted into the 64 box (crop [x, y, w, h] of the art)
 function fitCard(b,svg,crop){const [x,y,w,h]=crop,k=Math.min(60/w,54/h),W=w*k,H=h*k,t=svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');
   b.raw(`<svg x="${R1(32-W/2)}" y="${R1(34-H/2)}" width="${R1(W)}" height="${R1(H)}" viewBox="${crop.join(' ')}" overflow="hidden">${t}</svg>`)}
@@ -597,6 +636,7 @@ PA.SHOP={
   frame,tag,VB:Object.assign({},VB),PROPS:Object.assign({},PID),
   NAMES:{supporter:['Golden Paw Cottage','Golden Name Tag','Founding Friend Badge','Thank-You Letter'],perks:['walkcoins','cropsfast','giftplus'],coins:['coins1','coins3','coins8'],
     tools:['Robo Scoop','Garden Sprinkler','Auto Water Bowl'],tokyo:['Sukajan Jacket','Bucket Hat','Little Sneakers','Paw Tote','Round Shades','Lucky Cat Charm'],
+    nicecity:['Flamingo Shirt','Neon Windbreaker','Neon Sun Visor','Sunset Shades','Paper Flower Lei','Little Pool Slides'],
     winter:['Cable-Knit Rug','Cocoa Mug Lamp','Doggy Snow Globe','Tea-Cosy Bed','Cardboard Fireplace','Woolly Armchair']}
 };
 })();

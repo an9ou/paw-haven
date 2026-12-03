@@ -41,7 +41,8 @@ const FR_DECOR = [
   'Ghost Lantern String', 'Pumpkin Fairy Lights', 'Friendly Fence Web', 'Cardboard Black Cat', 'Cauldron Planter', 'Felt Fir Tree', 'Yard Snowman', 'Candy-Cane Fairy Lights', 'Present Pile', 'Star Lantern',
   'Bird Bath', 'Flower Barrel', 'String Lights', 'Garden Bench', 'Hammock', 'Wind Chime', 'Sandbox', 'Stepping Stones', 'Paper Snowflake Garland', 'Felt Holly Wreath', 'Red Wooden Sled', 'Kadomatsu Pair',
   'Paw-Print Pennant', // v2.25.5 gift codes: the promo-code look, FR_DECOR 31 (live on main since v2.25.5; the Worker's FR_LIM.decor 32 there, 36 with v2.26)
-  'Tug Post', 'Puddle Pool', 'Play Tunnel', 'Bubble Fountain' // v2.26 Yard visitors: the four yard toys, appended after the Pennant (32-35; 54_visitors.js)
+  'Tug Post', 'Puddle Pool', 'Play Tunnel', 'Bubble Fountain', // v2.26 Yard visitors: the four yard toys, appended after the Pennant (32-35; 54_visitors.js)
+  'Neon Palm Sign', 'Sunset Deckchair', 'Felt Palm Tree', 'Little Boombox', 'Plastic Flamingo Pair', 'Coconut Water Bowl' // v2.34 Nice City (36-41; 61_nicecity.js, the Worker's FR_LIM.decor 42)
 ];
 // the length of FR_DECOR that the deployed gift-codes Worker takes (its FR_LIM.decor 32: no older Worker is live). It refuses the whole snapshot
 // when one index is past it, so if PUT /friends/yard says bad while newer items are out (a v2.26 toy, index 32+), frAfterPush sends the same yard once
@@ -54,15 +55,17 @@ function frDecorLive(n) {
   return true;
 }
 /* append only, never reorder: the Worker validates indices */
-const FR_HOUSES = ['Cardboard Box', 'Classic Wooden Doghouse', 'Cozy Cottage', 'Snow Igloo', 'Treehouse Den', 'Royal Castle Kennel', 'Little Tea House', 'Beach Hut', 'Camper Van', 'Pumpkin Cottage', 'Lighthouse Kennel', 'Friendly Haunted Kennel', 'Gingerbread Kennel', 'Rocket Ship', 'Golden Paw Cottage']; // v2.24: + the Supporter House (the Worker's FR_LIM.houses 15)
+const FR_HOUSES = ['Cardboard Box', 'Classic Wooden Doghouse', 'Cozy Cottage', 'Snow Igloo', 'Treehouse Den', 'Royal Castle Kennel', 'Little Tea House', 'Beach Hut', 'Camper Van', 'Pumpkin Cottage', 'Lighthouse Kennel', 'Friendly Haunted Kennel', 'Gingerbread Kennel', 'Rocket Ship', 'Golden Paw Cottage', 'Sunset Bungalow']; // v2.24: + the Supporter House (the Worker's FR_LIM.houses 15); v2.34: + the Sunset Bungalow (16)
 /* append only, never reorder: the Worker validates indices.
-   FOOD in table order except Fresh Water, then Wild Berries and Duck's Picnic Sandwich, then the 6 seed packets, then the 6 crops. No Golden Bone. */
+   FOOD in table order except Fresh Water, then Wild Berries and Duck's Picnic Sandwich, then the 6 seed packets, then the 6 crops. No Golden Bone.
+   v2.34: then the FOOD rows that came later (the two Nice City treats, nc). */
 const FR_GIFTS = [
   'Basic Kibble', 'Puppy Kibble', 'Bone-shaped Biscuit', 'Chicken & Rice Bowl', 'Salmon Pâté', 'Pupcake', 'Carrot Sticks', 'Apple Slices', 'Blueberry Bites', 'Seedless Watermelon Cubes',
   'Sweet Potato Chews', 'Pumpkin Purée', 'Turkey Meatballs', 'Baked Pumpkin Wedges', 'Sweet Potato Coins', 'Warm Bone Broth', 'Ghost Biscuits', 'Candy Corn Carrots', 'Monster Meatball', 'Pumpkin Patch Pupcake',
   'Apple Monster Biscuits', 'Sweet Potato Bones', 'Frozen Yoghurt Ghosts', 'Warm Carob Cup', 'Snowflake Oat Cookies', 'Snow Day Stew', 'Pup Kinton', 'Reindeer Crunch', 'Turkey & Cranberry Bites', 'Frozen Yoghurt Snowballs',
   'Sweet Potato Strip', 'Dog Senbei', 'Frozen Pupsicle', 'Wild Berries', "Duck's Picnic Sandwich", 'Pea Seeds', 'Spinach Seeds', 'Carrot Seeds', 'Blueberry Seeds', 'Sweet Potato Seeds', 'Pumpkin Seeds',
-  'Peas', 'Spinach', 'Carrot', 'Blueberries', 'Sweet Potato', 'Pumpkin'
+  'Peas', 'Spinach', 'Carrot', 'Blueberries', 'Sweet Potato', 'Pumpkin',
+  'Frozen Mango Pops', 'Banana Palm Biscuits' // v2.34 Nice City: FOOD rows from v2.34 on go after the crops (47-48; the Worker's FR_LIM.gifts 49)
 ];
 const FR_ALPH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const FR_LINK = 'https://doodledoggo.app/f/';
@@ -917,10 +920,13 @@ function frDecorArt(n) {
   const D = HM_DECOR[n], glows = D.lit || D.prop === 'hwlanterns', lit = glows && isNight(), a = glows ? art('prop', D.prop, { lit }) : art('prop', D.prop);
   return `<svg viewBox="0 0 ${D.vb[0]} ${D.vb[1]}" xmlns="http://www.w3.org/2000/svg">${place(propTint(a, lit, false), 0, 0, D.vb[0], D.vb[1])}</svg>`;
 }
+// v2.34: a crowded yard (28_home.js hoCrowdS) draws every decoration at 90% as its owner sees it, from the same list (the snapshot holds 40 at most:
+// 40 or more is crowded either way)
 function frDecorSVG(list) {
+  const s = typeof hoCrowdS === 'function' ? hoCrowdS(list.map((d) => d.n)) : 1;
   const rows = list.map((d, i) => { const at = HM_DECOR[d.n].at; return { d, i, w: at[2], h: at[3], l: hoLayer(d.n) }; });
   rows.sort((a, b) => a.l - b.l || (a.l === 2 ? a.d.y + a.h - (b.d.y + b.h) : 0) || a.i - b.i); // wall, flat, then by the bottom edge (hoOrder)
-  return rows.map((o) => `<g class="fr-decor" data-frdecor="${esc(o.d.n)}">${place(frDecorArt(o.d.n), o.d.x, o.d.y, o.w, o.h)}</g>`).join('');
+  return rows.map((o) => `<g class="fr-decor" data-frdecor="${esc(o.d.n)}">${place(frDecorArt(o.d.n), ...(typeof hoDrawAt === 'function' ? hoDrawAt(o.d.n, o.d.x, o.d.y, s) : [o.d.x, o.d.y, o.w, o.h]))}</g>`).join('');
 }
 function frStampSVG() {
   let svg = '';
@@ -1719,7 +1725,8 @@ function frExpose() {
     orderOk: () => {
       const food = FOOD.filter((f) => f.n !== 'Fresh Water').map((f) => f.n);
       const seeds = CROPS_FB.map((c) => c.seedItem), crops = CROPS_FB.map((c) => c.item);
-      const want = food.concat(['Wild Berries', "Duck's Picnic Sandwich"], seeds, crops);
+      const late = FOOD.filter((f) => f.nc).map((f) => f.n); // v2.34: the FOOD rows added after the list was cut follow the crops, in table order
+      const want = food.filter((n) => !late.includes(n)).concat(['Wild Berries', "Duck's Picnic Sandwich"], seeds, crops, late);
       const decor = Object.keys(HM_DECOR).filter((n) => (HM_DECOR[n].room || 'yard') === 'yard');
       return { gifts: FR_GIFTS.join('|') === want.join('|') && !FR_GIFTS.includes('Golden Bone') && !FR_GIFTS.includes('Fresh Water'), decor: FR_DECOR.join('|') === decor.join('|'), houses: FR_HOUSES.join('|') === HOUSES.map((h) => h.n).join('|'), /* v2.24: the Supporter House is in (FR_HOUSES and the Worker's FR_LIM.houses grow together) */ notes: FR_NOTES.length === 13 && FR_NOTES_OLD === 12, n: { notes: FR_NOTES.length, gifts: FR_GIFTS.length, decor: FR_DECOR.length, houses: FR_HOUSES.length } };
     },

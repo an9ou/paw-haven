@@ -53,7 +53,10 @@ const FOOD = [
   // v2.11 Tokyo Trip (V211.md section 5.3): the Nakamise treats in Asakusa, served there like the café (tokyo + fest 'tokyo': never in a town shop or stall)
   { n: 'Sweet Potato Strip', fest: 'tokyo', tokyo: true, price: 15, hunger: 10, happy: 10, snack: true, v211: true, tip: 'Steamed and dried plain sweet potato, nothing added. Cut it into small strips so it is not a choking piece.', note: '+10 Hunger, +10 Happiness. A chewy Asakusa favourite, made for dogs.' },
   { n: 'Dog Senbei', fest: 'tokyo', tokyo: true, price: 12, hunger: 5, happy: 10, snack: true, v211: true, tip: 'A plain rice cracker made for dogs, with no salt and no soy sauce. The ones people eat are far too salty.', note: '+5 Hunger, +10 Happiness. A crunchy round rice cracker.' },
-  { n: 'Frozen Pupsicle', price: 22, hunger: 15, happy: 20, energy: 10, cool: 60, snack: true, v24: true, tip: 'Frozen plain yoghurt and fruit, no xylitol ever. Let it soften a little for small dogs.', note: '+15 Hunger, +20 Happiness, +10 Energy. Cools a hot dog for 1 game hour.' }
+  { n: 'Frozen Pupsicle', price: 22, hunger: 15, happy: 20, energy: 10, cool: 60, snack: true, v24: true, tip: 'Frozen plain yoghurt and fruit, no xylitol ever. Let it soften a little for small dogs.', note: '+15 Hunger, +20 Happiness, +10 Energy. Cools a hot dog for 1 game hour.' },
+  // v2.34 Nice City (V234.md 2): sold only at Rosa's stalls on the Nice City Boardwalk, all year (fest 'nicecity' keeps them off every shop and stall, nc is what the stall reads)
+  { n: 'Frozen Mango Pops', fest: 'nicecity', nc: true, cold: true, price: 12, hunger: 10, happy: 10, snack: true, tip: 'Mango with the stone and skin taken out, blended with plain yoghurt and frozen. The stone is a choking risk, so not one goes in.', note: '+10 Hunger, +10 Happiness. Cold little paws of mango and plain yoghurt.' },
+  { n: 'Banana Palm Biscuits', fest: 'nicecity', nc: true, price: 10, hunger: 10, happy: 5, snack: true, tip: 'Oat flour and mashed banana, with no sugar and no sweetener. Sweeteners like xylitol are not safe for dogs, so these have none.', note: '+10 Hunger, +5 Happiness. Little biscuits shaped like palm trees.' }
 ];
 const TOYS = [
   { n: 'Tennis Ball', price: 40, bond: 1, note: 'Ball play: 2 coins per return.' },
@@ -89,6 +92,10 @@ const TOYS = [
   { n: 'Squeaky Ghost', fest: 'halloween', ed: 2026, fm: true, price: 50, bond: 1, note: 'Fetch: a soft little ghost that squeaks when it lands. Ball play, 2 coins a return.' },
   /* v2.11 Tokyo Trip: the Tokyo Tower souvenir stand only (tokyo + fest 'tokyo'), with its own play game in mods/toys.js */
   { n: 'Shinkansen Plush', fest: 'tokyo', tokyo: true, price: 80, bond: 1, v211: true, note: 'Zoom: a soft bullet train to roll along the ground and chase. +Happiness.' },
+  /* v2.34 Nice City (V234.md 2): Rosa's toy stall only (fest 'nicecity', nc). The flamingo and the pineapple play older toy games (mods/toys.js HM_TOY_GAME), the ball is ball play (NC_BALLS, 61_nicecity.js) */
+  { n: 'Squeaky Flamingo', fest: 'nicecity', nc: true, price: 1000, bond: 1, note: 'Squeeze: a pink flamingo with a bendy neck that squeaks. +Happiness.' },
+  { n: 'Pineapple Plush', fest: 'nicecity', nc: true, price: 1000, bond: 1, note: 'Nap buddy: a soft plush pineapple, nothing spiky. +10% nap Energy.' },
+  { n: 'Sunset Beach Ball', fest: 'nicecity', nc: true, price: 1200, bond: 1, note: 'Fetch: a light striped beach ball in sunset colours. 2 coins per return.' }
 ];
 const CLOTHES = [
   { n: 'Red Bandana', slot: 'neck', price: 50, bond: 1, perk: '+1 dog friend on every walk.' },
@@ -183,7 +190,20 @@ const CLOTHES = [
   // shop, market, stall, level and Bond list off them; bond 1 keeps them off the Bond-up cards). Looks only: the perk is flavour. Drawn in dogs/pawart_dogs.js (NECK2)
   { n: 'Follower Star Bandana', slot: 'neck', price: 0, bond: 1, promo: true, reward: true, perk: 'Thank you for following: a sky-blue bandana with crayon stars and a tiny paw print. Only from a code.' },
   // v2.30 "Better together" (V230.md 3): the friend invite gift, for the new player and the friend who invited them. Never sold or earned otherwise
-  { n: 'Friendship Bandana', slot: 'neck', price: 0, bond: 1, promo: true, reward: true, perk: 'A matching bandana for two friends: lavender with two little hearts side by side. From a friend\'s invite.' }
+  { n: 'Friendship Bandana', slot: 'neck', price: 0, bond: 1, promo: true, reward: true, perk: 'A matching bandana for two friends: lavender with two little hearts side by side. From a friend\'s invite.' },
+  // v2.34 Nice City (V234.md 2): Rosa's clothes stall only, all year, for coins (fest 'nicecity', nc). Looks only: the perks are flavour. Drawn in dogs/pawart_dogs.js
+  { n: 'Flamingo Suit', slot: 'body', fest: 'nicecity', nc: true, price: 1800, bond: 2, perk: 'A fluffy pink flamingo suit with folded wings. Standing on one leg is optional.' },
+  { n: 'Palm Tree Hat', slot: 'head', fest: 'nicecity', nc: true, price: 1200, bond: 1, perk: 'A straw hat with a little felt palm tree on top. Shade for the dog and for one very small imaginary crab.' },
+  { n: 'Neon Sweatband', slot: 'head', fest: 'nicecity', nc: true, price: 1000, bond: 1, perk: 'A striped pink and teal sweatband, for very serious jogging or a very serious nap.' },
+  { n: 'Beach Towel Poncho', slot: 'body', fest: 'nicecity', nc: true, price: 1400, bond: 1, perk: 'A hooded beach towel in sunset stripes, for after the Splash Pool. It is a towel, not a raincoat.' },
+  { n: 'Sunset Bandana', slot: 'neck', fest: 'nicecity', nc: true, price: 1000, bond: 1, perk: 'An orange and pink bandana with a little palm tree in the corner. Goes with everything, mostly sunsets.' },
+  // v2.34 Kind shop pack "Nice City Sunset" (V234.md 5, 52_kindshop.js): exactly like Tokyo Street (ks, reward, bond 1), each also for coins in the Kind shop
+  { n: 'Flamingo Shirt', slot: 'body', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: a loose holiday shirt with pink flamingos and palm leaves. One button is always undone. Nobody knows which.' },
+  { n: 'Neon Windbreaker', slot: 'body', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: a crinkly jacket in teal, pink and purple. It rustles when the dog wags, so it rustles a lot.' },
+  { n: 'Neon Sun Visor', slot: 'head', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: a pink sun visor with a teal brim. The ears go over the top, for air.' },
+  { n: 'Sunset Shades', slot: 'eyes', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: square shades with sunset-striped lenses. The dog looks very relaxed and slightly famous.' },
+  { n: 'Paper Flower Lei', slot: 'neck', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: a string of paper flowers. Paper, so there is nothing to nibble.' },
+  { n: 'Little Pool Slides', slot: 'feet', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: four tiny pool slides. Flip, flop, flip, flop. They come off for naps.' }
 ];
 const HOUSES = [
   { n: 'Cardboard Box', price: 0, bond: 1, comfort: 0, hd: 4, note: 'Free. Has a flap. Smells like delivery.' },
@@ -202,7 +222,9 @@ const HOUSES = [
   { n: 'Gingerbread Kennel', price: 900, bond: 3, comfort: 0.25, hd: 3, fest: 'winter', fm: true, note: 'A little brown house with white icing on the roof and gumdrops by the door. A look, not a snack: it is wood all the way through.' }, // Winter Market 2026 (docs/design/winter-market.md part 4), sold every December
   { n: 'Rocket Ship', price: 0, bond: 1, comfort: 0.55, hd: 2, v24: true, reward: true, note: 'Countdown painted on the side. Launch is cancelled, forever, for naps.' },
   // v2.24 Kind shop (V224.md 1): the Supporter House, only in the Supporter Pack (never for coins); the comfort of a mid house
-  { n: 'Golden Paw Cottage', price: 0, bond: 1, comfort: 0.32, hd: 3, ks: 'supporter', reward: true, note: 'A blue bell roof, gold trim, a heart window and a golden paw on the weathervane. A thank-you from Gerald.' }
+  { n: 'Golden Paw Cottage', price: 0, bond: 1, comfort: 0.32, hd: 3, ks: 'supporter', reward: true, note: 'A blue bell roof, gold trim, a heart window and a golden paw on the weathervane. A thank-you from Gerald.' },
+  // v2.34 Nice City (V234.md 2): Rosa's homes stand only (fest 'nicecity', nc). hd 3: never a house for 3 dogs (the Camper Van rule, V222.md 3.2)
+  { n: 'Sunset Bungalow', price: 4000, bond: 3, comfort: 0.30, hd: 3, fest: 'nicecity', nc: true, note: 'A pink and teal bungalow on little stilts, with a neon palm over the door that glows after dark. Sand in the doorway is part of the look.' }
 ];
 const SLOTS = ['head', 'eyes', 'neck', 'body', 'feet']; // v2.24: feet (the Little Sneakers, V224.md 2); the Wardrobe shows its row only with the kind shop on or shoes owned
 const SLOT_NAME = { head: 'Head', eyes: 'Eyes', neck: 'Neck', body: 'Body', feet: 'Feet' };
@@ -701,6 +723,7 @@ function mpPlainGround(name) {
 }
 function sceneArt(name, e, extra) {
   if (name === 'fmarket' && typeof fmSceneArt === 'function') return fmSceneArt(); // v2.17.1: the Festive Market (49_market.js)
+  if (name === 'nicecity' && typeof ncSceneArt === 'function') return ncSceneArt(); // v2.34: the Nice City Boardwalk (61_nicecity.js)
   const o = Object.assign({}, e || {}, extra || {});
   const tk = tkSceneArt(name, o); if (tk) return tk; // v2.11: the six Tokyo places (world D / E art, else a stand-in, 39_tokyo.js)
   if (MP_KEYS.includes(name) && !mpSceneReady(name)) return mpPlainGround(name); // v2.15: a new place whose world G scene is not there (yet)
@@ -906,6 +929,7 @@ function freshState(key, name, sex, pick) { // v2.23: pick = the chosen colour (
   if (typeof fiFields === 'function') fiFields(st); // v2.30 Better together (V230.md 4, 58_invite.js): S.fi
   if (typeof glFields === 'function') glFields(st); // v2.30 Better together (V230.md 7, 58b_goal.js): S.goal
   if (typeof v233Fields === 'function') v233Fields(st); // v2.33 Helping paws (V233.md 5, 60_helps.js): S.hp
+  if (typeof v234Fields === 'function') v234Fields(st); // v2.34 Nice City (V234.md 8, 61_nicecity.js): S.nc
   return linkDogs(st);
 }
 let S = null;
@@ -940,8 +964,80 @@ function loadSave() {
   finally { if (typeof clOnLoaded === 'function') clOnLoaded(); }
 }
 // v1 -> v1.1: add treasure fields; old collect-10 items are sold to a squirrel for 5 coins each
+/* Dog ids (security round, Dec 2026). Every id the game has made is letters, digits and _ : . - (d_xxxxxxx, r_<date>_<n>, sr_<week>_<n>,
+   p_<hash><n>, npc_<hash>, dcv:<card>:<n>...), at most 48 long. A save that comes in from anywhere (this device, a save code, the cloud) keeps
+   such ids exactly; any other dog id is replaced by a fresh one, and every place in the save that held the old id (activeId, parents, litters,
+   pups, the family tree, per-dog tables keyed by id, Dog Card picks, wishes...) is pointed at the new one, so no link is lost. */
+const DOG_ID_RE = /^[A-Za-z0-9_:.-]{1,48}$/;
+const dogIdOk = (id) => typeof id === 'string' && DOG_ID_RE.test(id) && !(id in Object.prototype);
+function freshDogId(taken) { let id; do { id = 'd_' + Math.random().toString(36).slice(2, 9); } while (id.length < 4 || (taken && taken.has(id))); return id; }
+function dogIdSwap(o, map, depth) {
+  if (!o || typeof o !== 'object' || depth > 40) return;
+  if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) { const v = o[i]; if (typeof v === 'string') { if (map.has(v)) o[i] = map.get(v); } else dogIdSwap(v, map, depth + 1); } return; }
+  Object.keys(o).forEach((k) => {
+    const v = o[k];
+    if (typeof v === 'string') { if (map.has(v)) o[k] = map.get(v); } else dogIdSwap(v, map, depth + 1);
+    if (map.has(k)) { const nk = map.get(k); if (!Object.prototype.hasOwnProperty.call(o, nk)) o[nk] = o[k]; delete o[k]; }
+  });
+}
+function dogIdsSafe(s) {
+  if (!s || typeof s !== 'object') return s;
+  const arr = (a) => (Array.isArray(a) ? a.filter((x) => x && typeof x === 'object') : []), obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null);
+  const dogs = [].concat(obj(s.dog) ? [s.dog] : [], arr(s.dogs), arr(s.kennel), arr(s.rehomed));
+  arr(s.litters).concat(arr(s.npcLitters)).forEach((L) => { arr(L.pups).forEach((x) => dogs.push(x)); });
+  const tree = obj(s.tree); if (tree) Object.keys(tree).forEach((k) => { if (obj(tree[k])) dogs.push(tree[k]); });
+  // every id the save holds in an id place: kept ones are "taken", so a fresh id never collides
+  const refs = []; dogs.forEach((d) => { refs.push(d.id); const p = obj(d.parents); if (p) ['dam', 'sire', 'mum', 'dad'].forEach((k) => refs.push(p[k])); });
+  arr(s.litters).concat(arr(s.npcLitters)).forEach((L) => { refs.push(L.mum, L.sire, L.npc); });
+  if (tree) Object.keys(tree).forEach((k) => refs.push(k)); refs.push(s.activeId);
+  const taken = new Set(refs.filter(dogIdOk)), map = new Map();
+  refs.forEach((id) => { if (typeof id === 'string' && id && !dogIdOk(id) && !map.has(id)) { const n = freshDogId(taken); taken.add(n); map.set(id, n); } });
+  if (map.size) dogIdSwap(s, map, 0);
+  // an id that is not a string at all (no version made one): a fresh id; only the active dog's link can be kept
+  dogs.forEach((d) => { if (d.id != null && d.id !== '' && typeof d.id !== 'string') { const n = freshDogId(taken); taken.add(n); if (s.activeId === d.id) s.activeId = n; d.id = n; } });
+  if (s.activeId != null && !dogIdOk(s.activeId)) s.activeId = null; // linkDogs points it at the first dog
+  return s;
+}
+/* Counts, meters and spots that the screens print as numbers stay numbers: a text value that reads as a number becomes that number, any other
+   text or object becomes the default. Numbers, null and true/false are left exactly as they are, so an honest save never changes. */
+function saveNum(v, dflt) { if (v == null || typeof v === 'number' || typeof v === 'boolean') return v; if (typeof v === 'string' && v.trim() !== '' && isFinite(v)) return Number(v); return dflt; }
+function saveNumsSafe(s) {
+  const obj = (o) => o && typeof o === 'object' && !Array.isArray(o), fixIn = (o, k, dflt) => { if (obj(o) || Array.isArray(o)) { const v = saveNum(o[k], dflt); if (v !== o[k]) o[k] = v; } };
+  fixIn(s, 'coins', 0); fixIn(s, 'walks', 0);
+  const dogs = [].concat(obj(s.dog) ? [s.dog] : [], Array.isArray(s.dogs) ? s.dogs : []).filter(obj);
+  if (obj(s.stats)) dogs.push({ stats: s.stats, bond: s.bond }); // pre-v1.5 shape (linkDogs moves it onto the dog)
+  dogs.forEach((d) => { if (obj(d.stats)) Object.keys(d.stats).forEach((k) => fixIn(d.stats, k, 50)); if (obj(d.bond)) { fixIn(d.bond, 'level', 1); fixIn(d.bond, 'pts', 0); } });
+  if (obj(s.inv)) Object.keys(s.inv).forEach((k) => { const m = s.inv[k]; if (!obj(m)) return; Object.keys(m).forEach((n) => { if (Array.isArray(m[n])) m[n].forEach((_, i) => fixIn(m[n], i, 0)); else if (typeof m[n] !== 'object' || m[n] === null) fixIn(m, n, 0); }); });
+  if (obj(s.bedAt)) Object.keys(s.bedAt).forEach((n) => { const p = s.bedAt[n]; if (!Array.isArray(p) || !(isFinite(saveNum(p[0], NaN)) && isFinite(saveNum(p[1], NaN)))) delete s.bedAt[n]; else { p[0] = saveNum(p[0], 0); p[1] = saveNum(p[1], 0); } });
+  if (obj(s.decor)) Object.keys(s.decor).forEach((n) => { const r = s.decor[n]; if (obj(r) && Array.isArray(r.at)) r.at.forEach((_, i) => fixIn(r.at, i, 0)); });
+  return s;
+}
+/* Save text (security round, Dec 2026). The game never writes < > " or ` into a save except in the free-text places below: the names a player
+   types (dogs, pups, the name tag) and the copies the game keeps of them, and letters. Every screen prints those through esc(). Anywhere else a
+   text value or a key loses those four characters, and keys named __proto__, constructor or prototype are dropped, so an honest save is
+   unchanged. Paths: '*' is any key or index. */
+const SAVE_FREE = ['dog.name', 'dogs.*.name', 'kennel.*.name', 'rehomed.*.name', 'tree.*.name', 'dogs.*.preg.sireName', 'dogs.*.preg.pups.*.name',
+  'litters.*.sireName', 'litters.*.pups.*.name', 'npcLitters.*.pups.*.name', 'npcLitters.*.pickedName', 'npcLitters.*.npcName',
+  'mail.*.from', 'mail.*.title', 'mail.*.text', 'mail.*.ps', 'mail.*.cardText.*', 'mail.*.dog.name', 'mail.*.pups.*.name', 'mail.*.hpHelp.dog', 'mail.*.frPets.dog',
+  'dd.today.n', 'dd.today.gu.*.n', 'dd.today.sl.n', 'dd.diary.*.n', 'dd.diary.*.gu.*.n', 'dd.diary.*.sl.n', 'hp.sl.*.n', 'ff.pc.e.*.dog',
+  'fw.frames.name', 'fw.wish.name'];
+const SAVE_END = Symbol('free'), SAVE_FREE_T = (() => { const t = new Map(); SAVE_FREE.forEach((p) => { let n = t; p.split('.').forEach((k) => { if (!n.has(k)) n.set(k, new Map()); n = n.get(k); }); n.set(SAVE_END, true); }); return t; })();
+const SAVE_TXT_HAS = /[<>"`]/, SAVE_TXT_ALL = /[<>"`]/g, SAVE_KEY_OFF = new Set(['__proto__', 'constructor', 'prototype']);
+function saveTextSafe(o, node, depth) {
+  const sub = (k) => (node ? node.get(k) || node.get('*') || null : null);
+  const fix = (v, n) => (typeof v === 'string' ? (SAVE_TXT_HAS.test(v) && !(n && n.get(SAVE_END)) ? v.replace(SAVE_TXT_ALL, '') : v) : v && typeof v === 'object' ? (depth < 64 ? saveTextSafe(v, n, depth + 1) : null) : v);
+  if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) { const v = fix(o[i], sub('*')); if (v !== o[i]) o[i] = v; } return o; }
+  Object.keys(o).forEach((k) => {
+    if (SAVE_KEY_OFF.has(k)) { delete o[k]; return; }
+    const v = fix(o[k], sub(k)), nk = SAVE_TXT_HAS.test(k) ? k.replace(SAVE_TXT_ALL, '') : k;
+    if (nk !== k) { delete o[k]; if (nk && !SAVE_KEY_OFF.has(nk) && !Object.prototype.hasOwnProperty.call(o, nk)) o[nk] = v; } else if (v !== o[k]) o[k] = v;
+  });
+  return o;
+}
 function migrate(s) {
-  if (!s || !s.inv) return s;
+  if (!s || typeof s !== 'object') return s;
+  saveTextSafe(s, SAVE_FREE_T, 0); dogIdsSafe(s); saveNumsSafe(s); // security round: before linkDogs, on the plain save
+  if (!s.inv) return s;
   linkDogs(s); // v1.5: S.dogs + live aliases (S.dog, S.stats, ...) of the active dog
   pupStartFields(s); // v2.19.3 Puppy start (V2193.md 3): once, the starters get their puppy months back (before the no-birthday fix below, so a dog with no born is left as it is)
   s.inv.charms = s.inv.charms || []; s.found = s.found || {}; s.mapPieces = s.mapPieces || []; s.walks = s.walks || 0;
@@ -986,6 +1082,7 @@ function migrate(s) {
   if (typeof fiFields === 'function') fiFields(s); // v2.30 Better together (V230.md 4, 58_invite.js): additive, S.fi
   if (typeof glFields === 'function') glFields(s); // v2.30 Better together (V230.md 7, 58b_goal.js): additive, S.goal
   if (typeof v233Fields === 'function') v233Fields(s); // v2.33 Helping paws (V233.md 5, 60_helps.js): additive, S.hp (wrong types get defaults, arrays cut to their caps)
+  if (typeof v234Fields === 'function') v234Fields(s); // v2.34 Nice City (V234.md 8, 61_nicecity.js): additive, S.nc = { seen, letter, bought }
   return s;
 }
 /* v2.19.3 Puppy start (owner, 5 Nov 2026; V2193.md 3). Additive only: S.v stays 1, nothing is dropped; S.pupStart = 1 marks it done (a new save
@@ -1311,6 +1408,7 @@ function mpPlaceSync() {
 mpPlaceSync();
 function mpPlaceName(k) {
   if (k === 'fmarket' && PLACES[k] && typeof fmPlaceName === 'function') return fmPlaceName(); // v2.17.1: the Festive Market takes its market's name
+  if (k === 'nicecity' && PLACES[k]) return tt('nc.place', 'Nice City Boardwalk'); // v2.34: the Nice City Boardwalk (61_nicecity.js)
   if (!mpOn() || !PLACES[k]) return null;
   switch (k) {
     case 'market': return tdata('shop_name.kibble', 'Kibble Corner'); // the storefronts share their shop's name (already in every language)
@@ -1693,7 +1791,7 @@ function updateHUD() {
   const bc = $('#buffChip'); if (bc) { const k2 = S.buff ? S.buff.id + buffLabel() : ''; if (bc.dataset.k !== k2) { bc.dataset.k = k2; bc.hidden = !S.buff; if (S.buff) bc.innerHTML = `<span class="ic">${art('item', S.buff.dish || 'Carrot Crunchies')}</span>${esc(buffLabel())}`; bc.title = S.buff ? (BUFF_TXT[S.buff.id] || '') : ''; } }
   hudTxt($('#hudClock'), `${clockText()} · ${wxLabel()}`);
   // v2.30.1 (audit 17 Nov): on the map the chip has no place name (the map has its own title; "Home Yard" there read wrong and covered it)
-  const st = $('#status'); if (st) { const onMap = cur.mode === 'map', k = S.place + wxIconName() + clockText() + wxLabel() + (S.gameMin < S.pupUntil) + onMap + (cur.mode === 'fryard'); if (st.dataset.k !== k) { st.dataset.k = k; st.innerHTML = `${onMap ? '' : `<span class="pin"><svg viewBox="-10 -12 20 24"><path d="M0 11 C-3 4 -8 0 -8 -4 a8 8 0 0 1 16 0 c0 4 -5 8 -8 15z" fill="#F28FA5" stroke="#5B3D32" stroke-width="1.8"/><circle cy="-4" r="3" fill="#FFFBF3" stroke="#5B3D32" stroke-width="1.4"/></svg></span><b class="pname">${esc(tPlace(PLACES[S.place] ? S.place : 'yard'))}</b> · `}<span class="wxic">${iconOr(wxIconName(), WX_DOODLE[wxIconName()] || '')}</span>${esc(clockText())}<span class="wxl"> · ${esc(wxLabel())}</span>${cur.mode === 'fryard' ? '' : '<span class="sday"> · ' + esc(tt('core.status_day', 'Day {day}', { day: day() })) + '</span>'}${S.gameMin < S.pupUntil ? ' · ' + esc(tt('core.pupcake_power', 'Pupcake power')) : ''}`; st.classList.remove('tight', 'wrapn'); if (isPhone() && st.scrollWidth > st.clientWidth + 1) { st.classList.add('tight'); const pn = st.querySelector('.pname'); const tk = cur.mode !== 'japan' && typeof TK_PLACES !== 'undefined' && !!TK_PLACES[S.place], sd = st.querySelector('.sday'); if (tk && pn && st.scrollWidth > st.clientWidth + 1) pn.textContent = tkPinLabel(S.place); if (tk && sd && st.scrollWidth > st.clientWidth + 1) sd.hidden = true; if (tk && st.scrollWidth > st.clientWidth + 1) { st.classList.add('wrapn'); const sep = pn && pn.nextSibling; if (sep && sep.nodeType === 3) sep.replaceWith(document.createElement('br')); if (sd) { sd.hidden = false; if (st.scrollWidth > st.clientWidth + 1) sd.hidden = true; } } } } } // v2.30.1: phones keep the chip on one line (the weather word goes; its icon stays); v2.33 fit: no "Day N" in a friend's yard (my day count is not theirs, 50_friends.js frChip); overlap leftovers: a Tokyo place whose long name still does not fit takes its short Japan map pin name (tkPinLabel, 39_tokyo.js), then drops "Day N" (as a friend's yard does), then the name takes the first line and the time the second (.wrapn, 19_phone_v15b.css) and "Day N" comes back when it fits
+  const st = $('#status'); if (st) { const onMap = cur.mode === 'map', k = S.place + wxIconName() + clockText() + wxLabel() + (S.gameMin < S.pupUntil) + onMap + (cur.mode === 'fryard'); if (st.dataset.k !== k) { st.dataset.k = k; st.innerHTML = `${onMap ? '' : `<span class="pin"><svg viewBox="-10 -12 20 24"><path d="M0 11 C-3 4 -8 0 -8 -4 a8 8 0 0 1 16 0 c0 4 -5 8 -8 15z" fill="#F28FA5" stroke="#5B3D32" stroke-width="1.8"/><circle cy="-4" r="3" fill="#FFFBF3" stroke="#5B3D32" stroke-width="1.4"/></svg></span><b class="pname">${esc(tPlace(PLACES[S.place] ? S.place : 'yard'))}</b> · `}<span class="wxic">${iconOr(wxIconName(), WX_DOODLE[wxIconName()] || '')}</span>${esc(clockText())}<span class="wxl"> · ${esc(wxLabel())}</span>${cur.mode === 'fryard' ? '' : '<span class="sday"> · ' + esc(tt('core.status_day', 'Day {day}', { day: day() })) + '</span>'}${S.gameMin < S.pupUntil ? ' · ' + esc(tt('core.pupcake_power', 'Pupcake power')) : ''}`; st.classList.remove('tight', 'wrapn'); if (isPhone() && st.scrollWidth > st.clientWidth + 1) { st.classList.add('tight'); const pn = st.querySelector('.pname'); const tk = cur.mode !== 'japan' && typeof TK_PLACES !== 'undefined' && !!TK_PLACES[S.place], lg = tk || (cur.mode !== 'japan' && cur.mode !== 'fryard'), sd = st.querySelector('.sday'); if (tk && pn && st.scrollWidth > st.clientWidth + 1) pn.textContent = tkPinLabel(S.place); if (lg && sd && st.scrollWidth > st.clientWidth + 1) sd.hidden = true; if (lg && pn && st.scrollWidth > st.clientWidth + 1) { st.classList.add('wrapn'); const sep = pn && pn.nextSibling; if (sep && sep.nodeType === 3) sep.replaceWith(document.createElement('br')); if (sd) { sd.hidden = false; if (st.scrollWidth > st.clientWidth + 1) sd.hidden = true; } } } } } // v2.30.1: phones keep the chip on one line (the weather word goes; its icon stays); v2.33 fit: no "Day N" in a friend's yard (my day count is not theirs, 50_friends.js frChip); overlap leftovers: a Tokyo place whose long name still does not fit takes its short Japan map pin name (tkPinLabel, 39_tokyo.js), then drops "Day N" (as a friend's yard does), then the name takes the first line and the time the second (.wrapn, 19_phone_v15b.css) and "Day N" comes back when it fits; v2.34 phone review N1: any other place name too long for the line (the Nice City Boardwalk in de, th, ja, yue at 360) does the same without the short name (lg): no "Day N", then two lines, so the time is never cut
 }
 // overlap leftovers: the chip's one-line fit is measured when it is written; a font that arrives later (CJK, Thai) or a resize makes it wider or narrower, so it is written and measured again then
 let stRefitT = 0;
@@ -1809,8 +1907,8 @@ function unlocksFor(L) {
   const u = [], lv = typeof lvOn === 'function' && lvOn(); // v2.22: with town levels the walks, shop rows, houses and Fun Fair games come with the town level card (51_levels.js), the Bond card keeps the Bond list
   if (!lv) for (const k in ROUTES) if (ROUTES[k].bond === L && L > 1) u.push(tt('core.unlock_route', '{dig, select, yes {Walk route: {route} (with digging)} other {Walk route: {route}}}', { dig: ROUTES[k].dig ? 'yes' : 'no', route: tRoute(k) }));
   TRICKS.forEach((t) => { if (t.bond === L) u.push(t.n === 'Signature' ? tt('core.unlock_signature', 'Signature trick: {trick}', { trick: tSig(S.dog.key) }) : tt('core.unlock_trick', 'Trick: {trick}', { trick: tTrick(t.n) })); });
-  if (!lv) TOYS.concat(CLOTHES).forEach((t) => { if (t.bond === L && L > 1 && !t.ed && !t.fm) u.push(tt('core.unlock_shop', 'Shop: {item}', { item: tItem(t.n) })); });
-  if (!lv) HOUSES.forEach((h) => { if (h.bond === L && L > 1 && !h.fm) u.push(tt('core.unlock_house', 'House: {house}', { house: tItem(h.n) })); });
+  if (!lv) TOYS.concat(CLOTHES).forEach((t) => { if (t.bond === L && L > 1 && !t.ed && !t.fm && !t.nc) u.push(tt('core.unlock_shop', 'Shop: {item}', { item: tItem(t.n) })); });
+  if (!lv) HOUSES.forEach((h) => { if (h.bond === L && L > 1 && !h.fm && !h.nc) u.push(tt('core.unlock_house', 'House: {house}', { house: tItem(h.n) })); });
   if (lv && typeof hbUnlocks === 'function') u.push(...hbUnlocks(L)); // part D: "New habit: {cat}" (51b_habits.js)
   if (L === 10) u.push(tt('core.unlock_badge', 'Best Friends badge (it is invisible, but it is there)'));
   if (typeof ddUnlocks === 'function') u.push(...ddUnlocks(L)); // v2.17: the Bond track gifts (48_dogdays.js)

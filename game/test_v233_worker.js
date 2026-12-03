@@ -126,7 +126,7 @@ const jst = (ms) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
     await bad('wish', { w: '0' }, 'wish w "0": bad');
     await bad('wish', { w: 1, a: 5 }, 'a only with w 2: bad');
     await bad('wish', { w: 2 }, 'a snack wish names its treat: { w: 2 } without a is bad');
-    await bad('wish', { w: 2, a: 47 }, 'a past FR_GIFTS: bad');
+    await bad('wish', { w: 2, a: 49 }, 'a past FR_GIFTS (49 since v2.34): bad');
     await bad('wish', { w: 2, a: -1 }, 'a -1: bad');
     await bad('wish', { w: 0, z: 1 }, 'an extra key: bad');
     await bad('sleep', undefined, 'sleep with no data: bad');
@@ -175,7 +175,7 @@ const jst = (ms) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
     ok(good(await putY(C, { hp: { d: today, g: 0, w: 2, a: 7 } })), 'hp { d, g, w: 2, a } is ok');
     ok(good(await putY(D, { hp: { d: today, g: 6, w: 12 } })), 'hp w 12 (a wish for home) is ok');
     for (const [h, m] of [[{ d: today, g: 7 }, 'g 7'], [{ d: today, g: -1 }, 'g -1'], [{ d: 'today', g: 1 }, 'd not a date'], [{ g: 1 }, 'no d'], [{ d: today }, 'no g'],
-      [{ d: today, g: 1, w: 13 }, 'w 13'], [{ d: today, g: 1, a: 3 }, 'a without w'], [{ d: today, g: 1, w: 1, a: 3 }, 'a with w 1'], [{ d: today, g: 1, w: 2, a: 47 }, 'a 47'],
+      [{ d: today, g: 1, w: 13 }, 'w 13'], [{ d: today, g: 1, a: 3 }, 'a without w'], [{ d: today, g: 1, w: 1, a: 3 }, 'a with w 1'], [{ d: today, g: 1, w: 2, a: 49 }, 'a 49 (past FR_GIFTS, v2.34)'],
       [{ d: today, g: 1, x: 1 }, 'an extra key'], [null, 'null'], [[], 'an array'], ['x', 'a string']]) ok(is(await putY(E, { hp: h }), 400, 'bad'), 'hp ' + m + ': 400 bad');
     r = await call('GET', '/friends/yard?fid=' + C.fid, undefined, A.tok);
     ok(r.json.yard && JSON.stringify(r.json.yard.hp) === JSON.stringify({ d: today, g: 0, w: 2, a: 7 }), 'GET /friends/yard returns it: ' + JSON.stringify(r.json.yard && r.json.yard.hp));

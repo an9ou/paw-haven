@@ -194,7 +194,8 @@ require('./test_lib').run('v221_breeds', async (t) => {
   const dcw = table('game/src/40_dogcards.js', 'const DC_BREED_WORDS = ');
   ok(dcw.length === 40 && dcw.slice(35).join() === 'Dalmatian,Berner,Aussie,Cavalier,Jack Russell', 'DC_BREED_WORDS: the five card words appended (120 dog names)');
   const lim = JSON.parse(rd('cloudflare/worker.js').match(/const DC_LIM = (\{[^}]+\})/)[1].replace(/(\w+):/g, '"$1":'));
-  ok(lim.breed === 40 && lim.n === 120 && lim.a === 40 && lim.b === 40 && lim.outfit === 50, 'the Worker DC_LIM is 40 breeds and 120 dog names (deployed at the launch): ' + JSON.stringify(lim));
+  const dco = table('game/src/40_dogcards.js', 'const DC_OUTFITS = ');
+  ok(lim.breed === 40 && lim.n === 120 && lim.a === 40 && lim.b === 40 && lim.outfit === dco.length, 'the Worker DC_LIM is 40 breeds and 120 dog names (deployed at the launch), and as many outfits as DC_OUTFITS (' + dco.length + '): ' + JSON.stringify(lim));
   {
     const gl = path.join(ROOT, 'game/i18n/glossary'), miss = [];
     fs.readdirSync(gl).filter((f) => f.endsWith('.json')).forEach((f) => { const g = JSON.parse(fs.readFileSync(path.join(gl, f), 'utf8')); NEW.forEach((k) => { if (!(g.breeds && g.breeds[k])) miss.push(f + ':' + k); }); });
