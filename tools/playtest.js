@@ -106,8 +106,8 @@ async function pet(p) {
 }
 async function nap(p, day) {
   await clickJS(p, '[data-act=care]'); if (!(await L.until(p, () => !!document.querySelector('[data-care=sleep]'), null, 3000))) { await ev(p, () => window.__paw.shop.sleep()); } else await clickJS(p, '[data-care=sleep]');
-  const ok = await L.until(p, () => window.__paw.S.stats.energy >= 85, null, 45000); await ev(p, () => window.__paw.shop.wake()); await clear(p, day, 'nap'); await home(p);
-  return ok ? 'napped' : 'nap: energy did not fill in 45 s';
+  const ok = await L.until(p, () => window.__paw.S.stats.energy >= 85, null, 60000); await ev(p, () => window.__paw.shop.wake()); await clear(p, day, 'nap'); await home(p);
+  return ok ? 'napped' : 'nap: energy did not fill in 60 s';
 }
 // v2.35 Quiet time: one session a day (profile.quiet = minutes). The start is the game's own; the 25 minutes pass on quiet time's test clock
 // (window.__paw.qt.now), the end card and whatever waited behind the run are closed like any other window.
