@@ -9,7 +9,7 @@
   var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 
   /* ---------------- shared names (V12 contract) ---------------- */
-  var PLACES = ['title', 'yard', 'house', 'garden', 'kitchen', 'park', 'river', 'woods', 'beach', 'shelter', 'market', 'fmarket', 'shop', 'map', 'walk', 'fetch', 'toy', 'bath', 'sleep', 'journal', 'wardrobe',
+  var PLACES = ['title', 'yard', 'house', 'garden', 'kitchen', 'park', 'river', 'woods', 'beach', 'shelter', 'market', 'fmarket', 'shop', 'map', 'walk', 'fetch', 'toy', 'bath', 'sleep', 'journal', 'wardrobe', 'quiet',
     'square', 'cafe', 'dogpark', 'vet', 'salon', 'hilltop', 'pier',   // v1.6 town places
     'nursery',   // v2 puppy nursery: soft lullaby variant of the home music
     'nicecity'];   // v2.34 the Nice City Boardwalk (V234.md 6): the market music by the sea, waves and gulls
@@ -200,7 +200,7 @@
   };
   var PLACE_BASE = { title: 'theme', yard: 'yard', house: 'house', garden: 'garden', kitchen: 'kitchen', park: 'yard', river: 'yard', woods: 'yard', beach: 'yard',
     square: 'square', cafe: 'cafe', dogpark: 'dogpark', vet: 'vet', salon: 'salon', hilltop: 'hill', pier: 'pier', map: 'yard', shelter: 'home', market: 'market', fmarket: 'market', nicecity: 'market', shop: 'market', walk: 'walk',
-    fetch: 'play', nursery: 'nursery', toy: 'play', bath: 'bath', sleep: 'sleep', journal: 'calm', wardrobe: 'calm' };
+    fetch: 'play', nursery: 'nursery', toy: 'play', bath: 'bath', sleep: 'sleep', journal: 'calm', wardrobe: 'calm', quiet: 'calm' };
   var KEEP_PROG = { wmarket: 1, wxmas: 1, nursery: 1, theme: 1, market: 1, play: 1, bath: 1, sleep: 1, cafe: 1, dogpark: 1, salon: 1 };
   var STRONG = { wmarket: 1, wxmas: 1, market: 1, play: 1, bath: 1, cafe: 1, dogpark: 1, salon: 1, square: 1 };   // places whose character survives time-of-day changes
   // Winter Market turns (25 Nov 2026): its two tunes, wmarket ('old') and wxmas ('xmas'), take turns inside the engine (no game state).
