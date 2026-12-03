@@ -93,14 +93,23 @@ function qtRingSVG(p, night) {
   return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" data-qtfb="1"><circle cx="100" cy="100" r="95" fill="${paper}" stroke="${QT_INK}" stroke-width="3.5"/><circle cx="100" cy="100" r="78" fill="none" stroke="#E3D2BA" stroke-width="13"/>${arc}<circle cx="100" cy="100" r="85.5" fill="none" stroke="${QT_INK}" stroke-width="2"/><circle cx="100" cy="100" r="70.5" fill="none" stroke="${QT_INK}" stroke-width="2"/></svg>`;
 }
 const QT_BUB_FB_IN = [52, 34, 112, 72];
-function qtBubbleSVG(w) {
-  const a = artReal('prop', 'qtbubble', { w: w || 160 }); if (a) return a;
+function qtBubbleSVG(w) { // w picks one of the art's three wobbles (w % 3)
+  const a = artReal('prop', 'qtbubble', { w: w == null ? 0 : w }); if (a) return a;
   return `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg" data-qtfb="1"><path d="M58 116 C28 118 24 82 50 76 C42 46 78 28 100 42 C114 16 162 22 162 52 C190 52 196 94 170 106 C166 126 132 128 118 116 C104 130 72 130 58 116 Z" fill="#FFFBF3" stroke="${QT_INK}" stroke-width="4" stroke-linejoin="round"/><circle cx="42" cy="132" r="10" fill="#FFFBF3" stroke="${QT_INK}" stroke-width="3.5"/><circle cx="25" cy="146" r="6.5" fill="#FFFBF3" stroke="${QT_INK}" stroke-width="3"/><circle cx="12" cy="155" r="3.8" fill="#FFFBF3" stroke="${QT_INK}" stroke-width="2.5"/></svg>`;
 }
-function qtBubbleIn() { const b = window.PawArt && PawArt.QT_BUBBLE_IN; return Array.isArray(b) && b.length >= 4 && artReal('prop', 'qtbubble', { w: 160 }) ? b.slice(0, 4) : QT_BUB_FB_IN.slice(); }
-const qtBubbleVB = () => { const s = artReal('prop', 'qtbubble', { w: 160 }), m = s && /viewBox="([\d.\s-]+)"/.exec(s); const v = m ? m[1].trim().split(/\s+/).map(Number) : [0, 0, 200, 160]; return v.length === 4 && v[2] > 0 && v[3] > 0 ? v : [0, 0, 200, 160]; };
+function qtRingIn() { const q = window.PawArt && PawArt.QT, b = q && q.ringIn; return Array.isArray(b) && b.length >= 4 && artReal('prop', 'qtring', { p: 0 }) ? b.slice(0, 4) : null; }
+function qtFitDigits(L) { // with the art: the digits sit in the ring's clear box ([x, y, w, h] of its 240 x 240 card), shrunk until they fit
+  const dig = $('.qt-dig', L), card = $('.qt-card', L), b = qtRingIn(); if (!dig || !card) return;
+  if (!b) { dig.style.cssText = ''; return; }
+  const vbw = (window.PawArt.QT.VB && +String(PawArt.QT.VB.qtring || '0 0 240 240').split(/\s+/)[2]) || 240, k = card.clientWidth / vbw;
+  dig.style.cssText = `position:absolute;left:${(b[0] * k).toFixed(1)}px;top:${(b[1] * k).toFixed(1)}px;width:${(b[2] * k).toFixed(1)}px;height:${(b[3] * k).toFixed(1)}px;display:flex;align-items:center;justify-content:center;overflow:hidden;letter-spacing:0`;
+  let f = Math.floor(b[3] * k * 0.92); dig.style.fontSize = f + 'px';
+  while (f > 12 && dig.scrollWidth > dig.clientWidth) { f -= 2; dig.style.fontSize = f + 'px'; }
+}
+function qtBubbleIn() { const b = window.PawArt && PawArt.QT_BUBBLE_IN; return Array.isArray(b) && b.length >= 4 && artReal('prop', 'qtbubble', { w: 0 }) ? b.slice(0, 4) : QT_BUB_FB_IN.slice(); }
+const qtBubbleVB = () => { const s = artReal('prop', 'qtbubble', { w: 0 }), m = s && /viewBox="([\d.\s-]+)"/.exec(s); const v = m ? m[1].trim().split(/\s+/).map(Number) : [0, 0, 200, 160]; return v.length === 4 && v[2] > 0 && v[3] > 0 ? v : [0, 0, 200, 160]; };
 function qtDreamArt(id) {
-  const a = QT_ITEM[id] ? artReal('item', QT_ITEM[id]) : artReal('prop', 'qtdream', { id }); if (a) return a;
+  const a = QT_ITEM[id] ? artReal('item', QT_ITEM[id]) : artReal('prop', 'qtdream', { id }); if (a) return a.replace(/<text\b[^>]*>[\s\S]*?<\/text>/g, ''); // no words in a dream (the Rubber Chicken's HONK! is left out)
   return `<svg viewBox="-24 -20 48 40" xmlns="http://www.w3.org/2000/svg" data-qtfb="1">${doodle('spark', 0, 0, 1.2)}</svg>`; // a crayon spark until world Q draws the dream
 }
 function qtUnknownArt() { return `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M16 17 Q16 8 24 8 Q33 8 33 16 Q33 22 25 25 L24 31" fill="none" stroke="#A8968A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="39" r="2.8" fill="#A8968A"/></svg>`; } // a pencil question mark
@@ -235,7 +244,8 @@ function qtDraw(force) {
   const r = S && S.qt && S.qt.run, L = $('#qtLayer'); if (!r || !L) return;
   const now = qtNow(), left = qtLeft(r, now), u = qtU(r), shown = Math.ceil(left * (60000 / u) / 1000 - 1e-6), mm = Math.floor(shown / 60), ss = shown % 60;
   const dig = $('.qt-dig', L), txt = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
-  if (dig.textContent !== txt) dig.textContent = txt;
+  if (dig.textContent !== txt) { dig.textContent = txt; QT.fit = 0; }
+  if (QT.fit !== L.clientWidth + ':' + dig.textContent.length) { QT.fit = L.clientWidth + ':' + dig.textContent.length; qtFitDigits(L); }
   const minLeft = Math.ceil(left / u - 1e-9);
   if (force || minLeft !== QT.aria) { QT.aria = minLeft; dig.setAttribute('aria-label', tt('qt.left', '{time} left', { time: qtTime(minLeft) })); } // once a minute, never aria-live
   const p = qtDoneMs(r, now) / qtLenMs(r), step = Math.floor(qtDoneMs(r, now) / (10000 * u / 60000));
@@ -301,7 +311,7 @@ function qtDreamTick() {
 }
 function qtBubble(id) {
   const L = $('#qtLayer .qt-bubs'); if (!L) return;
-  const phone = isPhone(), w = phone ? 118 : 170, vb = qtBubbleVB(), h = Math.round(w * vb[3] / vb[2]), ib = qtBubbleIn();
+  QT.bn = ((QT.bn || 0) + 1) % 3; const phone = isPhone(), w = phone ? 118 : 170, vb = qtBubbleVB(), h = Math.round(w * vb[3] / vb[2]), ib = qtBubbleIn();
   const lay = $('#qtLayer').getBoundingClientRect(), card = $('#qtLayer .qt-card').getBoundingClientRect(), btns = $('#qtLayer .qt-btns').getBoundingClientRect();
   let hx = lay.width * 0.55, hy = lay.height * 0.7;
   try { const svg = $('svg.world', view), hd = rmHead(D()); if (svg && hd) { const p = worldToStage(svg, hd.x, hd.y); const sr = stage.getBoundingClientRect(); hx = p.x - (lay.left - sr.left); hy = p.y - (lay.top - sr.top); } } catch (e) { /* the middle */ }
@@ -311,7 +321,8 @@ function qtBubble(id) {
   const b = document.createElement('div'); b.className = 'qt-bub'; b.dataset.dream = id;
   b.style.cssText = `left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;width:${w}px;height:${h}px`;
   const ix = (ib[0] - vb[0]) / vb[2] * 100, iy = (ib[1] - vb[1]) / vb[3] * 100, iw = ib[2] / vb[2] * 100, ih = ib[3] / vb[3] * 100;
-  b.innerHTML = `<span class="qt-bubart">${qtBubbleSVG(w)}</span><span class="qt-bubin" style="left:${ix.toFixed(1)}%;top:${iy.toFixed(1)}%;width:${iw.toFixed(1)}%;height:${ih.toFixed(1)}%">${qtDreamArt(id)}</span>`;
+  const dim = (svg) => (/data-qtfb/.test(svg) ? svg : propTint(svg, false, false)); // at dawn, dusk and night the bubble takes the yard's tint (the real art only)
+  b.innerHTML = `<span class="qt-bubart">${dim(qtBubbleSVG(QT.bn))}</span><span class="qt-bubin" style="left:${ix.toFixed(1)}%;top:${iy.toFixed(1)}%;width:${iw.toFixed(1)}%;height:${ih.toFixed(1)}%">${dim(qtDreamArt(id))}</span>`;
   L.querySelectorAll('.qt-bub').forEach((o) => o.remove()); L.appendChild(b);
   setTimeout(() => b.classList.add('out'), QT_BUB_MS - 1200); setTimeout(() => b.remove(), QT_BUB_MS);
 }
@@ -499,7 +510,7 @@ function qtExpose() {
     stop: () => qtAskStop(), end: () => qtEnd({ why: 'stop' }), now: (ms) => { if (ms != null) QT.off = +ms || 0; if (qtHold()) qtStep(); return qtNow(); }, step: () => { if (qtHold()) qtStep(); }, dreams: () => S.qt.dr.slice(),
     held: () => qtHold(), place: () => modePlace(), tour: (v) => { prefs.gdTest = !!v; }, open: () => qtOpen(), book: () => qtBook(), migrate: (s) => v235Fields(s), heldSec: (a, b) => qtHeldSec(a, b), left: () => (S.qt.run ? qtLeft(S.qt.run) : null), last: () => QT.last, acts: () => QT.acts.slice(),
     dim: (v) => qtDim(v), breakStart: () => qtBreakStart(), brk: () => (QT.brk ? Object.assign({}, QT.brk) : null), breakEnd: () => { if (QT.brk) { QT.brk.end = Date.now() - 1; QT.brk.drop = Date.now() + 1800e3; } qtBreakTick(); }, jar: () => qtJar(true),
-    line: (p) => qtDiaryLine(p), name: (id) => qtDreamName(id), ring: (p, n) => qtRingSVG(p, n), bubble: () => qtBubbleSVG(160), art: (id) => qtDreamArt(id), can: () => qtCan(), tile: () => qtTileOn(), hide: () => qtHide(), resume: () => qtResume(),
+    line: (p) => qtDiaryLine(p), name: (id) => qtDreamName(id), ring: (p, n) => qtRingSVG(p, n), bubble: () => qtBubbleSVG(0), art: (id) => qtDreamArt(id), can: () => qtCan(), tile: () => qtTileOn(), hide: () => qtHide(), resume: () => qtResume(),
     DREAMS: QT_DREAMS.slice(), LENS: QT_LENS.slice(), AT: QT_DREAM_AT.slice(), BOND_DAY: QT_BOND_DAY, NEW_DAY: QT_NEW_DAY, PAUSE_MAX: QT_PAUSE_MAX
   };
 }
