@@ -1015,7 +1015,7 @@ const HM_DECOR = {
   'Framed Paw Print': { prop: 'stpawframe', at: [700, 304, 68, 79], vb: [120, 140], room: 'house', zone: 'wall', kind: 'decor', reward: true, v228: true, story: 'One muddy paw print in a wooden frame, with two gold stars. It took five Bond stars and a lot of mud.' },
   // v2.35 Quiet time (V235.md 6, 62_quiet.js): the full Dream book's keepsake, a reward never sold (the Framed Paw Print's way: placed with hoFreeSpot).
   // Prop qtjar in world Q (lit: a soft glow after dark); until world Q is in, the gift waits (qtJar)
-  'Dream Jar': { prop: 'qtjar', at: [612, 452, 56, 72], vb: [100, 130], room: 'house', zone: 'floor', kind: 'decor', reward: true, lit: true, v235: true, story: 'A glass jar full of crayon stars from twelve good dreams. It glows softly after dark.' },
+  'Dream Jar': { prop: 'qtjar', at: [610, 436, 60, 84], vb: [100, 140], room: 'house', zone: 'floor', kind: 'decor', reward: true, lit: true, v235: true, story: 'A glass jar full of crayon stars from twelve good dreams. It glows softly after dark.' },
   // Promo-code looks (docs/design/promo-items.md): only from a promotion code, never sold or earned (promo, reward, no v27 / fest / price / bond, so no shop,
   // market, stall, level or Bond list shows it). Prop prpennant in world B. Catalogue spot in the phone's left half (x 140-534), on the grass in front of the dog
   // at rest, clear of the garden, the mailbox, the house door, the bowl, the dog house, the yard visitor and the pack spots (desktop and phone); the last yard row (FR_DECOR)
