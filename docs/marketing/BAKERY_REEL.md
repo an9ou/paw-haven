@@ -263,3 +263,25 @@ The owner approved v2b ("Good") and asked for the RedNote version. The English M
   - Every frame (983) passes `centreCheck`, `apartCheck` (28 px), `inkApartCheck` (12 px), the 50 px margin and the 28 px prop gaps, on the frozen page clock.
   - **checkFrames: doubled [] in all six runs**, medians 0.52 to 0.65. The jumps are the cuts with their card fade-ins, the no-sign pop, the face cues and one subtitle change (frame 70).
   - Looked at 1x stills and the 10-still contact sheet.
+
+### v2b covers (3 Dec 2026)
+
+Both covers are made by `build_v2b.js` in `cover` mode, each over its own layout capture (`COVER=1`: the Square simplified as in the Reel, on RedNote with the stall's words in the game's zh). The MP4s are unchanged; the captions are being written separately.
+
+- **English: `bakery_reel/gingerbread-cover.jpg`** (1080 x 1920).
+  - **Headline card:** a red crayon no-sign, red "STOP!", "No gingerbread for dogs" and the careful small line "It can make them ill."
+  - **Picture:** Baker Bea's Winter Stall alone on the snow (489 x 410 px) and Noodle happy (582 px).
+  - **Treats:** a "Give these 2 instead!" pill, then the two treats in white bubbles with the game's drawings, Warm Carob Cup and Snowflake Oat Cookies.
+  - **Snowflakes:** ten of the game's crayon snowflakes in the open sky and snow.
+  - **Key area:** everything key sits inside y 250..1670.
+- **RedNote: `brand/rednote/rednote-28-gingerbread.jpg`** (1080 x 1440, the 3:4 middle of the same page, y 240..1680).
+  - **Words:** 停！ / 姜饼别给狗狗吃 / 可能会让狗狗不舒服 (the game's zh wording), the pill 给它这2样吧, and the tiles 暖暖角豆饮 and 雪花燕麦饼干, all in LXGW WenKai.
+  - **Stall:** its painted words are 冬日摊位, 面包师贝亚 and 暖暖的零食.
+  - **Ban list:** the RedNote ban list is checked on every word; there is no link, domain, handle, QR or app name.
+- **Checks on both:**
+  - `centreCheck`;
+  - every line's ink inside its own box;
+  - `inkApartCheck` at 12 px;
+  - `apartCheck` at 28 px between the headline card, the stall, Noodle, the pill and the two tiles;
+  - every snowflake 28 px from them.
+  - Looked at both at 1x.

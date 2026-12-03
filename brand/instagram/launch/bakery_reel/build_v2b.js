@@ -28,9 +28,11 @@ const MODE = process.argv[2];
 // vo_bakery_v2b_zh.json), subtitles of at most 14 characters, LXGW WenKai, no safe zone (a 50 px margin), the stall and kennel bigger, the cards
 // back to a comfortable size, the RedNote end card; doodle-doggo-gingerbread-v2b-rednote.mp4. The build stops on any word of RN_BAN.
 const RN = !!process.env.REDNOTE || process.env.PAW_LANG === 'zh-Hans';
-const DATE = '2026-12-02', Q = RN ? 2.6 : 2.45, FEET = RN ? 1170 : 1173, SPEED = RN ? 1.0 : 1.3, KEEP_PAUSE = RN ? 0.18 : 0.15;
+// COVER=1 (with ONLY=layout capture, then the cover mode): the covers' own framing: the stall smaller under the headline card, Noodle under it
+const COVER = !!process.env.COVER;
+const DATE = '2026-12-02', Q = RN || COVER ? 2.6 : 2.45, FEET = COVER ? 1273 : RN ? 1170 : 1173, SPEED = RN ? 1.0 : 1.3, KEEP_PAUSE = RN ? 0.18 : 0.15;
 // S px a world unit, x0 the frame's left edge (world x), OY the world's y 0 in the frame (the horizon, world y 345, at frame y 640), nx Noodle's middle
-const NX = RN ? 530 : 450;
+const NX = COVER ? 520 : RN ? 530 : 450;
 const CAMS = { C1: { place: 'square', S: 4.0, x0: 126, OY: -740, nx: NX, face: 'right' }, C2: { place: 'square', S: 4.0, x0: 126, OY: -740, nx: NX, face: 'right' } };
 const SWAY = { r: 3, period: 6 };
 // frame px of the stall's and the kennel's drawn box (3 Dec 2026, owner: "the background store and house can be larger"): its top at y 210 (the
@@ -38,7 +40,7 @@ const SWAY = { r: 3, period: 6 };
 // tallest pose, its middle at the safe zone's middle: the stall is drawn about 1.6x its size in the Square; the kennel's own drawing
 // (PawArt.house) is fitted to the same box.
 // RedNote: the full frame with a 50 px margin: the stall 900 px wide (y 90..846), Noodle 615 px under it, the card 294 px, the subtitles
-const ART = RN ? { top: 90, foot: 846, x: 540 } : { top: 210, foot: 865, x: 455 };
+const ART = COVER ? { top: 548, foot: 958, x: 540 } : RN ? { top: 90, foot: 846, x: 540 } : { top: 210, foot: 865, x: 455 };
 const ITEMS = [{ k: 'carob', n: 'Warm Carob Cup' }, { k: 'cookies', n: 'Snowflake Oat Cookies' }, { k: 'kennel', n: 'Gingerbread Kennel' }];
 const KEYS = ['hook', 'why', 'one', 'two', 'kennel', 'ask'];
 const LINES = RN ? JSON.parse(fs.readFileSync(path.join(__dirname, 'vo_bakery_v2b_zh.json'), 'utf8')) : {
@@ -337,6 +339,112 @@ window.overlay=function(t, b, lt, i, fade, N){
     mp4: path.join(OUT, 'doodle-doggo-gingerbread-v2b.mp4') });
   else buildRN({ WORK, VO, CAPS, ROOT, ART_ROOT, P, FACTS, ART_DEFS: defs, SNOW_JS, INK_JS, CARD, SUBY, SUBROOM, need, SOUND, mp4: path.join(OUT, 'doodle-doggo-gingerbread-v2b-rednote.mp4') });
 }
+// ---------------- cover: the Reel's designed covers (owner, 3 Dec 2026: both covers) ----------------
+//   COVER=1 [REDNOTE=1] NODE_PATH=$(npm root -g) ONLY=layout POSES='[["happy",null]]' node build_v2b.js capture <main> <caps> > <caps>/layout.log
+//   [REDNOTE=1] ART_ROOT=<main> CAPS=<caps> NODE_PATH=$(npm root -g) node build_v2b.js cover
+// English: gingerbread-cover.jpg (1080 x 1920, every key thing inside y 250..1670, the profile grid's middle). RedNote: brand/rednote/
+// rednote-28-gingerbread.jpg, the same design in Simplified Chinese (LXGW WenKai), the 3:4 middle (y 240..1680) of the 1080 x 1920 page.
+// The picture: the Square simplified as in the Reel (the stall alone on snow; on RedNote with its painted words in the game's zh), Noodle happy.
+if (MODE === 'cover') {
+  const { chromium } = require('playwright');
+  const { CENTRE_JS, SAFE_JS } = require('../centre_text.js');
+  const { RN_FONT_CSS } = require('../../../kids/endcard.js');
+  const ROOT = path.join(__dirname, '..', '..', '..', '..'), ART_ROOT = process.env.ART_ROOT ? path.resolve(process.env.ART_ROOT) : ROOT;
+  const CAPS = path.resolve(process.env.CAPS), need = (ok, what) => { if (!ok) throw new Error('cover: ' + what); };
+  if (!COVER) throw new Error('run the cover with COVER=1 (its framing)');
+  const { W, H, PEN, PAPER, CREAM, RED } = kit;
+  // Noodle's drawn box and the stall's, from the layout capture
+  const lg = fs.readFileSync(path.join(CAPS, 'layout.log'), 'utf8'), mm = /layout C1 happy null (\[[^\]]+\])/.exec(lg); need(mm, 'no layout line for Noodle');
+  const NBOX = JSON.parse(mm[1]), c1 = CAMS.C1, sp = JSON.parse(fs.readFileSync(path.join(CAPS, 'layout_props.json'), 'utf8')).C1.stall;
+  need(sp && Object.keys(JSON.parse(fs.readFileSync(path.join(CAPS, 'layout_props.json'), 'utf8')).C1).join() === 'stall', 'only the stall in the picture');
+  const SBOX = [(sp[0] - c1.x0) * c1.S, (sp[1] + c1.OY / c1.S) * c1.S, (sp[2] - c1.x0) * c1.S, (sp[3] + c1.OY / c1.S) * c1.S].map((v) => Math.round(v * 10) / 10);
+  // the words: English, or the game's zh-Hans (checked) for RedNote
+  const ZH = JSON.parse(fs.readFileSync(path.join(ART_ROOT, 'game', 'i18n', 'zh-Hans.json'), 'utf8')), EN = JSON.parse(fs.readFileSync(path.join(ART_ROOT, 'game', 'i18n', 'en.json'), 'utf8'));
+  need(EN['data.food.warm_carob_cup.n'] === 'Warm Carob Cup' && EN['data.food.snowflake_oat_cookies.n'] === 'Snowflake Oat Cookies', 'the English names');
+  need(ZH['data.food.warm_carob_cup.n'] === '暖暖角豆饮' && ZH['data.food.snowflake_oat_cookies.n'] === '雪花燕麦饼干' && ZH['data.food.sweet_potato_bones.tip'].includes('会让狗狗不舒服'), 'the zh names');
+  const WD = RN ? { stop: '停！', head: '姜饼别给狗狗吃', small: '可能会让狗狗不舒服', give: '给它这2样吧', names: [ZH['data.food.warm_carob_cup.n'], ZH['data.food.snowflake_oat_cookies.n']] }
+    : { stop: 'STOP!', head: 'No gingerbread for dogs', small: 'It can make them ill.', give: 'Give these 2 instead!', names: ['Warm Carob Cup', 'Snowflake Oat Cookies'] };
+  const allW = Object.values(WD).flat().join(' ');
+  if (/—|\bbreed(s|ing)?\b|\bsell|itch/i.test(allW)) throw new Error('a word the house rules ban');
+  const RN_BAN = /https?:|www\.|\.app|\.com|@|instagram|youtube|tiktok|itch|微信|朋友圈|QQ|微博|抖音|小红书|WhatsApp|链接|网址|官网|二维码|扫码|下载|私信我|加我|主页链接|戳|发帖|发到|发布到|快拍|帖子|tag/i;
+  if (RN) { const words = allW + lg; const m2 = RN_BAN.exec(words); if (m2) throw new Error('a RedNote word on the ban list: ' + m2[0]);
+    need(/painted/.test(lg) && lg.includes('Winter Stall > 冬日摊位') && lg.includes("Baker Bea's > 面包师贝亚"), 'the stall\'s painted words in zh'); }
+  const inner = (s) => s.trim().replace(/^<\?xml[^>]*>/, '').replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/<title>[^<]*<\/title>/g, '');
+  const defs = ['carob', 'cookies'].map((k) => `<symbol id="it_${k}" viewBox="0 0 64 64">${inner(fs.readFileSync(path.join(CAPS, 'items', k + '.svg'), 'utf8'))}</symbol>`).join('');
+  // the layout: the headline card, the stall, Noodle, the "give these" pill, the two treat tiles; the snowflakes in the open sky and snow
+  const HEAD = [70, 250, 1010, 518], PILLY = 1360, TILES = [[70, 1426, 520, 1670], [560, 1426, 1010, 1670]];
+  const page = `<!doctype html><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet"><link href="${RN_FONT_CSS}" rel="stylesheet">
+<style>html,body{margin:0;background:#fff}svg{display:block}</style>
+<svg id="st" xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${defs}</defs><image id="bg" x="0" y="0" width="${W}" height="${H}" href="file://${path.join(CAPS, 'layout_C1.png')}"/><g id="ov"></g></svg>
+<script>
+${CENTRE_JS}
+${SAFE_JS}
+const F=${JSON.stringify(RN ? "'LXGW WenKai'" : 'Caveat')}, PEN='${PEN}', CREAM='${CREAM}', RED='${RED}', WD=${JSON.stringify(WD)}, HEAD=${JSON.stringify(HEAD)}, TILES=${JSON.stringify(TILES)}, PILLY=${PILLY};
+const NBOX=${JSON.stringify(NBOX)}, SBOX=${JSON.stringify(SBOX)};
+const f2=(x)=>(+x).toFixed(2);
+function fitS(s,max,w){ let z=max; while(z>20){ const k=inkOf(s,z,F); if(k.L+k.R<=w) return z; z-=2; } return z; }
+function tbox(x,y,w,h,L){ return '<g data-box><rect x="'+f2(x)+'" y="'+f2(y)+'" width="'+f2(w)+'" height="'+f2(h)+'" fill="none"/>'+centred(L,x+w/2,y+h/2,F).svg+'</g>'; }
+function inkApartCheck(root,gap){ const bad=[], n=(e,a)=>parseFloat(e.getAttribute(a)||0);
+  const ts=[...root.querySelectorAll('#ov g[data-box]>text')].map((e)=>{ const k=inkOf(e.textContent,n(e,'font-size'),e.getAttribute('font-family')), x=n(e,'x'), y=n(e,'y'); return {s:e.textContent,l:x-k.L,r:x+k.R,t:y-k.A,b:y+k.D}; });
+  for(let i=0;i<ts.length;i++) for(let j=i+1;j<ts.length;j++){ const a=ts[i], c=ts[j], g2=Math.max(c.l-a.r, a.l-c.r, c.t-a.b, a.t-c.b); if(g2<gap) bad.push('"'+a.s+'" and "'+c.s+'" '+g2.toFixed(1)+' px'); }
+  return bad; }
+// the game's crayon snowflake (wnFlake, dogs/pawart_dogs.js), white over its ink
+function flake(cx,cy,z,an,wonky){ const A=wonky?[12,74,128]:[0,60,120], K=wonky?[[1,.7],[1.25,.85],[.8,1.1]]:[[1,1],[1,1],[1,1]], R=Math.PI/180; let d='';
+  A.forEach((a,i)=>{ const u=[Math.cos((a+an)*R),Math.sin((a+an)*R)], e0=[cx-u[0]*z*K[i][0],cy-u[1]*z*K[i][0]], e1=[cx+u[0]*z*K[i][1],cy+u[1]*z*K[i][1]];
+    d+='M'+f2(e0[0])+' '+f2(e0[1])+'L'+f2(e1[0])+' '+f2(e1[1]);
+    [[e1,1],[e0,-1]].forEach(([e,sg],j)=>{ if(wonky&&i===1&&j) return; const m=[e[0]-u[0]*sg*z*.32,e[1]-u[1]*sg*z*.32], v=[-u[1]*z*.24,u[0]*z*.24];
+      d+='M'+f2(m[0]+v[0])+' '+f2(m[1]+v[1])+'L'+f2(e[0]-u[0]*sg*z*.08)+' '+f2(e[1]-u[1]*sg*z*.08)+'L'+f2(m[0]-v[0])+' '+f2(m[1]-v[1]); }); });
+  const w=Math.max(2.6,z*.17); return '<g data-flake><path d="'+d+'" fill="none" stroke="'+PEN+'" stroke-opacity=".55" stroke-width="'+f2(w+3)+'" stroke-linecap="round" stroke-linejoin="round"/><path d="'+d+'" fill="none" stroke="#FFFFFF" stroke-width="'+f2(w)+'" stroke-linecap="round" stroke-linejoin="round"/></g>'; }
+function draw(){ let m='';
+  // a few snowflakes, each 28 px or more from every card, the stall and Noodle (placed, not faded)
+  const FLK=[[150,150,26,10,0],[880,120,22,40,1],[540,96,18,20,0],[960,640,24,5,0],[110,700,20,33,1],[980,880,18,15,0],[90,1010,26,25,0],[985,1150,22,50,1],[150,1295,18,0,0],[930,1300,20,30,0]];
+  for(const q of FLK) m+=flake(q[0],q[1],q[2],q[3],q[4]);
+  // the headline card: a red crayon no-sign, STOP!, the line, the careful small line
+  const [x0,y0,x1,y1]=HEAD, cx=x0+130, cy=(y0+y1)/2, r=82;
+  m+='<g><rect data-apart="head" x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'" rx="36" fill="'+CREAM+'" stroke="'+PEN+'" stroke-width="7"/>';
+  m+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="#FFFDF7" stroke="'+RED+'" stroke-width="17"/><path d="M'+f2(cx-r*0.68)+' '+f2(cy+r*0.68)+'L'+f2(cx+r*0.68)+' '+f2(cy-r*0.68)+'" stroke="'+RED+'" stroke-width="17" stroke-linecap="round"/>';
+  const tx=x0+250, tw=x1-tx-24, hz=fitS(WD.head,F.includes('Wen')?60:62,tw), sz=fitS(WD.small,F.includes('Wen')?36:40,tw), stz=F.includes('Wen')?70:76;
+  m+=tbox(tx, y0+18, tw, y1-y0-36, [{s:WD.stop,size:stz,fill:RED,pitch:stz*0.92+22},{s:WD.head,size:hz,pitch:hz*0.92+20},{s:WD.small,size:sz,fill:'#8A7468'}])+'</g>';
+  // the stall and Noodle as boxes for the gap check
+  m+='<rect data-apart="stall" x="'+SBOX[0]+'" y="'+SBOX[1]+'" width="'+f2(SBOX[2]-SBOX[0])+'" height="'+f2(SBOX[3]-SBOX[1])+'" fill="none"/>';
+  m+='<rect data-apart="Noodle" x="'+NBOX[0]+'" y="'+NBOX[1]+'" width="'+f2(NBOX[2]-NBOX[0])+'" height="'+f2(NBOX[3]-NBOX[1])+'" fill="none"/>';
+  // give these instead
+  m+=pill(WD.give, 540, PILLY, F.includes('Wen')?46:54, F, { fill:'#FFE3A1', padX:34, color:PEN }).replace('<g data-box','<g data-box data-apart="give"');
+  // the two treats, each in its own white bubble: the game's drawing and its name
+  ['carob','cookies'].forEach((k,i)=>{ const [a,b,c,d]=TILES[i], w=c-a;
+    m+='<g><rect data-apart="tile'+i+'" x="'+a+'" y="'+b+'" width="'+w+'" height="'+(d-b)+'" rx="34" fill="#FFFFFF" stroke="'+PEN+'" stroke-width="7"/>';
+    m+='<use href="#it_'+k+'" x="'+(a+w/2-72)+'" y="'+(b+10)+'" width="144" height="144"/>';
+    m+=tbox(a+16, b+158, w-32, d-b-170, [{s:WD.names[i],size:fitS(WD.names[i],F.includes('Wen')?44:50,w-48),fill:RED}])+'</g>'; });
+  document.getElementById('ov').innerHTML=m;
+  // the checks: text centred, text 12 px apart, every card / tile / pill / the stall / Noodle 28 px apart, key things inside y 250..1670,
+  // every snowflake 28 px from them
+  const st=document.getElementById('st'), out=[];
+  // every line's ink inside its own box (a centred block can still spill out of a box too small for it)
+  st.querySelectorAll('#ov g[data-box]').forEach((g)=>{ const r=g.querySelector(':scope>rect'); if(!r) return; const n=(e,a)=>parseFloat(e.getAttribute(a)||0), bx=[n(r,'x'),n(r,'y'),n(r,'x')+n(r,'width'),n(r,'y')+n(r,'height')];
+    g.querySelectorAll(':scope>text').forEach((e)=>{ const k=inkOf(e.textContent,n(e,'font-size'),e.getAttribute('font-family')), x=n(e,'x'), y=n(e,'y'); if(x-k.L<bx[0]-1||x+k.R>bx[2]+1||y-k.A<bx[1]-1||y+k.D>bx[3]+1) out.push('"'+e.textContent+'" spills out of its box'); }); });
+  out.push(...centreCheck(st).map((x)=>'not centred: '+x), ...inkApartCheck(st,12).map((x)=>'text on text: '+x), ...apartCheck(st,28).map((x)=>'too close: '+x));
+  for(const e of st.querySelectorAll('#ov [data-apart]')){ const k=e.getAttribute('data-apart'); if(k==='stall') continue; const r=e.getBoundingClientRect(); if(r.top<246||r.bottom>1674||r.left<56||r.right>1024) out.push('outside the key area: '+k+' '+[r.left,r.top,r.right,r.bottom].map(Math.round)); }
+  const boxes=[...st.querySelectorAll('#ov [data-apart]')].map((e)=>e.getBoundingClientRect());
+  for(const f of st.querySelectorAll('[data-flake]')){ const r=f.getBoundingClientRect(); for(const b of boxes){ const g=Math.max(b.left-r.right,r.left-b.right,b.top-r.bottom,r.top-b.bottom); if(g<28) out.push('a snowflake '+Math.round(g)+' px from a box at '+[r.left,r.top].map(Math.round)); } }
+  return out; }
+</script>`;
+  (async () => {
+    const exe = ['/opt/pw-browsers/chromium', '/opt/pw-browsers/chromium-1243/chrome-linux/chrome'].find((f) => fs.existsSync(f));
+    const b = await chromium.launch({ executablePath: exe, args: ['--allow-file-access-from-files'] });
+    const p = await b.newPage({ viewport: { width: W, height: H } }); p.on('pageerror', (e) => console.error('page error:', e.message));
+    const pf = path.join(CAPS, 'cover_page.html'); fs.writeFileSync(pf, page); await p.goto('file://' + pf); await p.waitForLoadState('networkidle');
+    const fam = RN ? '700 40px "LXGW WenKai"' : '700 40px Caveat';
+    await p.evaluate(([f, t]) => document.fonts.load(f, t), [fam, allW]);
+    if (!(await p.evaluate(([f, t]) => document.fonts.check(f, t), [fam, allW]))) throw new Error('the font did not load');
+    await p.evaluate(() => document.fonts.ready); await p.evaluate(() => new Promise((r) => { const i = document.getElementById('bg'); const im = new Image(); im.onload = r; im.src = i.getAttribute('href'); }));
+    const bad = await p.evaluate(() => draw()); if (bad.length) throw new Error('cover checks: ' + bad.join(' | '));
+    console.log('cover checks pass; Noodle', JSON.stringify(NBOX), 'stall', JSON.stringify(SBOX));
+    const file = RN ? path.join(ROOT, 'brand', 'rednote', 'rednote-28-gingerbread.jpg') : path.join(__dirname, 'gingerbread-cover.jpg');
+    await p.screenshot({ path: file, type: 'jpeg', quality: 92, ...(RN ? { clip: { x: 0, y: 240, width: W, height: 1440 } } : {}) });
+    fs.unlinkSync(pf); await b.close(); console.log('wrote', file);
+  })().catch((e) => { console.error(e); process.exit(1); });
+}
+
 // ---------------- the RedNote cut's build (REDNOTE=1) ----------------
 // dec_kit.js build() made for RedNote (the kit's own build stays as it is): LXGW WenKai, no safe zone (a 50 px margin), the game's zh-Hans words,
 // Noodle's Mandarin lines with subtitles (at most 14 characters), the RedNote end card centred on (540, 960), the RedNote ban list on every word.
