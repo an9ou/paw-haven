@@ -350,3 +350,8 @@ Decisions: Walk = "Gassi" (button), "Gassirunde" (noun); Nose-o-meter = "Nasomet
 - TODO(native): agility words: "Agility-Parcours", "Rosette" (as in "Paraden-Rosette"), "Slalom", "Hürde", "Reifen", "Tisch", "Los!" for the Go! button.
 - TODO(native): "paddeln" for the dog paddle, "Planschen" for the mission and button, "Schwimmball" for float fetch, "Hunde-Schwimmweste" for the Doggy Life Vest.
 - TODO(native): `agility.trick_bonus` "Übungsrunde" for a trick-training session.
+
+## v2.35 "Quiet time"
+
+`qt.*`, `nw.v235.*`, `data.hm_decor.dream_jar.*`: Quiet time **Ruhezeit**, Dream book **Traumbuch**, Dream Jar **Traumglas** (also in the glossary `terms`). Never "Stillzeit" (breastfeeding). Start button "{n} Min. starten".
+- TODO(native): "Ruhezeit" for a focus timer (it also means quiet hours).

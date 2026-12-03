@@ -36,7 +36,7 @@ const XJ = { q: [], live: 0, last: 0, gs: [], pt: 0, hint: null, glowAt: 0 };
 let jfPtr = null; // the last tap: { x, y, t } in client px
 window.addEventListener('pointerdown', (e) => { if (e.isPrimary !== false) jfPtr = { x: e.clientX, y: e.clientY, t: performance.now() }; }, { capture: true, passive: true });
 // v2.29 Story mode (57_scenes.js): while a scene plays full screen nothing flies over it; a gain then lands at once, without a sound (the scene has its own)
-const jfQuiet = () => typeof scPlaying === 'function' && scPlaying();
+const jfQuiet = () => gameHeld();
 function cfCalm() { const m = document.documentElement.dataset.motion; return m === 'off' || (m !== 'on' && !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)); }
 function cfNum() { return $('#coinNum'); }
 function cfShow(v) { CF.disp = v; const el = cfNum(), t = tnum(Math.max(0, Math.round(v))); if (el && el.textContent !== t) el.textContent = t; }

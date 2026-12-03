@@ -1,7 +1,8 @@
 /* ======================= TIME LOOP ======================= */
 function applyAway() {
   if (!S) return; const awayMs = Date.now() - Math.max(+S.lastReal || 0, +S.lastSeenAt || 0); // v2.25: real time away, against the high-water mark (53_welcome.js)
-  const secs = clamp((Date.now() - (S.lastReal || Date.now())) / 1000, 0, 7 * 86400); const hrs = secs / 60 / GAME_SEC; // game hours (Daily rhythm: 2.5 real minutes each)
+  const held = typeof qtHeldSec === 'function' ? qtHeldSec(S.lastReal || Date.now(), Date.now()) : 0; // v2.35: time inside a quiet-time run is held, as on screen (62_quiet.js)
+  const secs = clamp((Date.now() - (S.lastReal || Date.now())) / 1000 - held, 0, 7 * 86400); const hrs = secs / 60 / GAME_SEC; // game hours (Daily rhythm: 2.5 real minutes each)
   const page = typeof wbAway === 'function' && wbAway(awayMs); // v2.25: 4+ real hours away: the While you were out page takes over from the toast (and the last-seen stamp moves on)
   if (secs < 5) return;
   S.gameMin += secs / GAME_SEC;
@@ -10,16 +11,23 @@ function applyAway() {
   S.lastReal = Date.now(); dailyCheck(); markDirty();
   if (secs > 120 && !page) setTimeout(() => { if (cur.mode === 'yard') toast(tt('time.away', 'While you were away, {name} napped for {hrs, plural, one {# game hour} other {# game hours}} and missed you a normal amount.', { name: NAME(), hrs: Math.round(hrs) }), 'gold'); }, 800);
 }
+// the Japan day turns (00:00 JST): the daily bonuses reset with "A new day in town!" and day:new { real: true }. From the tick, and from the end of a
+// quiet-time run (62_quiet.js qtEnd), which holds the tick: its end path (dockIdle) would otherwise turn the day silently. True when it turned
+function dayTurn(gday) {
+  const wasDay = S.daily.day; // an old save's numeric game day (the first run after the update) starts the Japan day quietly, no toast
+  if (!(dailyCheck() && wasDay)) return false;
+  if (typeof wasDay === 'string') toast(tt('time.new_real_day', 'A new day in town! The daily bonuses and a fresh mission are ready.'), 'gold');
+  emit('day:new', { day: gday == null ? day() : gday, real: true }); return true;
+}
 let lastTick = performance.now(), saveClock = 0, voiceClock = 0, lastGameDay = 0;
 function tick() {
   const now = performance.now(), dt = Math.min(5, (now - lastTick) / 1000); lastTick = now;
   if (!S || !['yard', 'market', 'map', 'shelter', 'walk', 'fetch', 'bath', 'toy'].includes(cur.mode)) return;
-  if (typeof scPlaying === 'function' && scPlaying()) return; // v2.29: a story scene holds the game clock (57_scenes.js)
+  if (gameHeld()) return; // v2.29: a story scene holds the game clock (57_scenes.js); v2.35: so does a quiet-time run (62_quiet.js)
   S.gameMin += dt / GAME_SEC; const h = dt / 60 / GAME_SEC; // Daily rhythm: game time runs at 1 game minute per GAME_SEC real seconds
   // the game day (the "Day N" chip, an hour of play) still tells the listeners; the daily bonuses and the mission follow the Japan day (dailyCheck)
   const gday = day(); if (gday !== lastGameDay) { const was = lastGameDay; lastGameDay = gday; if (was) emit('day:new', { day: gday }); }
-  const wasDay = S.daily.day; // an old save's numeric game day (the first run after the update) starts the Japan day quietly, no toast
-  if (dailyCheck() && wasDay) { if (typeof wasDay === 'string') toast(tt('time.new_real_day', 'A new day in town! The daily bonuses and a fresh mission are ready.'), 'gold'); emit('day:new', { day: gday, real: true }); }
+  dayTurn(gday);
   checkEnv();
   addStat('hunger', -6 * h * (S.dog.key === 'corgi' ? 1.2 : 1));
   const pack = S.dogs.length > 1 ? 0.75 : 1;

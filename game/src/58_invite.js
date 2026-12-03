@@ -141,7 +141,7 @@ function fiWaitLetter(who, quiet) {
 // Gerald's letter keeps it (like ksDelivered)
 function fiCard(o, now) {
   if (!o || !S) return null;
-  const story = typeof scPlaying === 'function' && scPlaying(), sheet = !modal.hidden && !!modal.querySelector('.fr-sheet');
+  const story = gameHeld(), sheet = !modal.hidden && !!modal.querySelector('.fr-sheet');
   const calm = typeof nwCalmNow === 'function' ? nwCalmNow() : modal.hidden;
   if (story || !(calm || (now && (sheet || modal.hidden)))) {
     toast(o.wait ? tt('fi.wait_toast', 'Your Friendship Bandana is waiting for cloud save. Gerald sent you a letter about it.') : tt('fi.got_toast', 'A Friendship Bandana for you! Gerald sent you a letter about it.'), 'gold');

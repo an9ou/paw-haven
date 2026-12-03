@@ -462,3 +462,8 @@ The site translation (`site/i18n/zh-Hant.json`, v2.14 phase 1b), written in Taiw
 - TODO(native): 海崖步道 for Seaside Cliffs Run (懸崖 avoided as a little scary). Natural?
 - TODO(native): `ground.herd_3` 好一群小羊 (the herding dog calls the pack its flock).
 - TODO(native): `ground.play_3` 趴低屁股翹高 for the play bow: kid-friendly?
+
+## v2.35 "Quiet time"
+
+`qt.*`, `nw.v235.*`, `data.hm_decor.dream_jar.*`: Quiet time **安靜時光**, Dream book **美夢本**, Dream Jar **美夢罐** (also in the glossary `terms`). Keep going in the wake question is 繼續睡; the rubber chicken dream uses 尖叫雞 as the item does.
+- TODO(native): 美夢本 for Dream book (alternative 夢夢本).

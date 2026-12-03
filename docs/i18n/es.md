@@ -366,3 +366,8 @@ game/i18n/es.json (v2.14 phase 2, 7366/7366 keys). Shared choices: Bond = cariñ
 - TODO(native): agility words: "escarapela" for the rosette (as in "Escarapela del Desfile"), "Eslalon" (weave poles), "Valla" (jump bar), "Rueda" (tyre), "¡Ya!" for the Go! button.
 - TODO(native): the dogs' agility and pool lines (data.ag_lines.*, data.pl_lines.*) avoid gendered adjectives ("Mido poquito", "Patas cortas, pelo blanco") because no {sex} arg reaches them, and "{name} todavía tiene que crecer" replaces "es muy pequeño".
 - TODO(native): pool.sprink_hint "¡Chipi chapa!" for "Splish splash!", pool.splsh "¡chof!".
+
+## v2.35 "Quiet time"
+
+`qt.*`, `nw.v235.*`, `data.hm_decor.dream_jar.*`: Quiet time **Rato tranquilo**, Dream book **Libro de sueños**, Dream Jar **Frasco de Sueños** (item name; also in the glossary `terms`). Break is "Descanso", Pause "Pausa".
+- TODO(native): "Rato tranquilo" as a feature name, "Frasco" (neutral) rather than "Tarro".

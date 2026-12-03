@@ -14,7 +14,7 @@ const D = __dirname, P = path.join(D, '..');
 const cat = (dir) => fs.readFileSync(path.join(D, dir, 'ORDER.txt'), 'utf8').split('\n').map((s) => s.trim()).filter(Boolean).map((f) => fs.readFileSync(path.join(D, dir, f), 'utf8')).join('');
 // v2.15: worlds F (the v2.15 map) and G (the new places) join when their files exist (the art lanes add them). In the split build they are lazy
 // chunks (tools/split.js make().lazy, artChunk in 00_core.js), so the split art leaves them out; every one-file build keeps them inline
-const ART = ['dogs/pawart_dogs.js', 'world/pawart_world_a.js', 'world/pawart_world_b.js', 'world/pawart_world_c.js', 'world/pawart_world_d.js', 'world/pawart_world_e.js', 'world/pawart_world_f.js', 'world/pawart_world_g.js', 'world/pawart_shop.js', 'world/pawart_world_n.js'].filter((f) => f.startsWith('dogs/') || /_[a-e]\.js$/.test(f) || f.endsWith('_shop.js') || fs.existsSync(path.join(P, f)));
+const ART = ['dogs/pawart_dogs.js', 'world/pawart_world_a.js', 'world/pawart_world_b.js', 'world/pawart_world_c.js', 'world/pawart_world_d.js', 'world/pawart_world_e.js', 'world/pawart_world_f.js', 'world/pawart_world_g.js', 'world/pawart_shop.js', 'world/pawart_world_n.js', 'world/pawart_world_q.js'].filter((f) => f.startsWith('dogs/') || /_[a-e]\.js$/.test(f) || f.endsWith('_shop.js') || fs.existsSync(path.join(P, f)));
 // v2.34: world N (the Nice City Boardwalk, V234.md 7) joins after the shop art when its file exists; it wraps PawArt.prop / item / house / bed, so it loads last.
 // In the split build it rides in the rest file (tools/split.js REST.art)
 // v2.14: the i18n slot = game/i18n/msg.js (+ the generated game/i18n/packed.js once it exists), raw text, before the art and modules

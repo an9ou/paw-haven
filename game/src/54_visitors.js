@@ -239,7 +239,9 @@ function yvDraw(greet) {
   if (typeof rmScan === 'function') try { rmScan(); } catch (er) { /* roam off */ }
   if (typeof dcRoom === 'function') dcRoom();
   if (greet) setTimeout(() => {
-    if (!yvHere() || !$('#visitorG.yv', view) || !modal.hidden) return; const [fx, fy, , sc] = yvSpot(); say(yvLine(e), fx, fy - 200 * sc, 4200); SFX.bark(BARK[yvDog(e.id).key] || 1);
+    if (!yvHere() || !$('#visitorG.yv', view) || !modal.hidden) return;
+    if (gameHeld()) { YV.greet = true; return; } // v2.35 fix round 2: no bark or line during a quiet run (the visitor is not on show then): it says hello next time
+    const [fx, fy, , sc] = yvSpot(); say(yvLine(e), fx, fy - 200 * sc, 4200); SFX.bark(BARK[yvDog(e.id).key] || 1);
     if (e.g) setTimeout(() => { YV.gTe = toast(yvGiftLine(e) + (e.g === 'coins' ? ksSettleNote(YV.gD) : ''), 'gold'); }, 600); // gTe: the coin gift's source (yvGift)
   }, 900);
   return e;

@@ -489,3 +489,8 @@ Never hit (the `allow` list, also used as negative tests): 「犬種」 「日�
 
 `hp.*`, `nw.v233.*`, `data.fr_notes.12`. Sleepover おとまり (button おとまり, confirm おとまり！, done おとまり決定); Help out おてつだい; the page and news title お手つだい (お手, the paw trick, inside 手伝い); a sleepover guest おとまりのお客さん. Letter list items are て-forms joined by 、 into 「{who}が来て、{list}くれました。」.
 - TODO(native): the pun お手つだい for "Helping paws": readable for kids, or plain おてつだい?
+
+## v2.35 "Quiet time"
+
+`qt.*`, `nw.v235.*`, `data.hm_decor.dream_jar.*`: Quiet time **もくもくタイム** (もくもく: working quietly, and the puffy dream clouds), Dream book **ゆめノート**, Dream Jar **ゆめのびん** (also in the glossary `terms`). Keep going in the wake question is まだねかせる (let the dog sleep on).
+- TODO(native): もくもくタイム for Quiet time: natural for kids, or plain しずかタイム?

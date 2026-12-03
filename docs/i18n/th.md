@@ -606,3 +606,8 @@ Recurring words chosen while translating the game (English = Thai (area)), so la
 - TODO(native): `agility.go` ไป! and the hints that quote it without quote marks (แตะ ไป! ตอนที่...): reads clearly?
 - TODO(native): `ground.play_3` ท่าโค้งชวนเล่น for the play bow.
 - TODO(native): `data.treasures.sailor_cap.ab` กะลาสีใจนิ่ง and `lucky_horseshoe.ab` โชคดีมีชัย (ability names).
+
+## v2.35 "Quiet time"
+
+`qt.*`, `nw.v235.*`, `data.hm_decor.dream_jar.*`: Quiet time **เวลาเงียบๆ**, Dream book **สมุดความฝัน**, Dream Jar **โหลความฝัน** (also in the glossary `terms`). Keep going in the wake question is ให้นอนต่อ, Pause หยุดพัก (as on walks), Short break พักสั้นๆ.
+- TODO(native): เวลาเงียบๆ as a feature name.

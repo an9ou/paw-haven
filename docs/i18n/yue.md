@@ -734,3 +734,8 @@ Still open (not asked): moving the Mandarin-leak patterns of section 10 into `ba
 
 v2.33 "Helping paws" (`hp.*`, `nw.v233.*`, `data.fr_notes.12`): sleepover **過夜** (button 過夜, done 約好過夜), guest **過夜小客人**, Help out **幫手**, the page and news title **爪爪幫手**, Say thanks **講多謝**, thank-you note **多謝卡**.
 - TODO(native): 過夜 for a dog's sleepover at a friend's yard (HK kids may just say sleepover).
+
+## v2.35 "Quiet time"
+
+`qt.*`, `nw.v235.*`, `data.hm_decor.dream_jar.*`: Quiet time **靜靜時間**, Dream book **發夢簿**, Dream Jar **好夢樽** (also in the glossary `terms`). Short break 抖一陣 (chip 抖下{time}), done title 靜靜時間搞掂, Keep going in the wake question 繼續瞓, study 溫書.
+- TODO(native): 發夢簿 (發夢 can also mean daydreaming) and 好夢樽 for a glass jar.
