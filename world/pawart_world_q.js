@@ -17,7 +17,8 @@
    PawArt.prop('qtdream', { id })        120x100, crude crayon: squirrel (a squirrel that got away, with the acorn), bigbone (a bone as big as
                                           the house, a tiny house and tree beside it), sock (one striped sock, the other's dotted trail),
                                           moonball (the moon with a tennis ball's seams, bouncing), puddle (a puddle across the world with a
-                                          paper boat), cloudpup (a cloud with two floppy ears, a dot nose and closed eyes). Unknown ids pass on.
+                                          paper boat), cloudpup (a lumpy grey-blue cloud shaped like a crayon dog side on: puff legs, a puff tail,
+                                          puff ears, the game's mismatched googly eyes, a dot nose, a smirk). Unknown ids pass on.
    PawArt.prop('qtjar', { lit })          100x140 (floor y 133, centred x 50), a house decoration: a glass jar, a cork lid, twine and a blank
                                           tag, twelve crayon stars inside. lit: a soft glow round the jar, a warm light inside the glass and the
                                           stars bright, all in <g class="pa-wb-glow"> (the Moon Lamp's way: shown at night, kept by PawArt.tint).
@@ -294,14 +295,20 @@ DREAM.puddle=function(b){
   [[9,16,.5],[22,22,.6],[17,33,.5],[30,38,.6]].forEach(([x,y,a])=>{const T=p=>rot([p],a,x,y)[0];
     b.raw(`<ellipse cx="${x}" cy="${y}" rx="3.2" ry="2.6" fill="#A97A52"/>`);[[-3.4,-3.6],[0,-5],[3.4,-3.6]].forEach(([dx,dy])=>{const q=T([x+dx,y+dy]);b.raw(`<circle cx="${R1(q[0])}" cy="${R1(q[1])}" r="1.4" fill="#A97A52"/>`)})});
 };
-// a cloud that looks just like the dog: two floppy ears, closed eyes, a dot nose, pink cheeks
-DREAM.cloudpup=function(b){
-  cy(b,cloudP(60,56,45,31,9,.2,52),'#F3F6FC',{w:3.2,dens:320,lt:'#FFFFFF',dk:'#B9C6DE',marks:[{pts:E(44,62,5.4,3.4,10),fill:'#F7B2C4',op:.85},{pts:E(76,62,5.4,3.4,10),fill:'#F7B2C4',op:.85},{pts:E(60,84,30,6,14),fill:'#DCE4F2'}]});
-  cy(b,[[30,30],[39,27],[42,38],[38,56],[29,68],[19,64],[18,48],[23,36]],'#D3DCEC',{w:3,dens:200});
-  cy(b,[[90,30],[81,27],[78,38],[82,56],[91,68],[101,64],[102,48],[97,36]],'#D3DCEC',{w:3,dens:200});
-  cyl(b,[[45,49],[49,52],[53,49]],{w:2.4});cyl(b,[[67,49],[71,52],[75,49]],{w:2.4});
-  b.raw('<ellipse cx="60" cy="57.5" rx="4.6" ry="3.5" fill="#2E2320"/><circle cx="58.6" cy="56.4" r="1.1" fill="#FFFFFF"/>');
-  cyl(b,[[55,63],[57.5,65.5],[60,63],[62.5,65.5],[65,63]],{w:2,j:.3});
+// a cloud that looks just like the dog: a lumpy grey-blue cloud in the shape of a crayon dog side on, the way every dog in the game is drawn
+// (a puffy body, stubby puff legs, a puff tail, a lumpy head with two puff ears), the game's odd googly eyes, a dot nose and a wonky smirk
+DREAM.cloudpup=function(b){const F='#AEBFD8',o={w:3,dens:220,lt:'#D9E3F1',dk:'#7E93B5'};
+  [[12,90,20],[26,94,16],[98,86,18]].forEach(([x,y,l])=>cyl(b,[[x,y],[x+l*.5,y-1],[x+l,y]],{w:2.2}));// the wind it floats on (crayon lines, like the squirrel's speed lines)
+  [[24,74],[40,77],[60,77],[74,74]].forEach(([x,y],i)=>cy(b,cloudP(x,y,6.4,7.4,4,.22,16),F,{w:2.6,strokes:0,j:.5,step:4}));// four stubby puff legs
+  cy(b,cloudP(15,38,8.6,7.6,5,.28,24),F,{w:2.6,strokes:0,j:.5,step:3.5});// the puff tail, up behind it
+  cy(b,cloudP(47,56,35,19,7,.3,70),F,{...o,step:4,marks:[{pts:E(50,68,24,5,14),fill:'#93A8C9',op:.7}]});// the body
+  cy(b,cloudP(77,25,6.6,8.4,4,.25,16),'#9FB2D0',{w:2.6,strokes:0,j:.5,step:4});cy(b,cloudP(94,22,5.4,7,4,.25,16),'#9FB2D0',{w:2.6,strokes:0,j:.5,step:4});// two puff ears, not a pair
+  cy(b,cloudP(87,42,23,17,6,.28,56),F,{...o,step:4,dens:200});// the lumpy head, nose to the right
+  // the game's eyes: two white blobs, not the same size, the pupils looking two ways; a big dark nose; a wonky pencil smirk
+  b.raw('<circle cx="80.5" cy="37" r="6" fill="#FFFFFF" stroke="#2E2320" stroke-width="2.2"/><circle cx="82.6" cy="38.6" r="2.7" fill="#2E2320"/>'
+    +'<circle cx="94.6" cy="35.4" r="4.4" fill="#FFFFFF" stroke="#2E2320" stroke-width="2.2"/><circle cx="94" cy="33.6" r="2.1" fill="#2E2320"/>'
+    +'<ellipse cx="106.5" cy="41.5" rx="4" ry="3.3" fill="#2E2320"/>');
+  cyl(b,[[87,51],[94,52.5],[100,50.5],[103,47.5]],{w:2.2,j:.4});
 };
 
 /* ---------- 2. the dream bubble (200x180, crayon) ---------- */
@@ -315,9 +322,11 @@ function bubble(b,v){
 }
 
 /* ---------- 3. the clock ring (240x240: the pencil card and ring, the crayon arc) ---------- */
-const RCX=120,RCY=120,RO=96,RI=78,RING_IN=[52,92,136,56];
+// 3 Dec 2026 (art fix): the ring a little wider (radii 100 and 85.5) so its inner pencil line stays out of the digits' box RING_IN at every corner
+const RCX=120,RCY=120,RO=100,RI=85.5,RING_IN=[48,82,144,76],ARO=96.1,ARI=89.3;
+// night: the indoor night tint of the day paper, so the card is not the brightest thing in a dark yard (the game's ink digits stay at 5.9:1 on it)
 const RPAL={day:{paper:'#FFFBF3',base:'#FFFFFF',shadow:'#EADDCB',track:'#F2EEFA',ink:INK,tape:'#D3C6F1',arc:'#A68CEA',arcL:'#CDBDF7',star:'#FFD56B'},
-  night:{paper:'#E4DFEC',base:'#EEEAF3',shadow:'#CFC8DD',track:'#E2DCEE',ink:'#5E5470',tape:'#C4B8E4',arc:'#9A88D6',arcL:'#C3B7EA',star:'#F2D489'}};
+  night:{paper:'#CEC9CD',base:'#D9D4DA',shadow:'#A9A2B0',track:'#C7C0D0',ink:'#4F465E',tape:'#ADA1CB',arc:'#8C79CC',arcL:'#B2A5DE',star:'#E6C676'}};
 const RBASE={};
 function ringBase(night){const k=night?'night':'day';if(RBASE[k])return RBASE[k];const pp=RPAL[k],b=mk('prop','qt:ring:'+k);
   b.raw(`<rect x="14" y="15" width="220" height="221" rx="24" fill="${pp.shadow}" opacity=".9"/>`,'under');
@@ -325,47 +334,64 @@ function ringBase(night){const k=night?'night':'day';if(RBASE[k])return RBASE[k]
   // two bits of tape hold the card up
   [[24,22,-.62],[216,22,.62]].forEach(([x,y,a])=>b.sh(rot(RR(x-18,y-6,36,12,1.5,1),a,x,y),pp.tape,{k:0,hatch:0,hl:0,lw:.55,op:.75,base:mix(pp.tape,'#FFFFFF',.5),ink:pp.ink}));
   // the ring: the track (the outer circle's fill), the clear middle (the inner circle's), each with its own pencil line
-  b.sh(E(RCX,RCY,RO,RO,48),pp.track,{base:mix(pp.track,'#FFFFFF',.4),hatch:0,hl:0,lw:1.05,ink:pp.ink});
-  b.sh(E(RCX,RCY,RI,RI,44),pp.paper,{base:pp.base,hatch:0,hl:0,lw:.95,ink:pp.ink});
-  // 12 o'clock: a small star; 3, 6 and 9: pencil dots
-  b.sh(starP(RCX,13.5,5.4,2.5,5),pp.star,{k:.05,hatch:0,hl:0,lw:.6,ink:pp.ink});
-  [[RCX+RO+7,RCY],[RCX,RCY+RO+7],[RCX-RO-7,RCY]].forEach(([x,y])=>b.dot(x,y,1.8,pp.ink,'top'));
+  b.sh(E(RCX,RCY,RO,RO,50),pp.track,{base:mix(pp.track,'#FFFFFF',.4),hatch:0,hl:0,lw:1.05,ink:pp.ink});
+  b.sh(E(RCX,RCY,RI,RI,46),pp.paper,{base:pp.base,hatch:0,hl:0,lw:.95,ink:pp.ink});
+  // 12 o'clock: a small star; 3, 6 and 9: pencil dots (all outside the ring, so never in the digits' box)
+  b.sh(starP(RCX,12.6,5.2,2.4,5),pp.star,{k:.05,hatch:0,hl:0,lw:.6,ink:pp.ink});
+  [[RCX+RO+4.5,RCY],[RCX,RCY+RO+4.5],[RCX-RO-4.5,RCY]].forEach(([x,y])=>b.dot(x,y,1.8,pp.ink,'top'));
   return RBASE[k]=b}
-// the arc: from 12 o'clock clockwise to p; every outline point and crayon stroke is fixed to its own angle (a hash, not the random stream),
-// so as p rises the arc only grows at its end
+// the arc: from 12 o'clock clockwise to p, round at both ends; every outline point and crayon stroke is fixed to its own angle (a hash, not
+// the random stream), so as p rises the arc only grows at its end. Shorter than the band is wide: a round crayon dot at 12 o'clock.
+// From p .985: the whole band, an outer and an inner loop (even-odd), with no seam.
 const hj=(i,s)=>{let h=Math.imul(i+1,0x9E3779B1)^Math.imul(s+7,0x85EBCA77);h^=h>>>15;h=Math.imul(h,0x2C1B3C6D);h^=h>>>12;return((h>>>0)/4294967296)-.5};
-function ringArc(p,pp){if(!(p>0))return '';p=Math.min(1,p);const a0=-Math.PI/2,a1=a0+Math.PI*2*p,ro=91.6,ri=83,rm=(ro+ri)/2,hw=(ro-ri)/2,st=4.2/rm;
-  const n=Math.max(1,Math.floor((a1-a0)/st)),A=[];for(let i=0;i<=n;i++)A.push(a0+i*st);if(a1-A[A.length-1]>st*.25)A.push(a1);else A[A.length-1]=a1;
+function ringArc(p,pp){if(!(p>0))return '';p=Math.min(1,p);const a0=-Math.PI/2,a1=a0+Math.PI*2*p,ro=ARO,ri=ARI,rm=(ro+ri)/2,hw=(ro-ri)/2,st=4.2/rm,full=p>=.985;
   const at=(a,R,i,s)=>{const w=hj(i,s)*.9,R2=R+w;return[RCX+Math.cos(a)*R2,RCY+Math.sin(a)*R2]};
-  const out=A.map((a,i)=>at(a,ro,i,1)),inn=A.map((a,i)=>at(a,ri,i,2)).reverse(),cap=[];
-  if(p<.985){for(let k=1;k<8;k++){const t=k/8*Math.PI,ex=Math.cos(a1),ey=Math.sin(a1),tx=-ey,ty=ex,c=[RCX+ex*rm,RCY+ey*rm];
-    cap.push([c[0]+ex*Math.cos(t)*hw+tx*Math.sin(t)*hw,c[1]+ey*Math.cos(t)*hw+ty*Math.sin(t)*hw])}}
-  const P=out.concat(cap,inn),d=poly(P);let sk='';// the light crayon strokes, slanted across the band, one every 9 degrees
+  // a round cap of the band at angle a, k from 1 to 7: dir 1 bulges forward (clockwise, outer to inner), -1 backward (inner to outer)
+  const cap=(a,dir)=>{const ex=Math.cos(a),ey=Math.sin(a),tx=-ey,ty=ex,c=[RCX+ex*rm,RCY+ey*rm],q=[];
+    for(let k=1;k<8;k++){const t=k/8*Math.PI,u=Math.cos(t)*dir,v=Math.sin(t)*dir;q.push([c[0]+ex*u*hw+tx*v*hw,c[1]+ey*u*hw+ty*v*hw])}return q};
+  let d,evo='';
+  if((a1-a0)*rm<2*hw){// a dot of the band's half-width
+    const c=[RCX,RCY-rm],P=[];for(let i=0;i<12;i++){const a=i/12*Math.PI*2,R=hw+.3+hj(i,8)*.5;P.push([c[0]+Math.cos(a)*R,c[1]+Math.sin(a)*R])}d=poly(P)}
+  else if(full){const A=[];for(let i=0;a0+i*st<a0+Math.PI*2-st*.25;i++)A.push(a0+i*st);
+    d=poly(A.map((a,i)=>at(a,ro,i,1)))+poly(A.map((a,i)=>at(a,ri,i,2)).reverse());evo=' fill-rule="evenodd" clip-rule="evenodd"'}
+  else{const n=Math.max(1,Math.floor((a1-a0)/st)),A=[];for(let i=0;i<=n;i++)A.push(a0+i*st);if(a1-A[A.length-1]>st*.25)A.push(a1);else A[A.length-1]=a1;
+    d=poly(A.map((a,i)=>at(a,ro,i,1)).concat(cap(a1,1),A.map((a,i)=>at(a,ri,i,2)).reverse(),cap(a0,-1)))}
+  let sk='';// the light crayon strokes, slanted across the band, one every 9 degrees
   for(let i=0;i*9*Math.PI/180<(a1-a0);i++){const a=a0+i*9*Math.PI/180+.04,r0=ri+1.5+(hj(i,5)+.5)*2,r1=ro-1.5-(hj(i,6)+.5)*2;
     sk+=`M${R1(RCX+Math.cos(a)*r0)} ${R1(RCY+Math.sin(a)*r0)}L${R1(RCX+Math.cos(a+.07)*r1)} ${R1(RCY+Math.sin(a+.07)*r1)}`}
-  return `<g class="qt-arc"><defs><clipPath id="${IDT}arc"><path d="${d}"/></clipPath></defs><path d="${d}" fill="${pp.arc}"/>`
-    +`<g clip-path="url(#${IDT}arc)"><path d="${sk}" stroke="${pp.arcL}" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".9"/></g>`
+  return `<g class="qt-arc"><defs><clipPath id="${IDT}arc"><path d="${d}"${evo}/></clipPath></defs><path d="${d}" fill="${pp.arc}"${evo}/>`
+    +(sk?`<g clip-path="url(#${IDT}arc)"><path d="${sk}" stroke="${pp.arcL}" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".9"/></g>`:'')
     +`<path d="${d}" fill="none" stroke="${CK}" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/></g>`}
+// {mini: true} (the small NEWS icon): a little crayon crescent moon in the middle, so the ring does not read as an empty frame
+let MINI='';
+function miniMoon(){if(MINI)return MINI;const r=rng(hashS('qt:ring:mini')),P=[];
+  for(let i=0;i<=14;i++){const a=(-60-i*240/14)*Math.PI/180;P.push([RCX+Math.cos(a)*30,RCY+Math.sin(a)*30])}// the outside, round the left
+  const ix=RCX+42,iy=RCY,ir=Math.hypot(P[0][0]-ix,P[0][1]-iy),b0=Math.atan2(P[14][1]-iy,P[14][0]-ix),b1=Math.atan2(P[0][1]-iy,P[0][0]-ix)+Math.PI*2;
+  for(let i=1;i<10;i++){const a=b0+(b1-b0)*i/10;P.push([ix+Math.cos(a)*ir,iy+Math.sin(a)*ir])}// the inside, back up
+  const Q=P.map(q=>[q[0]+(r()-.5)*1.2,q[1]+(r()-.5)*1.2]),d=poly(Q);
+  return MINI=`<g class="qt-mini"><path d="${d}" fill="#FFE07A"/><path d="${d}" fill="none" stroke="${CK}" stroke-width="4" stroke-linejoin="round"/></g>`}
 function ring(o){const night=!!(o&&o.night),p=Math.max(0,Math.min(1,+(o&&o.p)||0)),pp=RPAL[night?'night':'day'];
   if(!RBASE['s'+night])RBASE['s'+night]=ringBase(night).svg('0 0 240 240',' data-qt="ring"'+(night?' data-night="1"':''),'Quiet time clock');
-  const s=RBASE['s'+night].replace(/<\/svg>$/,ringArc(p,pp)+'</svg>').replace(' data-qt="ring"',` data-qt="ring" data-p="${R1(p*1000)/1000}"`);
+  const s=RBASE['s'+night].replace(/<\/svg>$/,(o&&o.mini?miniMoon():'')+ringArc(p,pp)+'</svg>').replace(' data-qt="ring"',` data-qt="ring" data-p="${R1(p*1000)/1000}"`);
   const u='pwq'+(++UID).toString(36);return s.split(IDT).join(u)}
 
 /* ---------- 4. the Dream Jar (100x140, pencil; the stars crayon) ---------- */
 const JAR=[[22,52],[29,45],[71,45],[78,52],[82,70],[82,118],[78,128],[68,132],[32,132],[22,128],[18,118],[18,70]];
 const STARS=[[30,119,6.6,'#FFE08A'],[44,121,6.8,'#F7B2C4'],[58,119,6.6,'#BDE7D2'],[71,120,6,'#B9D4F3'],[37,107,7,'#D3C6F1'],[52,106,7.2,'#FFE08A'],
   [66,107,6.6,'#FFD0A8'],[29,94,6.2,'#BDE7D2'],[44,93,6.6,'#F7B2C4'],[59,93,6.4,'#B9D4F3'],[71,95,5.8,'#FFE08A'],[51,79,6.4,'#D3C6F1']];
-const STAR_LIT={'#FFE08A':'#FFE59A','#F7B2C4':'#FFF3C2','#BDE7D2':'#FFF7D6','#B9D4F3':'#FFF7D6','#D3C6F1':'#FFF3C2','#FFD0A8':'#FFE07A'};
+// lit: warm yellows with a light line, so they glow like the Moon Lamp's moon (3 Dec 2026 art fix)
+const STAR_LIT={'#FFE08A':'#FFE07A','#F7B2C4':'#FFD56B','#BDE7D2':'#FFE07A','#B9D4F3':'#FFD56B','#D3C6F1':'#FFE07A','#FFD0A8':'#FFD56B'};
 function jarArt(b,lit){const G=133;
   b.shadow(50,G,34,3.6);
   if(lit){if(!b._g){b._g=IDT+'g';b.D.push(`<radialGradient id="${b._g}"><stop offset="0" stop-color="#FFE38A" stop-opacity=".9"/><stop offset=".55" stop-color="#FFD56B" stop-opacity=".38"/><stop offset="1" stop-color="#FFD56B" stop-opacity="0"/></radialGradient>`)}
     b.raw(`<g class="pa-wb-glow"><circle cx="50" cy="90" r="50" fill="url(#${b._g})"/><ellipse cx="50" cy="${G}" rx="44" ry="5" fill="#FFE38A" opacity=".35"/></g>`,'under')}
   b.sh(JAR,'#EAF3F8',{noline:1,hatch:0,hl:0,base:'#F6FAFC',op:.95});// the glass, then the stars in it, then the glass's line on top
+  // the glass's white highlights, under the stars (over them they left a ghost half-star)
+  b.raw(`<path d="M24 62Q21.5 90 23 118" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" opacity=".75"/><path d="M73 60Q76 70 75 80" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity=".6"/>`);
   const sr=rng(hashS('qt:jar:stars')),SP=STARS.map(([x,y,R,c])=>[starP(x,y,R,R*.48,5,-Math.PI/2+(sr()-.5)*.9),c]);
-  SP.forEach(([P,c],i)=>{SP[i][0]=cy(b,P,c,{w:1.5,strokes:0,step:3,j:.4})});
+  SP.forEach(([P,c],i)=>{SP[i][0]=cy(b,P,c,{w:lit?1.2:1.5,strokes:0,step:3,j:.4})});
   if(lit){b.raw('<g class="pa-wb-glow">');b.raw('<ellipse cx="50" cy="100" rx="26" ry="27" fill="#FFE89A" opacity=".6"/><ellipse cx="50" cy="104" rx="16" ry="17" fill="#FFF6CF" opacity=".7"/>');
-    SP.forEach(([P,c])=>b.raw(`<path d="${poly(P)}" fill="${STAR_LIT[c]}" stroke="${CK}" stroke-width="1.5" stroke-linejoin="round"/>`));b.raw('</g>')}
-  b.raw(`<path d="M27 62Q24 90 26 118" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" opacity=".75"/><path d="M73 60Q76 70 75 80" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity=".6"/>`);
+    SP.forEach(([P,c])=>b.raw(`<path d="${poly(P)}" fill="${STAR_LIT[c]}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>`));b.raw('</g>')}
   b.sh(JAR,null,{});
   b.sh(RR(26,38,48,9,3.5,2),'#EAF3F8',{hatch:0,hl:0,lw:.9,base:'#F6FAFC'});// the glass lip
   // the cork, and the twine round the neck with a bow and a blank paper tag
