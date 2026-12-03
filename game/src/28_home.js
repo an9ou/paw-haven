@@ -194,11 +194,11 @@ const hoOverlap = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Mat
 // then the least on other things. When no spot keeps everything that much in sight (dozens of big things out), the spot that leaves the most of
 // everything in sight: never on top of another thing. A new bed never lands right on another bed.
 // v2.34: n is placed at the size it will have once out (HO.plus counts it in the crowded yard, hoYardS): its boxes are hoDrawAt's
-function hoFreeSpot(n, start) {
+function hoFreeSpot(n, start, near) {
   const was = HO.plus; HO.plus = n;
-  try { return hoFreeSpot1(n, start); } finally { HO.plus = was; }
+  try { return hoFreeSpot1(n, start, near); } finally { HO.plus = was; }
 }
-function hoFreeSpot1(n, start) {
+function hoFreeSpot1(n, start, near) {
   const room = hoRoomOf(n), z = HO_ZONES[room][hoZoneOf(n)], [w, h] = hoSize(n), wall = hoZoneOf(n) === 'wall', s = hoScale(n), at0 = (x, y) => hoDrawAt(n, x, y, s);
   const area = (keep) => (x, y) => keep.reduce((a, b, i) => a + hoOverlap(at0(x, y), b) * (i === 0 ? 12 : 1), 0); // [0] is the dog at rest: overlap it last of all
   const yv = room === 'yard' && hoYvKeep(), onYv = (p) => yv && hoHit(hoInk(n, at0(p[0], p[1])), HO_YV_KEEP); // the visitor's spot, by the art's ink (it may spill past its box)
@@ -208,6 +208,10 @@ function hoFreeSpot1(n, start) {
   const x0 = room === 'yard' ? Math.max(z.x0, HO_PH_SEEN[0]) : z.x0, x1 = room === 'yard' ? Math.min(z.x1, HO_PH_SEEN[1]) : z.x1; // the yard scan stays where a phone can see it (both halves)
   const y1 = wall && room === 'yard' ? Math.min(z.y1, HO_FENCE_Y) : z.y1; // a thing hung up by the picker hangs on the fence, not over the lawn (a player may still hang it lower)
   const scan = (st, fn) => { for (let v = z.y0; v <= y1 - (wall ? h : 0); v += st) for (let x = x0; x <= x1 - w + st - 1; x += st) { const r = fn(hoClamp(n, Math.min(x, x1 - w), wall ? v : v - h)); if (r) return r; } return null; };
+  if (near) { // v2.35 (the Dream Jar, a gift): the clear spot nearest its own, on the same floor line first, not the first clear one at the back left
+    let nb = null; scan(12, (p) => { if (!ok(p)) return null; const dd = Math.abs(p[0] - at[0]) + 3 * Math.abs(p[1] - at[1]); if (!nb || dd < nb.dd) nb = { p, dd }; return null; });
+    if (nb) return nb.p;
+  }
   const clear = scan(24, (p) => (ok(p) ? p : null)); if (clear) return clear;
   // tiers: 7 everything in sight, off the visitor's spot; 6 everything in sight (a full yard: the visitor finds another spot or stands at the front),
   // both the least on the keep boxes; 3 and 2 the most of everything in sight, off the hard keep boxes (v2.34: a full yard never puts a thing on the
@@ -712,7 +716,7 @@ function hoExpose() {
     nap: (id, ms) => hoPackNap(dogById(id), ms), napping: (id) => hoNapping(dogById(id)), rugRest: (id) => hoRugRest(dogById(id)), // v2.19 fix: a pack dog's nap in its own bed
     done: () => hoDone(), select: (n) => hoSelect(n), pos: (n) => hoPos(n).slice(), box: (n) => hoBox(n), free: (id) => hoFree(dogById(id) || id),
     use: (id, name, spot) => { const d = dogById(id); if (!d) return false; if (!spot) spot = Object.keys(hoSpots(name))[0]; if (d.id !== S.activeId) return hoPackUse(d, name, spot); if (IDLE.act) { IDLE.steps = []; idleEnd(); } HO.want = { name, spot }; idleStart('furn'); return true; },
-    uses: () => JSON.parse(JSON.stringify(HO.uses)), acts: () => HO.acts.slice(), hold: (on) => { HO.noPack = !!on; }, spot: (n, k) => hoSpot(n, k), spots: (n) => Object.keys(hoSpots(n)), freeSpot: (n) => hoFreeSpot(n), tidy: (all) => hoTidy('yard', !!all), tidyOnce: () => hoTidyOnce('yard'), giftSpot: (n) => hoGiftSpot(n),
+    uses: () => JSON.parse(JSON.stringify(HO.uses)), acts: () => HO.acts.slice(), hold: (on) => { HO.noPack = !!on; }, spot: (n, k) => hoSpot(n, k), spots: (n) => Object.keys(hoSpots(n)), freeSpot: (n, s, near) => hoFreeSpot(n, s, near), tidy: (all) => hoTidy('yard', !!all), tidyOnce: () => hoTidyOnce('yard'), giftSpot: (n) => hoGiftSpot(n),
     seen: (room) => hoSeenAll(room || 'yard').map((o) => ({ n: o.n, box: o.b.map(Math.round), f: +o.f.toFixed(3) })), seenMin: HO_SEEN,
     crowd: (names) => { const l = Array.isArray(names) ? names : hoOutIn('yard'); return { area: l.reduce((a, n) => a + hoArea(n), 0), s: Array.isArray(names) ? hoCrowdS(l) : hoYardS(), min: HO_CROWD_AREA, at: HO_CROWD_S }; }, // v2.34 the crowded yard
     drawBox: (n) => hoDrawAt(n, ...hoPos(n)), zone: (n) => hoZoneOf(n), yvKeep: HO_YV_KEEP, keep: (room, skip) => hoKeepBoxes(room || 'yard', skip).map((b) => b.map(Math.round)), rug: HO_RUG_NAPS

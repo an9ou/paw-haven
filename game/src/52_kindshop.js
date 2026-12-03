@@ -321,6 +321,7 @@ function ksGift2HTML() {
 /* ---------------- the comfort tools (V224.md 1): no coins, Bond, scooped count or mission tick from any of them ---------------- */
 let ksLastMin = -1;
 function ksTick() {
+  if (KS_LATER && S && (typeof nwCalmNow === 'function' ? nwCalmNow() : cur.mode === 'yard' && modal.hidden)) { const o = KS_LATER; KS_LATER = null; ksDelivered(o); } // v2.35: the Delivered! card held over a run, once
   if (!S || !S.shop) return; const m = Math.floor(S.gameMin); if (m === ksLastMin) return; ksLastMin = m;
   try { ksRoboTick(); ksBowlTick(); } catch (e) { /* a tool never stops the clock */ }
 }
@@ -623,8 +624,14 @@ function ksDeliveryLetter(out) {
     text: tt('ks.got_letter', 'Dear friend,\nThank you for your purchase! This arrived in town for you:\n{list}\nYou can see every purchase under My purchases in the Kind shop.\nWith a happy waddle,\nGerald', { list: rows.map(([id, g]) => '- ' + ksGotLine(id, g)).join('\n') }) });
 }
 // the Delivered! card: each item, exactly what came, and where it is. Over the Kind shop or an empty screen; elsewhere (a minigame, a walk) a toast
+let KS_LATER = null; // v2.35: a delivery during a quiet-time run (or a story scene): its card shows once after it, at a calm moment (ksTick)
 function ksDelivered(out) { // true when it showed something
   if (!out.items.length) return false;
+  if (typeof gameHeld === 'function' && gameHeld()) { // the letter is in the mailbox already (its note waits with the toasts); the card comes after the run
+    const L = KS_LATER || (KS_LATER = { items: [], got: [], granted: [] });
+    out.items.forEach((id, i) => { L.items.push(id); L.got[L.items.length - 1] = (out.got || [])[i]; }); L.granted.push(...(out.granted || []));
+    return true;
+  }
   const shopOpen = !!$('.panel.ks', modal);
   const got = out.got || [], nm = (id, i) => (KS_ITEMS[id].pack ? ksPackName(id, got[i]) : ksName(id));
   const pk = got.reduce((a, g) => a + (g && g.n > 0 ? g.n : 0), 0), pa = Math.max(0, got.reduce((a, g) => a + (g && g.a > 0 ? g.a : 0), 0)); // v2.25.3: a coin pack's coins fly to the counter (54_coinfly.js)
@@ -701,7 +708,7 @@ function ksExpose() {
     tick: () => { ksLastMin = -1; ksTick(); }, robo: () => ksRoboTick(), bowl: () => ksBowlTick(), gardenCtx: () => ksGardenCtx(), checkout: (id) => ksCheckout(id), restore: (m) => ksRestore(m), poll: (f) => ksPoll(f),
     garden: (h, w) => gardenAdvance({ steps: h || 1, stepWeather: w || 'cloudy' }), rec: () => { KS_REC = []; return true; }, acts: () => (KS_REC || []).slice(),
     debt: () => ksDebt(), payUrlOk: (u) => ksPayUrlOk(u), settleNote: (d) => ksSettleNote(d), settleTake: () => ksSettleTake(), refundedId: (id) => ksRefundedId(id), nominal: (p) => ksNominal(p), packsAt: KS_PACKS_AT,
-    addCoins: (n, raw) => addCoins(n, { raw: !!raw }), addCoinsD: (n, raw) => addCoinsD(n, { raw: !!raw }), delivered: (out) => ksDelivered(out), grantToast: (out) => ksGrantToast(out), gotLine: (id, g) => ksGotLine(id, g), errToast: (c) => ksErrToast(c), paused: () => ksPaused(), pause: (on) => { ksPauseUid = on ? ksAcct() : null; return ksPaused(); }
+    addCoins: (n, raw) => addCoins(n, { raw: !!raw }), addCoinsD: (n, raw) => addCoinsD(n, { raw: !!raw }), delivered: (out) => ksDelivered(out), later: () => (KS_LATER ? JSON.parse(JSON.stringify(KS_LATER)) : null), grantToast: (out) => ksGrantToast(out), gotLine: (id, g) => ksGotLine(id, g), errToast: (c) => ksErrToast(c), paused: () => ksPaused(), pause: (on) => { ksPauseUid = on ? ksAcct() : null; return ksPaused(); }
   };
 }
 let KS_REC = null; // tests: the act kinds seen since rec() (the tools must add none)

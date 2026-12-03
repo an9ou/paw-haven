@@ -296,8 +296,8 @@ const NEWS_V235 = {
   title: () => tt('nw.v235.title', 'Quiet time'),
   items: [
     { ic: () => nwSafe(() => ICON('sleep')), tx: () => tt('nw.v235.timer', 'Study or work while your dog naps beside you: 15, 25 or 50 minutes with soft music') },
-    { ic: () => nwSafe(() => qtRingSVG(0.65, false)), tx: () => tt('nw.v235.clock', 'A big crayon clock you can read from across the desk, and a dim screen for music only') },
-    { ic: () => nwSafe(() => ICON('bond')), tx: () => tt('nw.v235.kind', 'Stop whenever you like: your dog wakes up happy, and nothing is lost') },
+    { ic: () => nwSafe(() => qtRingSVG(0.65, false)), tx: () => tt('nw.v235.clock', 'A big crayon clock you can read from across the desk, and a dim screen that keeps just the music') },
+    { ic: () => nwSafe(() => ICON('bond')), tx: () => tt('nw.v235.kind', 'Stop whenever you like: your dog wakes up happy, and every finished 5 minutes still counts') },
     { ic: () => nwSafe(() => qtDreamArt('moonball')), tx: () => tt('nw.v235.dreams', 'Your dog dreams while it sleeps: collect all 12 dreams in the Dream book') }
   ]
 };
