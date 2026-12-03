@@ -227,3 +227,39 @@ Checks:
 - **checkFrames: doubled [] in all six runs**, medians 0.43 to 0.57. The only jumps are the cuts with their card fade-ins, the no-sign pop and the pout face.
 - ffprobe: h264 1080 x 1920, 30/1, 757 frames, 25.24 s.
 - Looked at 1x stills, all six card designs and the 10-still contact sheet.
+
+### v2b RedNote cut (3 Dec 2026): `doodle-doggo-gingerbread-v2b-rednote.mp4`
+
+The owner approved v2b ("Good") and asked for the RedNote version. The English MP4 is unchanged; there is no cover or caption yet (not asked). **32.78 s, 983 frames**, 1080 x 1920, 30 fps, h264 + AAC stereo, -16 LUFS. Made with `REDNOTE=1 node build_v2b.js vo|capture|build` (the capture switches the game to zh-Hans and reloads the save, as `tier_reel` does), from origin/main e450171b.
+
+- **Voice.** Noodle in Mandarin: `vo_bakery_v2b_zh.json`, zf_073 at 1.0x through `../friends_reel/vo_friends_zh.py` (Kokoro v1.1-zh). Pauses inside a line are cut to 0.18 s, for 26.83 s of voice. The lines:
+  - 停！姜饼可能让狗狗生病。给它这两样吧！
+  - 肉豆蔻和其他烘焙香料，还有有些配方里的糖或木糖醇，都会让狗狗不舒服。
+  - 暖暖角豆饮！角豆只是看起来像可可，巧克力里有狗狗受不了的可可碱！
+  - 雪花燕麦饼干！夏威夷果会让狗狗没力气、发抖，这里一颗都没有！
+  - 那姜饼狗屋呢？只是好看，不能吃！
+  - 杯子还是饼干？评论区告诉我！
+- **Subtitles.** At most 14 characters, timed by each part's share of its line, in a cream pill at y 1600 under the card.
+- **The game's zh-Hans words.** The build checks every one and stops if one changes:
+  - 暖暖角豆饮, 雪花燕麦饼干, 姜饼狗屋 and 金币 (8金币, 9金币, 900金币);
+  - 冬日摊位 and 面包师贝亚 (the stall's name, from 面包师贝亚的冬日摊位);
+  - every clause of the card lessons is a piece of the game's own zh lesson:
+    - 角豆对狗狗是安全的，只是看起来像可可。巧克力里有狗狗受不了的可可碱。
+    - 节日饼干里常常藏着夏威夷果，会让狗狗没力气、发抖，所以这里一颗都没有。
+    - 只是好看，不能吃：里里外外都是木头。
+  - the why card rests on the game's zh lessons: 肉豆蔻和其他烘焙香料会让狗狗不舒服 (Sweet Potato Bones), 不放糖 (Baked Pumpkin Wedges), 木糖醇 (Candy Corn Carrots).
+- **Our own words.** The hook card reads 停！ / 姜饼可能让狗狗生病。 / 给它这2样吧！. The ask card reads 杯子还是饼干？ / 评论区告诉我 with the red crayon arrow down as the 👇. The why card's label is 不吃姜饼.
+- **The stall's painted words.** The game draws them in English in every language ("Winter Stall", "Baker Bea's", "Warm treats"). The capture writes them in the game's zh words instead: 冬日摊位, 面包师贝亚, 暖暖的 / 零食 (from fest.winter_blurb). They are set in LXGW WenKai, sized to the English words' place; any other Latin word on the stall stops the capture (the carob mugs' drawn "C" excepted).
+- **Faces.** The game's "oops", "yum!" and "hmph" faces draw English words, so this cut uses word-free faces: standing surprised (why and kennel) and the happy pose (Warm Carob Cup).
+- **Layout.** No safe zone, a 50 px margin:
+  - stall 900 x 756 px (x 90..990, y 90..846);
+  - kennel 873 px wide, the same box;
+  - Noodle 615 px (Q 2.6, y 876..1190), 31 px under the stall;
+  - card 900 x 294 px (y 1223..1517);
+  - subtitles at y 1562..1638;
+  - the game's crayon snowflakes as in v2b, 46 falling for 4 to 14 on screen (mean 8.7), each fading 10 px from Noodle, the stall or kennel, the card and the subtitles.
+- **End card.** The RedNote end card (logo, 治愈系蜡笔狗狗游戏, 搜 Doodle Doggo App) is centred on (540, 960). There is no link, domain, @, handle, QR or platform name. The build fails on any RN_BAN word, including 链接 网址 官网 二维码 扫码 下载 私信我 加我 主页链接 戳 发帖 快拍 帖子, in our words, the voice and every word the captured game shows.
+- **Checks.**
+  - Every frame (983) passes `centreCheck`, `apartCheck` (28 px), `inkApartCheck` (12 px), the 50 px margin and the 28 px prop gaps, on the frozen page clock.
+  - **checkFrames: doubled [] in all six runs**, medians 0.52 to 0.65. The jumps are the cuts with their card fade-ins, the no-sign pop, the face cues and one subtitle change (frame 70).
+  - Looked at 1x stills and the 10-still contact sheet.
