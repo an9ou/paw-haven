@@ -22,7 +22,7 @@ const CHUNKS = { f: 'world/pawart_world_f.js', g: 'world/pawart_world_g.js' }; /
 // taken off again just before the rest file runs (PawArt._ariaOff): world E then puts its own on top, as in the one-file build, under the shop art.
 // v2.34 (V234.md 7): world N (the Nice City Boardwalk) rides in the rest file after the shop art, but only when its file exists (REST_OPT): the rest
 // file is left out entirely when one REST file is missing
-const REST_OPT = ['world/pawart_world_n.js'];
+const REST_OPT = ['world/pawart_world_n.js', 'world/pawart_world_q.js']; // v2.35 (V235.md 9): world Q (Quiet time) after world N, when it exists
 const REST = { art: ['world/pawart_world_d.js', 'world/pawart_world_e.js', 'world/pawart_shop.js'], mods: ['mods/walkrun.js', 'mods/toys.js', 'mods/garden.js', 'mods/kitchen.js', 'mods/qr.js'] };
 const ARIA_RE = /\n(\(function\(\)\{\n  const ea=t=>[\s\S]*?\n\}\)\(\);)\n\}\)\(\);\s*$/;
 // the shell's Google Fonts stylesheet, made non-blocking for the split builds: preloaded, switched to a stylesheet on load (display=swap stays in
