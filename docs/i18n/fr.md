@@ -381,3 +381,8 @@ Game strings: 7362 / 7362 keys (v2.14), site strings 865 / 865 (incl. the new /g
 
 - v2.33 "Helping paws" (`hp.*`, `nw.v233.*`, `data.fr_notes.12`): sleepover "soirée pyjama", Help out "Aider", the page and news title "Coups de papatte" (after "coup de main"). The friend is never given a gender: "Petite visite de {who}, qui a {list}.", "{guest} (de chez {name}) a fait une soirée pyjama chez toi.".
 - TODO(native): "Coups de papatte" for "Helping paws" ("coup de patte" can also mean a dig); "Soirée pyjama" on the visit button (13 letters).
+
+## v2.35 "Quiet time"
+
+`qt.*`, `nw.v235.*`, `data.hm_decor.dream_jar.*`: Quiet time **Temps calme** (as in French schools), Dream book **Carnet de rêves**, Dream Jar **Bocal à rêves** (also in the glossary `terms`). Break is "Petite pause", Pause "Pause", Go on "Reprendre".
+- TODO(native): "Carnet de rêves" next to "Carnet" (the Journal): clear enough?

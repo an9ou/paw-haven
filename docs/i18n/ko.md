@@ -453,3 +453,8 @@ v2.33 "Helping paws" (`hp.*`, `nw.v233.*`, `data.fr_notes.12`): sleepover 파자
 TODO(native):
 - 파자마 파티 for one dog staying a night in a friend's yard (alternatives 하룻밤 놀러 가기, 외박).
 - hp.sleep_done_btn 파티 약속 완료 for "Sleepover sent".
+
+## v2.35 "Quiet time"
+
+`qt.*`, `nw.v235.*`, `data.hm_decor.dream_jar.*`: Quiet time **조용한 시간**, Dream book **꿈 수첩**, Dream Jar **꿈 유리병** (also in the glossary `terms`). Keep going in the wake question is 더 재우기.
+- TODO(native): 꿈 수첩 for Dream book (alternative 꿈 도감).

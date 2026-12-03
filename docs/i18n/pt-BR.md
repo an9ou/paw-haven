@@ -358,3 +358,8 @@ TODO(native) (lines to check with a native speaker):
 - TODO(native): agility words: "roseta" (as in "Roseta do Desfile"), "Slalom", "Barra de salto", "Pneu", "Vai!" for the Go! button.
 - TODO(native): the dogs' agility and pool lines avoid gendered adjectives ("Patinhas curtas, pelo branco", "Tenho altura demais") because no {sex} arg reaches them, and "ainda é filhote demais" replaces "too little".
 - TODO(native): "nadadinha" / "Nadar" for paddle (a dog paddle in shallow water), pool.sprink_hint "Chuá, chuá!".
+
+## v2.35 "Quiet time"
+
+`qt.*`, `nw.v235.*`, `data.hm_decor.dream_jar.*`: Quiet time **Hora do sossego** (short "sossego" in running text), Dream book **Livro dos sonhos**, Dream Jar **Pote de Sonhos** (item name; also in the glossary `terms`). Break is "Intervalo", Pause "Pausar".
+- TODO(native): "Hora do sossego" as a feature name.
