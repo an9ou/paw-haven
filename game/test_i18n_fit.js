@@ -343,6 +343,19 @@ async function worker(job) {
       await ev(() => window.__paw.go('map')); await t.until(() => !!document.querySelector('.mb[data-area="nicecity"]'), null, 8000); await sleep(600); await measure('nc: map with the boardwalk');
       await ev((w) => { const P = window.__paw, S = P.S; S.lv = w.lv; S.coins = w.coins; S.dogs.forEach((d, i) => { if (w.bond[i]) d.bond = JSON.parse(w.bond[i]); }); P.nc.allow(false); P.mp.allow(false); }, was); await t.home('yard');
     }, 90000);
+    // v2.35 Quiet time (V235.md 11, 62_quiet.js): the start sheet, the running screen, the stop question, the end card, the break card, the Dream book
+    await step('qt', async () => {
+      if (!(await ev(() => !!(window.__paw.qt && window.__paw.qt.test)))) return;
+      await ev(() => { const P = window.__paw; P.qt.test(true); P.qt.now(0); const q = P.qt.S(); q.dr = ['squirrel', 'ball', 'moonball']; }); await t.home('yard');
+      await ev(() => window.__paw.qt.open()); await modalUp(); await sleep(300); await measure('qt: start sheet');
+      await ev(() => window.__paw.qt.start(25, 'yard')); await t.until(() => window.__paw.qt.held(), null, 6000); await sleep(1300);
+      await ev(() => { window.__paw.qt.now(5 * 60000); window.__paw.qt.step(); }); await sleep(500); await measure('qt: running');
+      await ev(() => window.__paw.qt.stop()); await modalUp(); await sleep(300); await measure('qt: stop question');
+      await ev(() => window.__paw.qt.end()); await modalUp(); await sleep(300); await measure('qt: end card');
+      await closeAll(); await ev(() => { window.__paw.qt.breakStart(); window.__paw.qt.breakEnd(); }); await modalUp(); await sleep(300); await measure('qt: break card');
+      await closeAll(); await ev(() => window.__paw.qt.book()); await modalUp(); await sleep(300); await measure('qt: dream book');
+      await closeAll(); await ev(() => { const P = window.__paw; P.qt.now(0); P.qt.test(false); }); await t.home('yard');
+    }, 60000);
     if (phone) await step('yard HUD expanded', async () => { await jsClick('#meters'); await sleep(300); await measure('yard: HUD meters expanded'); await jsClick('#view').catch(() => {}); await ev(() => document.getElementById('hud').classList.remove('hexp')); });
     for (const a of ['feed', 'play', 'care']) await step(a + ' tray', async () => { await jsClick(`[data-act=${a}]`); if (!(await t.waitPop(true))) throw new Error('no tray'); await measure(a + ' tray'); await jsClick(`[data-act=${a}]`); await t.waitPop(false); });
     await step('toasts and bubble', async () => {
