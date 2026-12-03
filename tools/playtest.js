@@ -33,7 +33,7 @@ for (let i = 0; i < argv.length; i++) {
 // what each kind of player does in one session. shop: things bought a day at most (cheapest affordable first, keeping `keep` coins)
 const PROFILES = {
   light: { label: 'Light (about 15 min)', feed: 1, pet: true, walks: 2, mission: true, swap: false, helps: 1, mail: true, ff: 0, shop: 1, keep: 60, travel: false, outfit: false },
-  regular: { label: 'Regular (about 45 min)', feed: 2, pet: true, walks: 5, mission: true, swap: true, helps: 2, mail: true, ff: 2, shop: 2, keep: 80, travel: true, outfit: true, vary: true },
+  regular: { label: 'Regular (about 45 min)', feed: 2, pet: true, walks: 5, mission: true, swap: true, helps: 2, mail: true, ff: 2, shop: 2, keep: 80, travel: true, outfit: true, vary: true, quiet: 25 },
   keen: { label: 'Keen (about 2 hours)', feed: 2, pet: true, walks: 9, mission: true, swap: true, helps: 2, mail: true, ff: 8, shop: 99, keep: 100, travel: true, outfit: true, vary: true }
 };
 let WALK = { path: 28, junk: 3, found: 0.6, bond: 17 };
@@ -108,6 +108,19 @@ async function nap(p, day) {
   await clickJS(p, '[data-act=care]'); if (!(await L.until(p, () => !!document.querySelector('[data-care=sleep]'), null, 3000))) { await ev(p, () => window.__paw.shop.sleep()); } else await clickJS(p, '[data-care=sleep]');
   const ok = await L.until(p, () => window.__paw.S.stats.energy >= 85, null, 45000); await ev(p, () => window.__paw.shop.wake()); await clear(p, day, 'nap'); await home(p);
   return ok ? 'napped' : 'nap: energy did not fill in 45 s';
+}
+// v2.35 Quiet time: one session a day (profile.quiet = minutes). The start is the game's own; the 25 minutes pass on quiet time's test clock
+// (window.__paw.qt.now), the end card and whatever waited behind the run are closed like any other window.
+async function quiet(p, day, min) {
+  const on = await ev(p, () => !!(window.__paw.qt && window.__paw.qt.on && window.__paw.qt.can())); if (!on) return 'quiet time: not open';
+  await home(p); const b0 = await ev(p, () => (window.__paw.S.qt && window.__paw.S.qt.b) || 0);
+  await ev(p, (m) => window.__paw.qt.start(m, 'yard'), min);
+  if (!(await L.until(p, () => window.__paw.qt.held(), null, 5000))) return 'quiet time: did not start';
+  await ev(p, (m) => window.__paw.qt.now(m * 60e3 + 2000), min);
+  const done = await L.until(p, () => !window.__paw.qt.held(), null, 8000);
+  await clear(p, day, 'quiet time'); await ev(p, () => window.__paw.qt.now(0)); await home(p);
+  const r = await ev(p, () => { const q = window.__paw.S.qt || {}; return { bond: q.b || 0, dr: (q.dr || []).length }; });
+  return done ? `quiet time ${min} min (Bond today ${b0} -> ${r.bond} raw, dreams ${r.dr})` : 'quiet time: STUCK, the run did not end';
 }
 async function walk(p, day, P) {
   const s = await snap(p); if (s.energy < 30) day.acts.push(await nap(p, day));
@@ -309,6 +322,7 @@ async function playProfile(b, key, file, start) {
     for (let i = 0; i < P.feed; i++) await A('feed', () => feed(p, day));
     if (P.pet) await A('pet', () => pet(p));
     if (P.outfit) await A('outfit', () => outfit(p));
+    if (P.quiet) await A('quiet time', () => quiet(p, day, P.quiet));
     for (let i = 0; i < P.walks; i++) await A('walk', () => walk(p, day, P));
     // the daily mission
     let s = await snap(p);
