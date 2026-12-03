@@ -1,4 +1,49 @@
-# Marketing handoff (updated 4 Nov 2026)
+# Marketing handoff
+
+## START HERE (3 Dec 2026, hand-over to a fresh Marketing session)
+- **Sessions:** the old Marketing session was session_01D6KLY4Gxx78VuyjbRFaSgb. **Current GM: `session_01D6KLY2D5zBwkwdVHwsCoY3`.** Send release questions there; the GM never posts.
+- **Rules:** `docs/marketing/README.md` (house rules) and `REDNOTE.md` (anti-ban; say 分享给朋友 only). Owner's standing rules are in CLAUDE.md. Key ones:
+  - English first; RedNote, covers and captions only after approval.
+  - No overlaps anywhere (text-on-text too: `inkApartCheck` in `gta_reel/build_gta.js`); text centred; Noodle big on open ground.
+  - Real game scenes with no blank areas, but not cluttered (owner 2 Dec: "too much decoration").
+  - All moving footage on the frozen clock (`brand/instagram/launch/frozen_clock.js`) + `checkFrames`.
+  - Never mention itch.io; never paste captions in chat (files in `docs/marketing/captions/`); give times in JST.
+  - Never compare the Christmas tune to any song.
+- **Week plan:** `docs/marketing/WEEK_PLAN_30NOV.md` (30 Nov to 6 Dec).
+  - Still to make: Sat 5 Dec "Noodle wrote you a letter" (weekly dog letter) and Sun 6 Dec the 30-min Christmas lo-fi for YouTube (preview approved: `brand/youtube/lofi/christmas_lofi.js`, `CHRISTMAS_LOFI.md`).
+- **Ready and approved (captions in `captions/`):**
+
+  | Reel | Captions file |
+  |---|---|
+  | GTA joke | `gta_reel/`, `GTA_CAPTIONS.md` |
+  | Gingerbread v2b (the chosen one) | `bakery_reel/doodle-doggo-gingerbread-v2b*.mp4`, `GINGERBREAD_CAPTIONS.md` |
+  | Sleepover | `SLEEPOVER_CAPTIONS.md` |
+  | Holiday dance | `HOLIDAY_DANCE_CAPTIONS.md` |
+  | Tiers | `TIER_CAPTIONS.md` |
+  | Momiji | `MOMIJI_CAPTIONS.md` |
+  | Town goal (November only) | `TOWN_GOAL_CAPTIONS.md` |
+  | Visitor | `VISITOR_CAPTIONS.md` |
+  | Share my dog | `SHARE_MY_DOG_CAPTIONS.md` |
+  | Gift codes (until 17 Dec) | `GIFT_CODE_CAPTIONS.md`; real codes only in the git-ignored `GIFT_CODE_CAPTIONS_FINAL.md` |
+- **English cuts sent, not yet approved:**
+  - `snow_reel/doodle-doggo-first-snow.mp4` (Thu 3 Dec)
+  - `yard_xmas_reel/doodle-doggo-christmas-yard.mp4` (Fri 4 Dec; owner may find the bush rows repetitive)
+  - Both need RedNote, covers and captions after approval. Builds share `brand/instagram/launch/dec_kit.js`.
+- **New (GM, 3 Dec): v2.34 "Nice City" is LIVE.**
+  - Rosa's Nice City Boardwalk on the seafront, open all year from town level 5, with neon palms after dark and its own music.
+  - About 25 items for coins:
+    - Costumes: Flamingo Suit, Palm Tree Hat, Neon Sweatband, Beach Towel Poncho, Sunset Bandana.
+    - Yard decorations: Neon Palm Sign, Sunset Deckchair, Felt Palm Tree, Little Boombox, Plastic Flamingo Pair, Coconut Water Bowl.
+    - Toys: Squeaky Flamingo, Pineapple Plush, Sunset Beach Ball.
+    - Beds: Surfboard Bed, Flamingo Float Bed.
+    - House: the Sunset Bungalow (room for two dogs).
+    - Treats: Frozen Mango Pops, Banana Palm Biscuits.
+  - Do NOT post the paid "Nice City Sunset" pack (no price yet).
+  - **Never name any other game, city or studio next to Nice City.** Keep it apart from the GTA joke Reel and its captions: never pair them in one post.
+  - Local names: zh 友善城, ja ごきげんシティ, yue 好好人城, ko 상냥 시티, th เมืองแสนดี.
+  - Not public yet: v2.35 "Quiet time" (a focus timer where your dog naps beside you). No posts until the GM sends a date.
+- Earlier history follows below (entries 1-88).
+
 
 Branch `marketing/launch` (main merged at v2.18.3). The owner installed Instagram skills: check which help with Reels and captions.
 1. **Posted by the owner (31 Oct 2026): Trick-or-treat and food-safety Reels.** Done 30 Oct 2026: the owner approved both English Reels (new hooks, faster first doors on Trick, longer lessons on Safe), and the RedNote cuts are rendered:
@@ -111,3 +156,4 @@ Branch `marketing/launch` (main merged at v2.18.3). The owner installed Instagra
 86. Sessions (25 Nov 2026 20:40 JST): **Current GM: `session_01D6KLY4qCSGZCym9CUpp5Hj`** (replaces session_01D6KLY39DbX4YUzK61TBWQi, archived). Send all GM messages there.
 87. GM (Thu 26 Nov 2026 00:15 JST): v2.33 "Helping paws" is OPEN since 00:00 JST; launch check passed (doodledoggo.app/play/ is v2.33.2, server hp: 1, What's new leads with Helping paws, the Christmas tune note second). Posts about Helping paws may go out now (facts in entry 80). Weekly usage resets 13:00 JST 26 Nov: keep heavy work light until then.
 88. Sessions (Thu 26 Nov 2026 13:50 JST): **Current GM: `session_01D6KLY2jCiNHEM4TzFZ11e4`** (replaces session_01D6KLY4qCSGZCym9CUpp5Hj, archived). Weekly usage reset at 13:00 JST: normal pace again.
+89. GM release briefing (3 Dec 2026, from session_01D6KLY2D5zBwkwdVHwsCoY3, now the current GM): v2.34 "Nice City" LIVE (itch build #2577779, doodledoggo.app/play/, main 01efc17). Details in START HERE above. The GM noted this Marketing session is far over the hand-over size, so the owner should start a fresh Marketing session from this file.
