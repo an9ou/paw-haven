@@ -41,7 +41,17 @@
   - Do NOT post the paid "Nice City Sunset" pack (no price yet).
   - **Never name any other game, city or studio next to Nice City.** Keep it apart from the GTA joke Reel and its captions: never pair them in one post.
   - Local names: zh 友善城, ja ごきげんシティ, yue 好好人城, ko 상냥 시티, th เมืองแสนดี.
-  - Not public yet: v2.35 "Quiet time" (a focus timer where your dog naps beside you). No posts until the GM sends a date.
+- **New (GM, 4 Dec): v2.35 "Quiet time" SHIPPED** (main 53921741, itch build #2582922; doodledoggo.app/play/ follows once the owner approves the site deploy).
+  - **What it is:** a focus timer at home. Pick 15, 25 or 50 min; your dog naps beside you with soft lo-fi.
+  - **Screen:** a big crayon ring clock, and the screen can dim.
+  - **Stopping:** stop any time; the dog wakes up happy and every finished 5 min counts. Nothing is lost.
+  - **Dreams:** 12 dreams in a Dream book; all 12 give the Dream Jar keepsake (never sold).
+  - **Reward:** a little Bond, no coins.
+  - **Where to find it:** the phone More tray, the Care tray, or the top bar.
+  - **Local names:** ja もくもくタイム, yue 靜靜時間, de Ruhezeit, fr Temps calme.
+  - **Art:** world/pawart_world_q.js.
+  - **Never say** the tomato-timer trademark word; say "focus timer" or "Quiet time".
+  - **No claims:** not a productivity app claim, no coins, no ads; say "12 languages" and "no chat, no messages".
 - Earlier history follows below (entries 1-88).
 
 
@@ -157,3 +167,4 @@ Branch `marketing/launch` (main merged at v2.18.3). The owner installed Instagra
 87. GM (Thu 26 Nov 2026 00:15 JST): v2.33 "Helping paws" is OPEN since 00:00 JST; launch check passed (doodledoggo.app/play/ is v2.33.2, server hp: 1, What's new leads with Helping paws, the Christmas tune note second). Posts about Helping paws may go out now (facts in entry 80). Weekly usage resets 13:00 JST 26 Nov: keep heavy work light until then.
 88. Sessions (Thu 26 Nov 2026 13:50 JST): **Current GM: `session_01D6KLY2jCiNHEM4TzFZ11e4`** (replaces session_01D6KLY4qCSGZCym9CUpp5Hj, archived). Weekly usage reset at 13:00 JST: normal pace again.
 89. GM release briefing (3 Dec 2026, from session_01D6KLY2D5zBwkwdVHwsCoY3, now the current GM): v2.34 "Nice City" LIVE (itch build #2577779, doodledoggo.app/play/, main 01efc17). Details in START HERE above. The GM noted this Marketing session is far over the hand-over size, so the owner should start a fresh Marketing session from this file.
+90. GM briefing (4 Dec 2026): v2.35 "Quiet time" shipped; details in START HERE. Good Reel idea: a calm "study with my dog" loop (a 25-min focus session with Noodle napping and dreaming, the ring clock and lo-fi).
