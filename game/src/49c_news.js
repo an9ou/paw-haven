@@ -277,7 +277,7 @@ const nwV233Due = () => !!NEWS_V233.date && nwDue(NEWS_V233);
 /* v2.34 "Nice City" (V234.md 9; 61_nicecity.js): a full entry that leads the sheet. No date gate: it is in the list whenever the place is
    (always in the game; under the test harness only with prefs.ncTest, like ncOn(), so the older suites never see it) */
 const NEWS_V234 = {
-  id: '2.34', date: '2026-12-01', // RELEASE DATE: set to the release day at release (the only place it lives)
+  id: '2.34', date: '2026-12-03', // the release day in Japan (the only place it lives)
   c: '#FDE2E4', d: 'sun', pic: { item: 'Flamingo Suit' },
   title: () => tt('nw.v234.title', 'Nice City Boardwalk'),
   items: [
