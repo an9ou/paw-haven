@@ -1872,7 +1872,7 @@ function a11yBack(el) {
 function a11yScroller(x) { if (x.scrollHeight <= x.clientHeight + 1 && x.scrollWidth <= x.clientWidth + 1) return false; const o = getComputedStyle(x); return /auto|scroll/.test(o.overflowY + o.overflowX) && !x.querySelector(A11Y_FOC); }
 function a11yTop() {
   const sc = document.getElementById('scLayer'); if (sc && !sc.hidden) return sc;
-  if (modal.hidden) return null;
+  if (modal.hidden) { const q = document.getElementById('qtLayer'); return q && q.isConnected ? q : null; } // v2.35: Tab stays on the quiet-time screen (62_quiet.js)
   const L = [...modal.querySelectorAll('[aria-modal="true"]')].filter(a11yShown); return L[L.length - 1] || $('.panel', modal);
 }
 document.addEventListener('keydown', (e) => {

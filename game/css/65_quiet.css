@@ -4,8 +4,13 @@
 #stage.qt-on #hud,#stage.qt-on #bar,#stage.qt-on #dock,#stage.qt-on #toasts,#stage.qt-on #bubble,#stage.qt-on #trainPanel,#stage.qt-on #qtBrk,
 #stage.qt-on #view > :not(svg),#stage.qt-on #gdLayer{display:none!important}
 #stage.qt-on #modal{bottom:0}
+/* fix round 2: fully calm (V235.md 3: only the Zzz and the bubbles move): the mailbox's letter wiggle and the dogs' crayon line boil stand still, the
+   yard visitor is not on show under the buttons; all back as soon as the run ends (they follow the stage class) */
+#stage.qt-on #mailboxG > svg{animation:none!important}
+#stage.qt-on .pa-dog *{animation-play-state:paused!important}
+#stage.qt-on #visitorG{display:none}
 #qtLayer{position:absolute;inset:0;z-index:18;display:flex;flex-direction:column;align-items:center;gap:6px;box-sizing:border-box;
-  padding:10px 16px max(14px,env(safe-area-inset-bottom));color:var(--ink);font-family:var(--font-read)}
+  padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));color:var(--ink);font-family:var(--font-read)}
 #qtLayer .qt-top{width:100%;max-width:760px;display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;z-index:2}
 #qtLayer .qt-lbl{font-family:var(--font-hand);font-weight:700;font-size:26px;line-height:1.1;padding:2px 12px;border-radius:12px;background:rgba(255,251,243,.82);
   border:2px solid rgba(91,61,50,.55)}
@@ -16,9 +21,9 @@
 #qtLayer .qt-ring{position:absolute;inset:0}
 #qtLayer .qt-ring svg{width:100%;height:100%;display:block}
 #qtLayer .qt-dig{position:relative;font-family:var(--font-hand);font-weight:700;font-size:110px;line-height:1;font-variant-numeric:tabular-nums;
-  letter-spacing:1px;color:var(--ink);white-space:nowrap}
+  letter-spacing:1px;color:var(--ink);white-space:nowrap;transform:translate(-.11em,-.07em)} /* Caveat's ink sits right of and below its box: the nudge centres it in the ring */
 #qtLayer .qt-pz{position:absolute;left:0;right:0;bottom:22%;text-align:center;font-size:20px;font-weight:700}
-#qtLayer .qt-hint{position:relative;z-index:2;margin:0;max-width:300px;text-align:center;font-size:15px;padding:2px 10px;border-radius:10px;background:rgba(255,251,243,.85)}
+#qtLayer .qt-hint{position:relative;z-index:2;margin:0;max-width:300px;text-align:center;font-size:15px;padding:2px 10px;border-radius:10px;background:var(--paper,#FFFBF3)} /* solid: the Zzz do not drift through it */
 #qtLayer .qt-btns{margin-top:auto;position:relative;z-index:2;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
 #qtLayer .qt-btns .btn{min-width:150px;min-height:50px;font-size:19px}
 #qtLayer .qt-bubs{position:absolute;inset:0;z-index:2;pointer-events:none}
@@ -38,15 +43,39 @@ html[data-motion="off"] #qtLayer .qt-bub{animation:qtFade .8s ease both}
 #qtLayer.dim .qt-ring{opacity:0}
 #qtLayer.dim .qt-dig{color:#8C90A8}
 #qtLayer.dim .qt-pz{color:#8C90A8}
+/* the way back, under the digits (the ring is not shown while dim, so the line may be wider than the card) */
+#qtLayer .qt-undim{display:none;position:absolute;left:50%;bottom:3%;transform:translateX(-50%);width:max-content;max-width:min(90vw,420px);margin:0;
+  text-align:center;font-size:15px;line-height:1.3;color:#8C90A8}
+#qtLayer.dim .qt-undim{display:block}
 /* phones (360 x 640 first) */
-html[data-layout="phone"] #qtLayer{padding:8px 12px max(12px,env(safe-area-inset-bottom));gap:4px}
+html[data-layout="phone"] #qtLayer{padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));gap:4px}
 html[data-layout="phone"] #qtLayer .qt-lbl{font-size:21px}
 html[data-layout="phone"] #qtLayer .qt-card{width:212px;height:212px}
 html[data-layout="phone"] #qtLayer .qt-dig{font-size:64px}
 html[data-layout="phone"] #qtLayer .qt-pz{font-size:16px;bottom:20%}
 html[data-layout="phone"] #qtLayer .qt-btns{gap:10px;width:100%}
 html[data-layout="phone"] #qtLayer .qt-btns .btn{flex:1;min-width:0;max-width:180px;min-height:48px;font-size:17px}
-@media (max-height:520px){#qtLayer .qt-card{width:230px;height:230px}#qtLayer .qt-dig{font-size:72px}}
+/* fix round 2: short screens (a 1280 x 720 game at 200 %, a phone sideways): the clock card shrinks, the hint goes, every button in view.
+   html[data-layout] in each selector: these win over the phone rules above */
+@media (max-height:520px){
+  html #qtLayer .qt-card,html[data-layout="phone"] #qtLayer .qt-card{width:46vh;height:46vh}
+  html #qtLayer .qt-dig,html[data-layout="phone"] #qtLayer .qt-dig{font-size:14vh}
+  html #qtLayer .qt-hint,html[data-layout="phone"] #qtLayer .qt-hint{display:none}
+}
+/* sideways (phone layout, short): the clock on the left, the label and the moon along the top, the buttons at the bottom right, beside the dog */
+@media (orientation:landscape) and (max-height:520px){
+  html[data-layout="phone"] #qtLayer{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:18px;row-gap:6px;align-items:start}
+  html[data-layout="phone"] #qtLayer .qt-top{grid-column:1 / 3;grid-row:1;max-width:none}
+  html[data-layout="phone"] #qtLayer .qt-card{grid-column:1;grid-row:2 / 4;align-self:center;width:min(260px,calc(100vh - 84px));height:min(260px,calc(100vh - 84px))}
+  html[data-layout="phone"] #qtLayer .qt-dig{font-size:min(80px,calc(28vh - 24px))}
+  html[data-layout="phone"] #qtLayer .qt-btns{grid-column:2;grid-row:3;margin:0;width:auto;justify-self:end;flex-wrap:nowrap}
+  html[data-layout="phone"] #qtLayer .qt-btns .btn{flex:0 1 160px;min-width:120px}
+  /* the end card: the art beside the words, so it fits above the phone bar without scrolling */
+  html[data-layout="phone"] .qt-endpop .qt-end{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:center;text-align:left}
+  html[data-layout="phone"] .qt-endpop .qt-endart{grid-row:1 / span 3;margin:0}
+  html[data-layout="phone"] .qt-endpop .qt-endart > svg{width:96px;height:80px}
+  html[data-layout="phone"] .qt-endpop .qt-endring{width:36px;height:36px}
+}
 
 /* the start sheet */
 .qt-pop .qt-sheet{display:flex;flex-direction:column;gap:8px}
@@ -79,9 +108,10 @@ html[data-layout="phone"] .qt-pop .qt-len{min-height:48px;font-size:22px}
 .qt-ask .foot .btn,.qt-brkpop .foot .btn{min-height:48px}
 /* the end card */
 .qt-endpop .qt-end{text-align:center}
-.qt-endpop .qt-endart{position:relative;display:inline-block;width:120px;height:100px;margin:2px 0 4px}
-.qt-endpop .qt-endart > svg{width:100%;height:100%;display:block}
-.qt-endpop .qt-endring{position:absolute;right:-30px;top:-6px;width:42px;height:42px;animation:qtSpark 1.4s ease-out both}
+/* fix round 2: the dream and the small ring side by side (the ring sat on the dream's top-right corner) */
+.qt-endpop .qt-endart{display:inline-flex;align-items:flex-start;gap:6px;margin:2px 0 4px;vertical-align:top}
+.qt-endpop .qt-endart > svg{flex:none;width:120px;height:100px;display:block}
+.qt-endpop .qt-endring{flex:none;display:block;width:42px;height:42px;animation:qtSpark 1.4s ease-out both}
 .qt-endpop .qt-endring svg{width:100%;height:100%;display:block}
 @keyframes qtSpark{0%{transform:scale(.4) rotate(-40deg);opacity:0}60%{transform:scale(1.15) rotate(8deg);opacity:1}100%{transform:none;opacity:1}}
 html[data-motion="off"] .qt-endpop .qt-endring{animation:none}
@@ -89,6 +119,13 @@ html[data-motion="off"] .qt-endpop .qt-endring{animation:none}
 .qt-endpop .qt-dline{font-weight:700}
 .qt-endpop .foot{flex-wrap:wrap;gap:8px}
 .qt-endpop .foot .btn{min-height:46px}
+/* phones: one column (three buttons wrapped 1 + 2 unevenly at 360); sideways and short: one row again */
+html[data-layout="phone"] .qt-endpop .foot{flex-direction:column;align-items:stretch}
+html[data-layout="phone"] .qt-endpop .foot .btn{width:100%;margin:0}
+@media (orientation:landscape) and (max-height:520px){
+  html[data-layout="phone"] .qt-endpop .foot{flex-direction:row;flex-wrap:wrap}
+  html[data-layout="phone"] .qt-endpop .foot .btn{width:auto;flex:1 1 150px}
+}
 /* the short break's chip, under the top bar */
 #qtBrk{position:absolute;left:50%;transform:translateX(-50%);z-index:6;padding:3px 14px;border-radius:14px;background:var(--paper);border:2px solid var(--ink);
   font-family:var(--font-hand);font-weight:700;font-size:21px;color:var(--ink);font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}

@@ -90,7 +90,7 @@ html[data-layout="phone"]:lang(th) #bar .act:is([data-act="walk"],[data-act="war
 
 /* every openModal popup is a bottom sheet: full width, up to 88% of the screen, its own scroll */
 html[data-layout="phone"] #modal .panel{max-height:min(100%,88vh);max-height:min(100%,88dvh)}
-html[data-layout="phone"] #stage.nobar #modal .panel{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+html[data-layout="phone"] #stage.nobar #modal .panel,html[data-layout="phone"] #stage.qt-on #modal .panel{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 html[data-layout="phone"] #modal .panel-body{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;flex:1 1 auto}
 html[data-layout="phone"] #modal .foot{flex:none}
 html[data-layout="phone"] #stage:not(.flowdock) #dock > .tray{max-height:88%}
