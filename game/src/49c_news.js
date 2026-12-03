@@ -288,11 +288,25 @@ const NEWS_V234 = {
   ]
 };
 const nwV234On = () => !navigator.webdriver || !!(typeof prefs !== 'undefined' && prefs && prefs.ncTest);
+/* v2.35 "Quiet time" (V235.md 8; 62_quiet.js): a full entry that leads the sheet. No date gate (a normal feature release): always in the game; under the
+   test harness only with prefs.qtTest, like qtOn(), so the older suites never see it. Its picture is the Dream Jar once world Q draws it, else the Moon Lamp */
+const NEWS_V235 = {
+  id: '2.35', date: '2026-12-04', // RELEASE: the release day in Japan (set at release; the only place it lives)
+  c: '#E3E0F4', d: 'star', get pic() { return artReal('item', 'Dream Jar') ? { item: 'Dream Jar' } : { item: 'Moon Lamp' }; },
+  title: () => tt('nw.v235.title', 'Quiet time'),
+  items: [
+    { ic: () => nwSafe(() => ICON('sleep')), tx: () => tt('nw.v235.timer', 'Study or work while your dog naps beside you: 15, 25 or 50 minutes with soft music') },
+    { ic: () => nwSafe(() => qtRingSVG(0.65, false)), tx: () => tt('nw.v235.clock', 'A big crayon clock you can read from across the desk, and a dim screen for music only') },
+    { ic: () => nwSafe(() => ICON('bond')), tx: () => tt('nw.v235.kind', 'Stop whenever you like: your dog wakes up happy, and nothing is lost') },
+    { ic: () => nwSafe(() => qtDreamArt('moonball')), tx: () => tt('nw.v235.dreams', 'Your dog dreams while it sleeps: collect all 12 dreams in the Dream book') }
+  ]
+};
+const nwV235On = () => !navigator.webdriver || !!(typeof prefs !== 'undefined' && prefs && prefs.qtTest);
 // v2.30: both parts (58_invite.js, 58b_goal.js) open on NEWS_V230.date; tests turn them on with prefs.btTest. Never under webdriver otherwise
 function btOn() { return (!navigator.webdriver && nwV230Due()) || !!(typeof prefs !== 'undefined' && prefs && prefs.btTest); }
 // Daily rhythm: NEWS is read newest first by date (a later version first on the same date), so an entry put in front at load time (50_friends.js unshifts NEWS_V219 when FR_LIVE is on) still lands in its place
 const nwVer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-function nwSort() { if (nwV220Due() && !NEWS.includes(NEWS_V220)) NEWS.unshift(NEWS_V220); if (nwV221Due() && !NEWS.includes(NEWS_V221)) NEWS.unshift(NEWS_V221); if (nwV222Due() && !NEWS.includes(NEWS_V222)) NEWS.unshift(NEWS_V222); if (nwV223Due() && !NEWS.includes(NEWS_V223)) NEWS.unshift(NEWS_V223); if (nwV2232Due() && !NEWS.includes(NEWS_V2232)) NEWS.unshift(NEWS_V2232); if (nwV224Due() && !NEWS.includes(NEWS_V224)) NEWS.unshift(NEWS_V224); if (nwV2241Due() && !NEWS.includes(NEWS_V2241)) NEWS.unshift(NEWS_V2241); if (nwV225Due() && !NEWS.includes(NEWS_V225)) NEWS.unshift(NEWS_V225); [NEWS_V226, NEWS_V227, NEWS_V228, NEWS_V229, NEWS_V2291, NEWS_V231, NEWS_V232, NEWS_V2321, NEWS_V2332].forEach((e) => { if (nwDue(e) && !NEWS.includes(e)) NEWS.unshift(e); }); if (NW.no2332) { const j = NEWS.indexOf(NEWS_V2332); if (j >= 0) NEWS.splice(j, 1); } if (nwV230Due() && !NEWS.includes(NEWS_V230)) NEWS.unshift(NEWS_V230); { const i = NEWS.indexOf(NEWS_V233); if (nwV233Due()) { if (i < 0) NEWS.unshift(NEWS_V233); } else if (i >= 0) NEWS.splice(i, 1); } { const i = NEWS.indexOf(NEWS_V234); if (nwV234On()) { if (i < 0) NEWS.unshift(NEWS_V234); } else if (i >= 0) NEWS.splice(i, 1); } NEWS.sort((a, b) => (a.date === b.date ? nwVer(b.id, a.id) : a.date < b.date ? 1 : -1)); return NEWS; }
+function nwSort() { if (nwV220Due() && !NEWS.includes(NEWS_V220)) NEWS.unshift(NEWS_V220); if (nwV221Due() && !NEWS.includes(NEWS_V221)) NEWS.unshift(NEWS_V221); if (nwV222Due() && !NEWS.includes(NEWS_V222)) NEWS.unshift(NEWS_V222); if (nwV223Due() && !NEWS.includes(NEWS_V223)) NEWS.unshift(NEWS_V223); if (nwV2232Due() && !NEWS.includes(NEWS_V2232)) NEWS.unshift(NEWS_V2232); if (nwV224Due() && !NEWS.includes(NEWS_V224)) NEWS.unshift(NEWS_V224); if (nwV2241Due() && !NEWS.includes(NEWS_V2241)) NEWS.unshift(NEWS_V2241); if (nwV225Due() && !NEWS.includes(NEWS_V225)) NEWS.unshift(NEWS_V225); [NEWS_V226, NEWS_V227, NEWS_V228, NEWS_V229, NEWS_V2291, NEWS_V231, NEWS_V232, NEWS_V2321, NEWS_V2332].forEach((e) => { if (nwDue(e) && !NEWS.includes(e)) NEWS.unshift(e); }); if (NW.no2332) { const j = NEWS.indexOf(NEWS_V2332); if (j >= 0) NEWS.splice(j, 1); } if (nwV230Due() && !NEWS.includes(NEWS_V230)) NEWS.unshift(NEWS_V230); { const i = NEWS.indexOf(NEWS_V233); if (nwV233Due()) { if (i < 0) NEWS.unshift(NEWS_V233); } else if (i >= 0) NEWS.splice(i, 1); } { const i = NEWS.indexOf(NEWS_V234); if (nwV234On()) { if (i < 0) NEWS.unshift(NEWS_V234); } else if (i >= 0) NEWS.splice(i, 1); } { const i = NEWS.indexOf(NEWS_V235); if (nwV235On()) { if (i < 0) NEWS.unshift(NEWS_V235); } else if (i >= 0) NEWS.splice(i, 1); } NEWS.sort((a, b) => (a.date === b.date ? nwVer(b.id, a.id) : a.date < b.date ? 1 : -1)); return NEWS; }
 const nwLatest = () => nwSort()[0].id;
 const nwSafe = (f) => { try { return f(); } catch (e) { return ''; } };
 function v2182Fields(s) { if (s && typeof s.newsSeen !== 'string') s.newsSeen = ''; return s; } // additive: '' = an old save, it sees the newest entry once
@@ -330,7 +344,7 @@ function nwOpen(auto) {
 // the automatic open: once per news id, on a calm yard, never on top of the guide, the calendar's daily page, a level-up or the Bond 2 party
 function nwCalmNow() {
   if (!S || cur.mode !== 'yard' || !modal.hidden || busy || levelQueue.length || !titleEl.hidden) return false;
-  if (typeof scPlaying === 'function' && scPlaying()) return false; // v2.29: never under a story scene; it waits until the scene ends
+  if (gameHeld()) return false; // v2.29: never under a story scene; it waits until the scene ends
   if (typeof popOpen === 'function' && popOpen()) return false;
   if (typeof gdLive === 'function' && gdLive() && gdAllowed()) return false;
   if (typeof phActive === 'function' && phActive()) return false; if (typeof blOn === 'function' && blOn()) return false;

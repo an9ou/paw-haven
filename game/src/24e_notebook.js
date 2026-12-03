@@ -186,7 +186,7 @@ function nbLetter() {
 function nbPopTick() {
   if (!S || !S.missions || !S.missions.nb || !ms2Ok()) return;
   const nb = S.missions.nb; if (!Array.isArray(nb.pop) || !nb.pop.length) return;
-  if (cur.mode !== 'yard' || !modal.hidden || busy || msGuideBusy() || (typeof levelQueue !== 'undefined' && levelQueue.length) || S.missions.mpop === 1) return; // the Crayon Medal popup goes first
+  if (cur.mode !== 'yard' || !modal.hidden || busy || gameHeld() || msGuideBusy() || (typeof levelQueue !== 'undefined' && levelQueue.length) || S.missions.mpop === 1) return; // the Crayon Medal popup goes first
   nbPopup(nb.pop.shift()); markDirty();
 }
 function nbPopup(day) {

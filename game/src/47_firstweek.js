@@ -157,7 +157,7 @@ function fwPaw(d, tries = 12) {
 // a Bond 2 party lost to a reload (S.fw.b2pending): shown on its own on the next calm yard
 function fwPartyPending() {
   const ids = Object.keys(S.fw.b2pending || {}); if (!ids.length) return;
-  if (cur.mode !== 'yard' || !modal.hidden || popOpen() || busy || Date.now() - FW.enterAt < 1500 || (gdLive() && gdAllowed()) || (typeof scPlaying === 'function' && scPlaying())) return; // v2.31.3: not under a story scene
+  if (cur.mode !== 'yard' || !modal.hidden || popOpen() || busy || Date.now() - FW.enterAt < 1500 || (gdLive() && gdAllowed()) || gameHeld()) return; // v2.31.3: not under a story scene
   const id = ids.find((x) => !levelQueue.some((q) => q.id === x)); if (!id) return;
   const party = fwParty(id); if (!party) { delete S.fw.b2pending[id]; markDirty(); return; }
   const p = openModal(`<span class="hl">${esc(tt('core.lu_title', 'Bond level {l}!', { l: 2 }))}</span>`, `<ul class="unlocks">${party.html}</ul>`, { cls: 'celebrate fw-party', foot: `<button class="btn yes big" id="luOk">${esc(tt('core.lu_yay', 'Yay!'))}</button>`, onClose: party.after });
@@ -167,7 +167,7 @@ function fwPartyPending() {
 /* ---------------- 6. the phone bar, option C (owner, 25 Oct 2026): Care, Walk, Map, More for every phone player ----------------
    Care opens a small crayon tray above it (Feed, Play, Bath & nap: the old trays), More opens Wardrobe and Journal. The inner buttons are the
    same .act[data-act] buttons as on desktop, inside #bar, so doAct, the guide rings and the shortcuts keep working. Desktop keeps the 7 buttons. */
-const FW_POPS = { caremenu: ['feed', 'play', 'care'], more: ['photo', 'share', 'story', 'wardrobe', 'journal', 'stickers', 'friends', 'calendar', 'news', 'missions', 'kindshop'] }; // v2.31: the More tray is the phone's tile sheet (the "..." menu keeps Settings, Sound, Cloud and Have a code)
+const FW_POPS = { caremenu: ['feed', 'play', 'care'], more: ['photo', 'share', 'story', 'wardrobe', 'journal', 'quiet', 'stickers', 'friends', 'calendar', 'news', 'missions', 'kindshop'] }; // v2.31: the More tray is the phone's tile sheet (the "..." menu keeps Settings, Sound, Cloud and Have a code)
 function fwMoreIcon() { return `<svg viewBox="-20 -20 40 40" aria-hidden="true">${[-11, 0, 11].map((x, i) => `<path d="M${x - 3.6} ${i % 2 ? 0.6 : -0.4} q0 -4 3.8 -4 q4 0 3.8 4 q0 4 -3.9 3.9 q-3.7 0 -3.7 -3.9z" fill="${['#F28FA5', '#F2C744', '#8EC0EA'][i]}" stroke="${INKG}" stroke-width="2" stroke-linejoin="round"/>`).join('')}</svg>`; }
 // which More tiles show right now (the tray is built each time it opens): the camera only where photo mode works, nothing that leaves a friend's yard on a visit
 const fwVisit = () => cur.mode === 'fryard';
@@ -175,6 +175,7 @@ const FW_MORE_ON = {
   photo: () => typeof phOpen === 'function' && (cur.mode === 'yard' || cur.mode === 'market') && !(typeof PH === 'object' && PH && PH.on) && !(typeof HO === 'object' && HO && HO.pl) && !!$('#view > svg.world'),
   share: () => typeof shareDog === 'function' && !!(S && S.dog) && !fwVisit(),
   story: () => typeof smOpen === 'function' && typeof smOn === 'function' && smOn() && !fwVisit(),
+  quiet: () => typeof qtOn === 'function' && qtOn() && !fwVisit(), // v2.35 Quiet time (62_quiet.js)
   stickers: () => typeof ddOn === 'function' && ddOn(), friends: () => typeof frOn === 'function' && frOn(),
   calendar: () => typeof fwCalOpen === 'function' && fwOn() && !fwVisit(), news: () => typeof nwOpen === 'function',
   missions: () => typeof msOpen === 'function' && !!(S && S.missions) && !fwVisit(), kindshop: () => typeof ksOpen === 'function' && typeof ksOn === 'function' && ksOn() && !fwVisit()
@@ -194,6 +195,7 @@ function fwActLabel(a) {
     case 'news': return tt('nw.menu', "What's new");
     case 'missions': return tt('phone.t_missions', 'Missions');
     case 'kindshop': return tt('ks.btn', 'Kind shop');
+    case 'quiet': return tt('qt.menu', 'Quiet time');
     default: return tdata('acts.' + a + '.1', (ACTS.find((x) => x[0] === a) || [a, a])[1]);
   }
 }
@@ -212,6 +214,7 @@ function fwActIcon(a) {
     case 'news': return `<svg viewBox="-20 -20 40 40">${doodle('spark', 0, 0, 1.25)}${doodle('spark', 11, -11, 0.5)}</svg>`;
     case 'missions': return typeof msHudIcon === 'function' ? msHudIcon() : ICON('star');
     case 'kindshop': return ICON('coin');
+    case 'quiet': return ICON('sleep');
     default: return ICON(r ? r[2] : a);
   }
 }
@@ -233,7 +236,7 @@ function fwTileAria(a) {
 }
 function fwActBtn(a, extra, tile) { const al = tile ? fwTileAria(a) : ''; return `<button class="act" type="button" data-act="${a}"${extra || ''}${al ? ` aria-label="${esc(al)}"` : ''}><span class="ic">${fwActIcon(a)}</span><span>${esc(fwActLabel(a))}</span>${tile ? fwTileBadge(a) : ''}</button>`; }
 // a tile's page opens once the tray and any sheet under it have closed (as the old "..." menu rows did)
-const FW_TILE_GO = { photo: () => phOpen(), share: () => shareDog({ from: 'menu' }), story: () => smOpen(), calendar: () => fwCalOpen(), news: () => nwOpen(false), missions: () => msOpen(), kindshop: () => ksOpen() };
+const FW_TILE_GO = { photo: () => phOpen(), share: () => shareDog({ from: 'menu' }), story: () => smOpen(), calendar: () => fwCalOpen(), news: () => nwOpen(false), missions: () => msOpen(), kindshop: () => ksOpen(), quiet: () => qtOpen() };
 function fwTileAct(a) {
   const g = FW_TILE_GO[a]; if (!g) return false;
   hideBubble(); if (typeof closeTraining === 'function') closeTraining();
@@ -465,7 +468,7 @@ function fwCalIcon() { return `<svg viewBox="0 0 64 64" class="fw-ic" aria-hidde
 function fwMorningTry() {
   const f = S.fw; if (!f.morning || f.shown === f.morning) return;
   if (cur.mode !== 'yard' || !modal.hidden || popOpen() || busy || levelQueue.length || Date.now() - FW.enterAt < 2200) return;
-  if (typeof scPlaying === 'function' && scPlaying()) return; // v2.31.3: the calendar's new page waits for a story scene to end (never under it)
+  if (gameHeld()) return; // v2.31.3: the calendar's new page waits for a story scene to end (never under it)
   if (gdLive() && gdAllowed()) return; if (typeof phActive === 'function' && phActive()) return; if (typeof blOn === 'function' && blOn()) return;
   f.shown = f.morning; markDirty(); fwCalOpen(true);
 }
@@ -530,7 +533,7 @@ function fwTick() {
   fwExpose();
   if (!S || !S.fw || !fwOn()) { const el = $('#fwNext'); if (el) el.hidden = true; return; }
   if (['title', 'adopt'].includes(cur.mode) || !titleEl.hidden) return;
-  fwStamp(); fwNextSync(); fwPartyPending();
+  fwStamp(); fwNextSync(); if (gameHeld()) return; /* v2.35: nothing opens over a quiet-time run */ fwPartyPending();
   if (document.visibilityState !== 'hidden' && ['walk', 'fetch', 'toy', 'bath', 'yard', 'market', 'map', 'shelter', 'japan', 'garden', 'kitchen', 'routes'].includes(cur.mode)) FW.play++; // seconds of real play this session
   if (FW.play >= 600 && S.fw.named !== localISO()) fwWishName(true);
   fwMorningTry();

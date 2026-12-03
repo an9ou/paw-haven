@@ -874,7 +874,7 @@ function applyAudioPrefs() {
 const SFX_MAP = { plant: 'snowCrunch', water: 'rainPat', pluck: 'pop', chop: 'crunch', stir: 'scrub', sizzle: 'sizzle', ding: 'ding', squirrel: 'squeak', jump: 'jump', longjump: 'longjump', land: 'land', crouch: 'crouch', coin: 'coin', bonk: 'bonk', splash: 'splash', dig: 'crunch', treasure: 'treasure', sniff: 'sniff', bark: 'bark', squeak: 'squeak', honk: 'honk', tug: 'tug', bounce: 'bounce', whoosh: 'whoosh', pop: 'pop', nope: 'nope', kaching: 'kaching', levelup: 'fanfare', crunch: 'crunch', slurp: 'slurp', shake: 'shake', 'rain-pat': 'rainPat', 'snow-crunch': 'snowCrunch', click: 'click' };
 function sfx(name) { const m = SFX_MAP[name]; if (!m) return; try { if (name === 'bark') SFX.bark(BARK[S && S.dog.key] || 1); else SFX[m](); } catch (e) { /* ignore */ } }
 let lastPlace = '';
-function modePlace() { const m = cur.mode; if (m === 'adopt') return 'shelter'; if (m === 'routes') return 'map'; if (m === 'yard' && S && S.sleeping) return 'sleep'; if ((m === 'yard' || m === 'market') && S) return S.place || 'yard'; return m || 'title'; }
+function modePlace() { const m = cur.mode; if (m === 'adopt') return 'shelter'; if (m === 'yard' && S && typeof qtHold === 'function' && qtHold()) return S.place === 'house' ? 'journal' : 'quiet'; /* v2.35 quiet time: the calm style (V235.md 10) */ if (m === 'routes') return 'map'; if (m === 'yard' && S && S.sleeping) return 'sleep'; if ((m === 'yard' || m === 'market') && S) return S.place || 'yard'; return m || 'title'; }
 function audioPlace(place) {
   const a = PAU(); if (!a || typeof a.setContext !== 'function') return;
   const pl = place || modePlace(), e = envNow();
@@ -930,6 +930,7 @@ function freshState(key, name, sex, pick) { // v2.23: pick = the chosen colour (
   if (typeof glFields === 'function') glFields(st); // v2.30 Better together (V230.md 7, 58b_goal.js): S.goal
   if (typeof v233Fields === 'function') v233Fields(st); // v2.33 Helping paws (V233.md 5, 60_helps.js): S.hp
   if (typeof v234Fields === 'function') v234Fields(st); // v2.34 Nice City (V234.md 8, 61_nicecity.js): S.nc
+  if (typeof v235Fields === 'function') v235Fields(st); // v2.35 Quiet time (V235.md 7, 62_quiet.js): S.qt
   return linkDogs(st);
 }
 let S = null;
@@ -1083,6 +1084,7 @@ function migrate(s) {
   if (typeof glFields === 'function') glFields(s); // v2.30 Better together (V230.md 7, 58b_goal.js): additive, S.goal
   if (typeof v233Fields === 'function') v233Fields(s); // v2.33 Helping paws (V233.md 5, 60_helps.js): additive, S.hp (wrong types get defaults, arrays cut to their caps)
   if (typeof v234Fields === 'function') v234Fields(s); // v2.34 Nice City (V234.md 8, 61_nicecity.js): additive, S.nc = { seen, letter, bought }
+  if (typeof v235Fields === 'function') v235Fields(s); // v2.35 Quiet time (V235.md 7, 62_quiet.js): additive, S.qt (a bad run becomes null)
   return s;
 }
 /* v2.19.3 Puppy start (owner, 5 Nov 2026; V2193.md 3). Additive only: S.v stays 1, nothing is dropped; S.pupStart = 1 marks it done (a new save
@@ -1503,7 +1505,9 @@ function toastRun(t) { t.classList.remove('tq'); clearTimeout(t._tt); t._tt = se
 // v2.22 phone review: while a celebration card (.panel.celebrate: a Bond card, the Bond 2 party, a town level or star card) is open on a phone,
 // toasts wait in the queue (and the live one steps back into it), so none lands on the card; they come in when it closes.
 // v2.29: and on every device while a story scene plays (scPlaying, 57_scenes.js): toasts wait in the queue and come in after it (scEnd calls toastNext)
-const toastScene = () => typeof scPlaying === 'function' && scPlaying();
+// v2.35: the game holds the same way for a story scene and for a quiet-time run (62_quiet.js qtHold): the clock, toasts, cards and letters wait
+function gameHeld() { return (typeof scPlaying === 'function' && scPlaying()) || (typeof qtHold === 'function' && qtHold()); }
+const toastScene = () => gameHeld();
 const toastHard = () => toastScene() || (isPhone() && !modal.hidden && !!modal.querySelector('.panel.celebrate'));
 // v2.30.1 first impressions (audit 17 Nov): on phones toasts also wait while any sheet is up or Gerald's guide card shows, so none lands on a
 // sheet's title or on Gerald; they come in when it closes (closeModal / gdStop / a hidden card call toastNext). A screen's own "Nope" (o.scr) and
@@ -1701,7 +1705,7 @@ function sayPlace(p, o) {
 }
 function say(text, wx, wy, ms = 3600, o) { // o (v2.14.1): { dog: the speaking dog's drawn box in stage px (else found near the anchor), avoid: [stage boxes to keep clear when there is room] }
   const svg = $('svg.world', view); if (!svg) return;
-  if (typeof scPlaying === 'function' && scPlaying()) return; // v2.29: no hint bubble over a story scene
+  if (gameHeld()) return; // v2.29: no hint bubble over a story scene
   if (isPhone() && typeof phPeekOn !== 'undefined' && phPeekOn) return; // v2.3: the dog is off-screen while the player looks right, so its bubble would point at nothing
   bubble.classList.remove('below', 'tail-r'); clearTimeout(bubbleBelowT); bubble.style.maxWidth = ''; // (03_yard.js may narrow it beside the place buttons) // a new line starts from the normal tail (the pier flips it, 03_yard.js)
   bubble.textContent = text; bubble.hidden = false; bubble.classList.remove('pop'); void bubble.offsetWidth; bubble.classList.add('pop');
@@ -1917,7 +1921,7 @@ function unlocksFor(L) {
 }
 function maybeLevelUp() {
   if (!levelQueue.length || !modal.hidden || !['yard', 'market', 'map', 'shelter'].includes(cur.mode)) return;
-  if (typeof scPlaying === 'function' && scPlaying()) return; // test round c: the Bond card waits for a story scene too (scEnd calls this again), like the town level card
+  if (gameHeld()) return; // test round c: the Bond card waits for a story scene too (scEnd calls this again), like the town level card
   const who = levelQueue[0].who, wid = levelQueue[0].id, levels = levelQueue.filter((q) => q.who === who).map((q) => q.l), L = Math.max(...levels); levelQueue = levelQueue.filter((q) => q.who !== who); audioCue('levelup');
   const party = levels.includes(2) && typeof fwParty === 'function' ? fwParty(wid) : null; // v2.16: the Bond 2 party (47_firstweek.js): confetti, a gift, then the dog does Paw
   const all = []; levels.sort((a, b) => a - b).forEach((l) => all.push(...unlocksFor(l)));
