@@ -235,3 +235,8 @@ Logged by the v2 build agents (Paw Haven Studio). Fixed items say which version 
 - [ ] A yard decoration can land on the food bowl: hide it (or move it) while the dog eats (v2.34 reviews; older than v2.34). `game/src/28_home.js`
 - [ ] `v233_helps`: 1 red test row ("arrays are cut to their caps ... gu 0"): the test's guest rows have no `id`; a test fix, not a game fix. `game/test_v233_helps.js`
 - [ ] Australian Shepherd, wet: the drips do not all sit on the coat's outline (art review, 2 Dec). `dogs/pawart_dogs.js`
+
+## Quiet time (v2.35, V235.md; test runs of 3 Dec 2026)
+- [ ] `v16`: "show-off combo x3: +0 coins" and "Town notice goal: 3 tricks shown in the Square" are red on `main` too (measured 3 Dec, same two rows). Find out whether it is the day of the week or the December market. `game/test_v16.js`
+- [ ] `v211_dogs`: 62 of 400,328 rows red with no dog art changed since v2.34 (`dogs/` is the same on `main`); the log does not name the rows. Print the failing rows, then judge.
+- [ ] `v25_fixes_a`: the Kibble Corner row "span.track Hunger 44 px out" failed twice inside the full run and passed 3 of 3 alone: a meter measured while it still moves. Wait for the meter to settle in the test.
