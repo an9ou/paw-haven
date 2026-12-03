@@ -6,10 +6,11 @@
 // weather, phone layout, from a fresh worktree of origin/main, on the frozen page clock (dec_kit.js capture). Everything of the Square that is not
 // sky or snowy ground is hidden in the rendered scene SVG: the shop fronts, signs, clock tower, bunting, lamps, fountain and its fairy lights,
 // benches, planters, tubs, the paving lines and the ring, the banner, the painter's easel, Noodle's bowl. Left: the Square's own sky, its snowy
-// ground (the drawing's base and snow layer, its paper grain, the horizon line) and the game's own falling snow (the .wxfx.snow overlay, raised
-// over the drawing, its layers placed by the frame's time). Baker Bea's Winter Stall stands ALONE on that snow (moved back towards the horizon, so the sky shows above it).
-//   C1  the stall, big (488 px), Noodle big on the open snow in front of it, the card under him: hook, why, one, two, ask.
-//   C2  the same view, the stall hidden and the game's own Gingerbread Kennel (PawArt.house) alone on the clean snow: the kennel beat.
+// ground (the drawing's base and snow layer, its paper grain, the horizon line); the game's falling-snow specks are hidden and a few of the game's
+// crayon snowflakes (wnFlake) fall instead, drawn by the build (3 Dec 2026 review). Baker Bea's Winter Stall stands ALONE on that snow, drawn
+// 1.26x its size, as big as the frame allows (its top at the safe zone's top, its foot 31 px over Noodle, the card under him).
+//   C1  the stall (612 px wide, 514 tall), Noodle (580 px) on the open snow in front of it, the card under him: hook, why, one, two, ask.
+//   C2  the same view, the stall hidden and the game's own Gingerbread Kennel (PawArt.house, 593 px) alone on the clean snow: the kennel beat.
 // THE CARDS: one review card under Noodle (x 60..850, y 1146..1440) as in the first cut; then our standard end card (brand/kids/endcard.js).
 // THE SOUND: Noodle, Kokoro af_bella at 1.3x ("Speed it up"; the first cut's lines unchanged but the hook), pauses inside a line tightened to
 // 0.15 s; the game's Winter Market music (mods/pawaudio.js place fmarket, fest winter, the Christmas tune) 11 dB under him; the game's stingers.
@@ -22,12 +23,14 @@
 const path = require('path'), fs = require('fs'), cp = require('child_process');
 const kit = require('../dec_kit.js');
 const MODE = process.argv[2];
-const DATE = '2026-12-02', Q = 2.6, FEET = 1093, SPEED = 1.3, KEEP_PAUSE = 0.15;
+const DATE = '2026-12-02', Q = 2.45, FEET = 1094, SPEED = 1.3, KEEP_PAUSE = 0.15;
 // S px a world unit, x0 the frame's left edge (world x), OY the world's y 0 in the frame (the horizon, world y 345, at frame y 640), nx Noodle's middle
 const CAMS = { C1: { place: 'square', S: 4.0, x0: 126, OY: -740, nx: 450, face: 'right' }, C2: { place: 'square', S: 4.0, x0: 126, OY: -740, nx: 450, face: 'right' } };
 const SWAY = { r: 3, period: 6 };
-const STALL_FOOT = 760, STALL_X = 500;   // frame px: the stall's foot and middle (it stands 30 world units in front of the horizon)
-const KENNEL = { at: [240, 334], px: [520, 433] };   // frame px: the kennel's 240 x 200 drawing (ground y 190; its drawn foot and shadow end at y 762)
+// frame px of the stall's and the kennel's drawn box (3 Dec 2026, owner: "the background store and house can be larger"): its top at y 272 (the
+// safe zone's top: the stall's sign has words), its foot 31 px over Noodle's tallest pose, its middle at the safe zone's middle. The stall is drawn
+// 1.25x its size in the Square for that; the kennel's own drawing (PawArt.house) is fitted to the same box.
+const ART = { top: 272, foot: 786, x: 455 };
 const ITEMS = [{ k: 'carob', n: 'Warm Carob Cup' }, { k: 'cookies', n: 'Snowflake Oat Cookies' }, { k: 'kennel', n: 'Gingerbread Kennel' }];
 const KEYS = ['hook', 'why', 'one', 'two', 'kennel', 'ask'];
 const LINES = {
@@ -80,19 +83,9 @@ print(json.dumps(dur))`;
 if (MODE === 'capture') {
   const DEV = path.resolve(process.argv[3]), OUT = path.resolve(process.argv[4]), VO = process.env.ONLY === 'layout' ? null : path.resolve(process.argv[5]);
   kit.capture({ name: 'bakery_v2b_capture', DEV, OUT, VO, date: DATE, weather: 'snow', time: 'day', phone: true, CAMS, Q, FEET, plan, order: ['square'],
-    // the game's falling snow (the .wxfx.snow overlay, under the pinned drawing) raised over it, the same 540 x 960 box. It draws two snows: its
-    // own background (.snow: big flakes on a 60 px tile, small ones on 37 px, a 3 s loop) and its ::before (70 px tile, 5 s); the ::after
-    // (the densest, 43 px) is left out, calmer. Every layer is placed by the take's own time (frameJs), not by the CSS loops: each loop ends off
-    // its tile (20 px on 60, 24 on 70, -12 on 37), so the snow jumped once a loop (frame 90 of the first take). Same fall speeds as the game,
-    // the sideways drift made one whole tile a loop, so every frame meets the next.
-    css: '#view .wxfx{position:fixed!important;left:0!important;top:0!important;right:auto!important;bottom:auto!important;width:540px!important;height:960px!important;z-index:2147483001!important}#view .wxfx::after{display:none!important}'
-      + '#view .wxfx.snow{animation:none!important;background-position:var(--s1x,0px) var(--s1y,0px),var(--s2x,0px) var(--s2y,0px)!important}'
-      + '#view .wxfx.snow::before{animation:none!important;background-position:var(--s3x,0px) var(--s3y,0px)!important}',
-    frameJs: (t) => { const e = document.querySelector('#view .wxfx.snow'); if (!e) throw new Error('no falling snow');
-      const m = (v, k) => (((v % k) + k) % k).toFixed(3) + 'px', set = (n, v) => e.style.setProperty(n, v);
-      set('--s1x', m(t * 60 / 9, 60)); set('--s1y', m(t * 20, 60));          // .snow big flakes: 60 px down in 3 s (the game's), 60 px sideways in 9 s
-      set('--s2x', m(-t * 4, 37)); set('--s2y', m(t * 37 / 3, 37));          // .snow small flakes: 37 px down in 3 s, -37 px in 9.25 s
-      set('--s3x', m(t * 70 / 15, 70)); set('--s3y', m(t * 14, 70)); },      // ::before: 70 px down in 5 s, 70 px sideways in 15 s
+    // the game's falling snow overlay (.wxfx.snow: dense specks) is hidden (3 Dec 2026, owner: "the snow falling can be snowflakes and less
+    // frequent"); the build draws a few crayon snowflakes instead, each placed by the frame's time
+    css: '#view .wxfx{display:none!important}',
     propSel: { stall: '#fsStallG' },
     layoutPoses: [['idle', null], ['happy', null], ['sit', 'guilty'], ['sit', 'yum'], ['idle', 'hearts'], ['sit', 'pout'], ['idle', 'wink']],
     setup: async (t, ev) => {
@@ -106,7 +99,7 @@ if (MODE === 'capture') {
     endFacts: () => ({ hidden: window.__hid.length, hiddenNamed: window.__hid.filter((n) => !/^(path|g|rect|circle|ellipse)$/.test(n)), wx: [...document.querySelectorAll('#view .wxfx')].map((e) => e.className) }),
     places: { square: { dress: async (ev, cams) => {
       const kennel = await ev(() => window.PawArt.house('Gingerbread Kennel'));
-      const r = await ev(([cams, STALL_FOOT, STALL_X, KENNEL, kennel]) => {
+      const r = await ev(([cams, ART, kennel]) => {
         const K = window.__K, s = K.s(), sc = s.querySelector('#sceneG > svg'), kids = [...sc.children], scg = document.getElementById('sceneG');
         const fill = (e) => e.getAttribute('fill') || '', box = (e) => K.bb(e);
         // keep: the defs, the paper and its grain, the sky (the three sky layers above the horizon), the snowy ground (the base and the snow layer
@@ -129,19 +122,24 @@ if (MODE === 'capture') {
         const grain = paper.filter((e) => /^url/.test(fill(e))).pop(), sp = grain.cloneNode(true);
         sp.setAttribute('y', '599.6'); sp.setAttribute('height', '4000'); sp.setAttribute('x', '-3000'); sp.setAttribute('width', '7000'); sp.setAttribute('data-ext', 'grain');
         scg.parentNode.insertBefore(sp, scg.nextSibling.nextSibling);
-        // Baker Bea's Winter Stall: alone, moved back towards the horizon (its foot STALL_FOOT, its middle STALL_X), shown on C1 only
+        // Baker Bea's Winter Stall: alone, its drawn box filling ART (top, foot, middle), shown on C1 only
         const st = document.getElementById('fsStallG'), c = cams[0];
         st.setAttribute('data-cam', 'C1');
         // its floating name chip (the phone layout's "Winter Stall" label over it) is the game's UI, not the stall: hidden (the stall's own sign stays)
         const chips = [...st.children].filter((e) => !e.hasAttribute('aria-label') && K.bb(e).height < 25 && [...e.querySelectorAll('text')].some((q) => q.textContent.trim() === 'Winter Stall'));
         if (chips.length !== 1) throw new Error('the stall chip: ' + chips.length); const chip = chips[0]; chip.style.display = 'none'; hid.push('stall chip');
-        const b0 = K.ink(st), [wx, wy] = K.wpt(c, STALL_X, STALL_FOOT);
-        st.setAttribute('transform', 'translate(' + (wx - (b0[0] + b0[2]) / 2).toFixed(2) + ' ' + (wy - b0[3]).toFixed(2) + ')' + (st.getAttribute('transform') ? ' ' + st.getAttribute('transform') : ''));
-        // the Gingerbread Kennel (PawArt.house, the game's own drawing) alone on the snow, on C2 only
-        const c2 = cams.find((q) => q.k === 'C2'); K.fgSvg(kennel, c2, KENNEL.at, KENNEL.px, 'kennel');
+        // scaled about the middle of its foot so its drawn box fills ART (k is about 1.25)
+        const b0 = K.ink(st), [wx, wy] = K.wpt(c, ART.x, ART.foot), k = (ART.foot - ART.top) / c.S / (b0[3] - b0[1]);
+        st.setAttribute('transform', 'translate(' + wx.toFixed(2) + ' ' + wy.toFixed(2) + ') scale(' + k.toFixed(4) + ') translate(' + (-(b0[0] + b0[2]) / 2).toFixed(2) + ' ' + (-b0[3]).toFixed(2) + ')' + (st.getAttribute('transform') ? ' ' + st.getAttribute('transform') : ''));
+        // the Gingerbread Kennel (PawArt.house, the game's own drawing) alone on the snow, on C2 only, fitted to the same box: its drawn box
+        // measured, then its <svg> scaled and moved so that box's foot sits on ART.foot at ART.x and its top on ART.top
+        const c2 = cams.find((q) => q.k === 'C2'), kg = K.fgSvg(kennel, c2, [0, 0], [480, 400], 'kennel'), ks = kg.querySelector('svg'), i0 = K.ink(kg);
+        const X = +ks.getAttribute('x'), Y = +ks.getAttribute('y'), f = (ART.foot - ART.top) / c2.S / (i0[3] - i0[1]), [kx, ky] = K.wpt(c2, ART.x, ART.foot);
+        ks.setAttribute('x', (kx - ((i0[0] + i0[2]) / 2 - X) * f).toFixed(3)); ks.setAttribute('y', (ky - (i0[3] - Y) * f).toFixed(3));
+        ks.setAttribute('width', (+ks.getAttribute('width') * f).toFixed(3)); ks.setAttribute('height', (+ks.getAttribute('height') * f).toFixed(3));
         window.__hid = hid;
-        return { hid: hid.length, gcol, stall0: b0, stall: K.ink(st) };
-      }, [cams, STALL_FOOT, STALL_X, KENNEL, kennel]);
+        return { hid: hid.length, gcol, stall0: b0, k, stall: K.ink(st), kennel: K.ink(kg) };
+      }, [cams, ART, kennel]);
       console.log('dress', JSON.stringify(r));
     } } },
   });
@@ -204,7 +202,40 @@ function inkApartCheck(root,gap){ const bad=[], n=(e,a)=>parseFloat(e.getAttribu
   const ts=[...root.querySelectorAll('#ov g[data-box]>text')].map((e)=>{ const k=inkOf(e.textContent,n(e,'font-size'),e.getAttribute('font-family')), x=n(e,'x'), y=n(e,'y'); return {s:e.textContent,l:x-k.L,r:x+k.R,t:y-k.A,b:y+k.D}; });
   for(let i=0;i<ts.length;i++) for(let j=i+1;j<ts.length;j++){ const a=ts[i], c=ts[j], g2=Math.max(c.l-a.r, a.l-c.r, c.t-a.b, a.t-c.b); if(g2<gap) bad.push('"'+a.s+'" and "'+c.s+'" '+g2.toFixed(1)+' px'); }
   return bad; }`;
-  const pageJs = INK_JS + `
+  // ---- the snowflakes (3 Dec 2026, owner: "the snow falling can be snowflakes and less frequent") ----
+  // The game's own crayon snowflake: wnFlake in dogs/pawart_dogs.js (the Snowflake Snood, the Very Ugly Sweater, the Snowflake Wings), three
+  // crossing strokes with little V tips (wonky: uneven arms, one tip missing), drawn here in SVG as the game draws crayon on art: a white stroke over
+  // its ink. 18 flakes, 32 to 64 px across, falling 34 to 58 px a second with a slow side sway and turn, each placed by the frame's time (no loop
+  // seam: a flake leaves the frame before it comes back at the top). A flake fades out as it nears Noodle, the stall or the kennel, the card (and
+  // its text): fully gone 10 px from their boxes, full again 50 px away, so a flake never crosses them.
+  const rnd = ((a) => () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; })(20261203);
+  const FL = Array.from({ length: 18 }, (_, i) => ({ x: 40 + ((i * 7) % 18 + 0.5) / 18 * 1000 + (rnd() - 0.5) * 40, y: rnd() * 2040, v: 34 + rnd() * 24, z: 16 + rnd() * 16,
+    A: 18 + rnd() * 20, P: 4.5 + rnd() * 3, ph: rnd() * 6.283, a: rnd() * 60, w: (rnd() < 0.5 ? -1 : 1) * (8 + rnd() * 12), wonky: i % 4 === 1 ? 1 : 0 }));
+  const flakeAt = (q, t) => ({ x: q.x + q.A * Math.sin(2 * Math.PI * t / q.P + q.ph), y: ((q.y + q.v * t) % 2040) - 60, a: q.a + q.w * t });
+  const rectGap = (x, y, r) => Math.max(r[0] - x, x - r[2], r[1] - y, y - r[3], 0) === 0 ? -Math.min(x - r[0], r[2] - x, y - r[1], r[3] - y) : Math.hypot(Math.max(r[0] - x, 0, x - r[2]), Math.max(r[1] - y, 0, y - r[3]));
+  const FRM = FACTS.frames, PB = FRM.map((f) => Object.values(FACTS.props[f.cam]).map((q) => [(q[0] - f.x0) * f.S, (q[1] - f.y0) * f.S, (q[2] - f.x0) * f.S, (q[3] - f.y0) * f.S].map((v) => Math.round(v * 10) / 10)));
+  const flakeOp = (fx, z, boxes) => { let o = 1; for (const r of boxes) { const d = rectGap(fx.x, fx.y, r) - z * 1.1; o = Math.min(o, Math.max(0, Math.min(1, (d - 10) / 40))); } return o * o * (3 - 2 * o); };
+  // how many flakes show on each frame of the Reel (for the doc): in the frame and at least half there
+  const shown = [], NR = Math.round(P.LOOP * 30);
+  for (let n = 0; n < NR; n++) { const f = FRM[Math.min(n, FRM.length - 1)], t = n / 30 + 1e-4, bx = PB[Math.min(n, PB.length - 1)].concat([f.box, CARD]);
+    shown.push(FL.filter((q) => { const p = flakeAt(q, t); return p.y > -q.z && p.y < 1920 + q.z && p.x > -q.z && p.x < 1080 + q.z && flakeOp(p, q.z, bx) >= 0.5; }).length); }
+  console.log('snowflakes on screen: min', Math.min(...shown), 'max', Math.max(...shown), 'mean', (shown.reduce((a, b) => a + b, 0) / shown.length).toFixed(1));
+  const SNOW_JS = `
+const FL=${JSON.stringify(FL)}, PB=${JSON.stringify(PB)};
+const flakeAt=${flakeAt.toString()}, rectGap=${rectGap.toString()}, flakeOp=${flakeOp.toString()};
+// wnFlake (dogs/pawart_dogs.js) in SVG: three strokes through the middle, a V near each tip; wonky arms uneven and one tip left off
+function flakeD(cx,cy,z,an,wonky){ const A=wonky?[12,74,128]:[0,60,120], K=wonky?[[1,.7],[1.25,.85],[.8,1.1]]:[[1,1],[1,1],[1,1]], R=Math.PI/180; let d='';
+  A.forEach((a,i)=>{ const u=[Math.cos((a+an)*R),Math.sin((a+an)*R)], e0=[cx-u[0]*z*K[i][0],cy-u[1]*z*K[i][0]], e1=[cx+u[0]*z*K[i][1],cy+u[1]*z*K[i][1]];
+    d+='M'+f2(e0[0])+' '+f2(e0[1])+'L'+f2(e1[0])+' '+f2(e1[1]);
+    [[e1,1],[e0,-1]].forEach(([e,sg],j)=>{ if(wonky&&i===1&&j) return; const m=[e[0]-u[0]*sg*z*.32,e[1]-u[1]*sg*z*.32], v=[-u[1]*z*.24,u[0]*z*.24];
+      d+='M'+f2(m[0]+v[0])+' '+f2(m[1]+v[1])+'L'+f2(e[0]-u[0]*sg*z*.08)+' '+f2(e[1]-u[1]*sg*z*.08)+'L'+f2(m[0]-v[0])+' '+f2(m[1]-v[1]); }); });
+  return d; }
+function snowflakes(t, N, fade){ const n=Math.min(N.n,PB.length-1), boxes=PB[n].concat([N.box, CARD]); let s='';
+  for(const q of FL){ const p=flakeAt(q,t); if(p.y<-q.z-10||p.y>1930+q.z) continue; const o=flakeOp(p,q.z,boxes)*fade; if(o<=0.01) continue;
+    const d=flakeD(p.x,p.y,q.z,p.a,q.wonky), w=Math.max(2.6,q.z*.17);
+    s+='<g opacity="'+o.toFixed(3)+'"><path d="'+d+'" fill="none" stroke="'+PEN+'" stroke-opacity=".55" stroke-width="'+f2(w+3)+'" stroke-linecap="round" stroke-linejoin="round"/><path d="'+d+'" fill="none" stroke="#FFFFFF" stroke-width="'+f2(w)+'" stroke-linecap="round" stroke-linejoin="round"/></g>'; }
+  return s; }`;
+  const pageJs = INK_JS + SNOW_JS + `
 const CARD=${JSON.stringify(CARD)}, NAME=${JSON.stringify(NAME)}, LESSON=${JSON.stringify(LESSON)}, PRICE=${JSON.stringify(PRICE)}, WHY=${JSON.stringify(WHY)}, HOOK=${JSON.stringify(HOOK)}, ASK=${JSON.stringify(ASK)};
 function paw(cx, cy, r, fill){ const e=(dx,dy,rx,ry)=>'<ellipse cx="'+f2(cx+dx*r)+'" cy="'+f2(cy+dy*r)+'" rx="'+f2(rx*r)+'" ry="'+f2(ry*r)+'" fill="'+fill+'" stroke="'+PEN+'" stroke-width="3"/>';
   return e(0,0.28,0.5,0.4)+e(-0.52,-0.22,0.2,0.25)+e(-0.18,-0.5,0.2,0.25)+e(0.18,-0.5,0.2,0.25)+e(0.52,-0.22,0.2,0.25); }
@@ -239,7 +270,7 @@ window.overlay=function(t, b, lt, i, fade, N){
     m=card(cop,u,artBox(popG(sign,cx,cy,lt-0.05,1),'No gingerbread')+tbox(RX, y0+20, RW, CARD[3]-y0-40, L)); }
   else if(b.k==='ask'){ m=linesCard(CARD, cop, [{s:ASK.head,size:fitS(ASK.head,92,560),pitch:96},{s:ASK.sub,size:fitS(ASK.sub,60,560),fill:RED}], true); }
   else m=card(cop,u,review({one:'carob',two:'cookies',kennel:'kennel'}[b.k],lt));
-  return m; };
+  return snowflakes(t, N, fade)+m; };
 `;
   // kit.build defines window.frame after pageJs: wrap it once it exists, so every frame also checks that text never touches text
   const wrap = "\nsetTimeout(()=>{ const _f=window.frame; window.frame=function(t,N){ const e=_f(t,N); if(e) return e; const bad=inkApartCheck(document.getElementById('st'),12); return bad.length?'text touches text: '+bad.join('; '):''; }; },0);\n";

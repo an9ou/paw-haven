@@ -193,3 +193,15 @@ node brand/instagram/launch/bakery_reel/build_v2b.js vo <kokoro dir> <vo dir>
 NODE_PATH=$(npm root -g) node brand/instagram/launch/bakery_reel/build_v2b.js capture <main> <caps dir> <vo dir>        # about 3 min
 ART_ROOT=<main> CAPS=<caps dir> NODE_PATH=$(npm root -g) node brand/instagram/launch/bakery_reel/build_v2b.js build <workdir> <vo dir>   # about 2 min
 ```
+
+### v2b, second pass (3 Dec 2026): the owner picked v2b, with changes
+
+Owner: "I want to use opus version, the background are more clear, but the snow falling can be snowflakes and less frequent, the background store and house can be larger, as it is too small now". The same file, `doodle-doggo-gingerbread-v2b.mp4`, was made again: **25.24 s, 757 frames**. The hook, voice, sound (copied byte for byte from the first v2b, `AUDIO_FROM`), timing, facts and cards are all unchanged. Captured from origin/main e450171b.
+
+- **Snowflakes.** The game's falling-snow specks (`.wxfx.snow`) are hidden. The game's own crayon snowflake falls instead: `wnFlake` in `dogs/pawart_dogs.js`, the one on the Snowflake Snood, the Very Ugly Sweater and the Snowflake Wings (three crossing strokes with V tips; every fourth flake is the wonky kind). It is drawn in SVG as a white stroke over the game's ink. There are 18 flakes, 32 to 64 px across, each falling 34 to 58 px a second with a slow sway and turn. **5 to 13 are on screen at once (mean 9.1)**. Each flake is placed by the frame's time. It fades out near Noodle, the stall or kennel and the card, and is gone 10 px from their boxes, so no flake ever crosses them or the text.
+- **Bigger stall and kennel.** The stall is drawn 1.26x its size in the Square: **612 x 514 px** (was 488 x 408). The kennel is fitted to the same box: **593 x 514 px** (was 473). Noodle is **580 px** long standing (Q 2.45). The layout from top to bottom is the stall at y 272..786, Noodle at y 817..1113 (his tallest pose), then the card at y 1146..1440.
+  - The bigger art is as large as the safe zone allows. The stall's sign has words, so its top stays at y 270. Above Noodle's tallest pose (about 296 px) and the card (294 px) with 28 px gaps, that leaves 514 px of height. At the stall's own shape, that height means about 612 px wide. The asked 750 to 850 px would need the stall to rise into the top 270 px, or Noodle or the card to shrink.
+- **Checks.** Every frame (757) passes `centreCheck`, `safeCheck`, `apartCheck` (28 px), the safe zone, the 28 px prop gaps and `inkApartCheck` (12 px).
+  - **checkFrames: doubled [] in all six runs**, medians 0.40 to 0.57. The only jumps are the cuts with their card fade-ins, the no-sign pop and the pout face.
+  - ffprobe: h264 1080 x 1920, 30/1, 757 frames; AAC stereo.
+  - Looked at 1x: stills of every beat and the end card, and the 10-still contact sheet.
