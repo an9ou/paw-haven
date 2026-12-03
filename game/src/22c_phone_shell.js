@@ -6,7 +6,7 @@
 function psMQ(q) { return !!(window.matchMedia && matchMedia(q).matches); }
 // QA 6 Nov 2026: a wide phone (over 820 px sideways) keeps the phone layout while the "turn your phone" card shows (psLockWanted), so turning it
 // does not switch to the desktop layout under the card and close the open sheet or tray
-function psLayoutWanted() { return psMQ('(max-width: 820px)') || (psMQ('(orientation: portrait)') && window.innerWidth < 1024) || psLockWanted(); }
+function psLayoutWanted() { return psMQ('(max-width: 820px)') || (psMQ('(orientation: portrait)') && window.innerWidth < 1024) || psTurned(); }
 function psApplyLayout(rerender) {
   const ph = psLayoutWanted(), was = isPhone();
   if (ph) document.documentElement.dataset.layout = 'phone'; else delete document.documentElement.dataset.layout;
@@ -17,7 +17,11 @@ function psApplyLayout(rerender) {
 }
 
 /* ---------- portrait lock: a touch-only device held sideways with a short screen ---------- */
-function psLockWanted() { return psMQ('(pointer: coarse)') && !psMQ('(any-pointer: fine)') && psMQ('(orientation: landscape)') && window.innerHeight <= 500; }
+function psTurned() { return psMQ('(pointer: coarse)') && !psMQ('(any-pointer: fine)') && psMQ('(orientation: landscape)') && window.innerHeight <= 500; }
+// v2.35 Quiet time: a phone propped sideways on a desk is the normal way to use a timer, so the card waits while a quiet run (or its end or break
+// card) is on screen (qtSideways, 62_quiet.js, which also calls psLockCheck when that changes); the layout itself still follows psTurned
+function psQtSide() { try { return typeof qtSideways === 'function' && qtSideways(); } catch (e) { return false; } } // before 62_quiet.js has run: no run
+function psLockWanted() { return psTurned() && !psQtSide(); }
 // fix batch (phone 8): typing (any amount, a name, a note) can make the browser shrink the page for the keyboard to a short landscape box, so the
 // "Turn your phone upright" card would cover the sheet: it waits while a text field has focus (the layout itself still follows psLockWanted)
 function psTyping() { const a = document.activeElement; return !!a && (a.tagName === 'TEXTAREA' || a.isContentEditable || (a.tagName === 'INPUT' && !/^(button|checkbox|radio|range|submit|reset|file|color|image|hidden)$/i.test(a.type || 'text'))); }

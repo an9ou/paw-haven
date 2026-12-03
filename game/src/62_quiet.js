@@ -86,9 +86,9 @@ function qtDiaryLine(p) {
 
 /* ---------------- art (world Q, else a plain fallback: every fill its own outlined shape, no words) ---------------- */
 const QT_INK = '#5B3D32';
-function qtRingSVG(p, night) {
+function qtRingSVG(p, night, mini) { // mini: drawn small as an icon (the NEWS entry): the art puts a small crayon moon in the middle (older art ignores it)
   p = clamp(+p || 0, 0, 1);
-  const a = artReal('prop', 'qtring', { p, night: !!night }); if (a) return a;
+  const a = artReal('prop', 'qtring', mini ? { p, night: !!night, mini: true } : { p, night: !!night }); if (a) return a;
   const paper = night ? '#ECE6F4' : '#FFFBF3', arc = p > 0.004 ? `<circle cx="100" cy="100" r="78" fill="none" stroke="#9C8FD0" stroke-width="13" stroke-linecap="round" pathLength="100" stroke-dasharray="${(p * 100).toFixed(2)} 100" transform="rotate(-90 100 100)"/>` : '';
   return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" data-qtfb="1"><circle cx="100" cy="100" r="95" fill="${paper}" stroke="${QT_INK}" stroke-width="3.5"/><circle cx="100" cy="100" r="78" fill="none" stroke="#E3D2BA" stroke-width="13"/>${arc}<circle cx="100" cy="100" r="85.5" fill="none" stroke="${QT_INK}" stroke-width="2"/><circle cx="100" cy="100" r="70.5" fill="none" stroke="${QT_INK}" stroke-width="2"/></svg>`;
 }
@@ -109,8 +109,13 @@ function qtFitDigits(L) { // with the art: the digits sit in the ring's clear bo
 function qtBubbleIn() { const b = window.PawArt && PawArt.QT_BUBBLE_IN; return Array.isArray(b) && b.length >= 4 && artReal('prop', 'qtbubble', { w: 0 }) ? b.slice(0, 4) : QT_BUB_FB_IN.slice(); }
 const qtBubbleVB = () => { const s = artReal('prop', 'qtbubble', { w: 0 }), m = s && /viewBox="([\d.\s-]+)"/.exec(s); const v = m ? m[1].trim().split(/\s+/).map(Number) : [0, 0, 200, 160]; return v.length === 4 && v[2] > 0 && v[3] > 0 ? v : [0, 0, 200, 160]; };
 function qtDreamArt(id) {
-  const a = QT_ITEM[id] ? artReal('item', QT_ITEM[id]) : artReal('prop', 'qtdream', { id }); if (a) return a.replace(/<text\b[^>]*>[\s\S]*?<\/text>/g, ''); // no words in a dream (the Rubber Chicken's HONK! is left out)
+  const a = QT_ITEM[id] ? artReal('item', QT_ITEM[id]) : artReal('prop', 'qtdream', { id }); if (a) return qtNoWords(a); // no words in a dream (the Rubber Chicken's HONK! is left out)
   return `<svg viewBox="-24 -20 48 40" xmlns="http://www.w3.org/2000/svg" data-qtfb="1">${doodle('spark', 0, 0, 1.2)}</svg>`; // a crayon spark until world Q draws the dream
+}
+// fix round 2: no <text>, no <title> (an English hover tooltip) and no English aria-label: every place a dream shows is aria-hidden, the words are the game's
+function qtNoWords(a) {
+  return a.replace(/<text\b[^>]*>[\s\S]*?<\/text>/g, '').replace(/<title\b[^>]*>[\s\S]*?<\/title>/g, '')
+    .replace(/^(\s*)(<svg\b[^>]*>)/, (m, sp, t) => sp + t.replace(/\s(?:role="img"|aria-label="[^"]*"|aria-hidden="[^"]*")/g, '').replace(/>$/, ' aria-hidden="true">'));
 }
 function qtUnknownArt() { return `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M16 17 Q16 8 24 8 Q33 8 33 16 Q33 22 25 25 L24 31" fill="none" stroke="#A8968A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="39" r="2.8" fill="#A8968A"/></svg>`; } // a pencil question mark
 function qtMoonSVG() { return `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M25 6 C14 7 8 15 9 23 C10 31 18 36 27 33 C20 32 15 26 15 19 C15 13 19 8 25 6 Z" fill="#FFE3A1" stroke="${QT_INK}" stroke-width="2.4" stroke-linejoin="round"/></svg>`; }
@@ -215,12 +220,13 @@ function qtShow(fresh) {
   L = document.createElement('div'); L.id = 'qtLayer'; L.setAttribute('role', 'region'); L.setAttribute('aria-label', tt('qt.menu', 'Quiet time'));
   const phone = isPhone(), hint = phone && !QT.hint;
   L.innerHTML = `<div class="qt-top"><span class="qt-lbl">${esc(tt('qt.label', 'Quiet time · {n} min', { n: r.len }))}</span><button class="iconbtn qt-dimb" type="button" aria-label="${esc(tt('qt.dim', 'Dim the screen'))}" title="${esc(tt('qt.dim', 'Dim the screen'))}">${qtMoonSVG()}</button></div>`
-    + `<div class="qt-card"><div class="qt-ring" aria-hidden="true"></div><div class="qt-dig" role="timer"></div><div class="qt-pz small"${r.pz ? '' : ' hidden'}>${esc(tt('qt.paused', 'Paused'))}</div></div>`
+    + `<div class="qt-card"><div class="qt-ring" aria-hidden="true"></div><div class="qt-dig" role="timer"></div><div class="qt-pz small"${r.pz ? '' : ' hidden'}>${esc(tt('qt.paused', 'Paused'))}</div><p class="qt-undim" aria-hidden="true">${esc(tt('qt.undim', 'Tap to brighten'))}</p></div>`
     + (hint ? `<p class="qt-hint small">${esc(tt('qt.hint_lock', 'The music stops when the screen locks. The clock keeps going.'))}</p>` : '')
     + `<div class="qt-bubs" aria-hidden="true"></div>`
     + `<div class="qt-btns"><button class="btn qt-pause" type="button"></button><button class="btn yes qt-stop" type="button">${esc(tt('yard.wake_up', 'Wake up'))}</button></div>`
     + `<button class="qt-veil" type="button" aria-label="${esc(tt('qt.undim', 'Tap to brighten'))}" hidden></button>`;
   stage.appendChild(L);
+  qtInert(true); // fix round 2: Tab and the screen reader stay on the quiet-time screen (00_core.js a11yTop keeps Tab inside #qtLayer too)
   if (hint) QT.hint = true;
   $('.qt-dimb', L).onclick = () => { SFX.click(); qtDim(true); };
   $('.qt-veil', L).onclick = () => qtDim(false);
@@ -233,11 +239,17 @@ function qtShow(fresh) {
   qtDraw(true); qtSched();
   if (!fresh) setTimeout(() => { if (qtHold()) qtDreamTick(); }, 1500);
   setTimeout(() => { const b = $('#qtLayer .qt-pause'); if (b && a11yKeys) try { b.focus({ preventScroll: true }); } catch (e) { /* gone */ } }, 60);
+  qtLockCard();
 }
+// the scene, the top bar, the phone bar and the dock behind the screen: no Tab stop, no click, not read out while a run is on
+function qtInert(on) { [view, hud, bar, dock].forEach((e) => { if (!e) return; if (on) e.setAttribute('inert', ''); else e.removeAttribute('inert'); }); }
+// fix round 2: a phone held sideways keeps the run (and its end or break card) on screen; the "Turn your phone upright" card (22c_phone_shell.js) waits
+function qtSideways() { return qtHold() || (!!S && !modal.hidden && !!modal.querySelector('.panel.qt-endpop, .panel.qt-brkpop')); }
+function qtLockCard() { try { if (typeof psLockCheck === 'function') psLockCheck(); } catch (e) { /* no phone shell */ } }
 function qtHide() {
   QT.shown = false; QT.dim = false; clearTimeout(QT.t);
   const L = $('#qtLayer'); if (L) L.remove();
-  stage.classList.remove('qt-on', 'qt-dim');
+  stage.classList.remove('qt-on', 'qt-dim'); qtInert(false);
   try { rmResume('qt'); } catch (e) { /* no roaming */ }
   qtLockOff();
 }
@@ -313,23 +325,48 @@ function qtDreamTick() {
   markDirty(); saveNow();
   qtBubble(id);
 }
+// fix round 2: the bubble near the dog's head in a clear spot of the screen: never over the clock, a button, the top line or the hint, always inside the
+// layer (y at most its height - the bubble's - 8); beside the clock when it cannot sit under it (a short or sideways screen). null: no clear spot
+function qtBubSpot(L, w, h) {
+  const lay = L.getBoundingClientRect(), W = lay.width, H = lay.height, rel = (r) => [r.left - lay.left, r.top - lay.top, r.right - lay.left, r.bottom - lay.top];
+  const keep = (sel) => sel.flatMap((q) => [...L.querySelectorAll(q)]).filter((e) => !e.hidden && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none').map((e) => rel(e.getBoundingClientRect()));
+  let hx = W * 0.55, hy = H * 0.7;
+  try { const svg = $('svg.world', view), hd = rmHead(D()); if (svg && hd) { const p = worldToStage(svg, hd.x, hd.y), sr = stage.getBoundingClientRect(); hx = p.x - (lay.left - sr.left); hy = p.y - (lay.top - sr.top); } } catch (e) { /* the middle */ }
+  const ix = clamp(hx + 6, 8, Math.max(8, W - w - 8)), iy = clamp(hy - h - 4, 8, Math.max(8, H - h - 8));
+  for (const K of [keep(['.qt-card', '.qt-btns .btn', '.qt-lbl', '.qt-dimb', '.qt-hint']), keep(['.qt-card', '.qt-btns .btn', '.qt-lbl', '.qt-dimb'])]) {
+    const free = (x, y) => K.every((k) => x + w + 6 <= k[0] || x - 6 >= k[2] || y + h + 6 <= k[1] || y - 6 >= k[3]);
+    if (free(ix, iy)) return [ix, iy];
+    let best = null, bd = Infinity;
+    for (let y = 8; y <= H - h - 8; y += 6) for (let x = 8; x <= W - w - 8; x += 6) { if (!free(x, y)) continue; const d = Math.hypot(x - ix, (y - iy) * 1.3); if (d < bd) { bd = d; best = [x, y]; } }
+    if (best) return best;
+  }
+  return null;
+}
 function qtBubble(id) {
-  const L = $('#qtLayer .qt-bubs'); if (!L) return;
-  QT.bn = ((QT.bn || 0) + 1) % 3; const phone = isPhone(), w = phone ? 118 : 170, vb = qtBubbleVB(), h = Math.round(w * vb[3] / vb[2]), ib = qtBubbleIn();
-  const lay = $('#qtLayer').getBoundingClientRect(), card = $('#qtLayer .qt-card').getBoundingClientRect(), btns = $('#qtLayer .qt-btns').getBoundingClientRect();
-  let hx = lay.width * 0.55, hy = lay.height * 0.7;
-  try { const svg = $('svg.world', view), hd = rmHead(D()); if (svg && hd) { const p = worldToStage(svg, hd.x, hd.y); const sr = stage.getBoundingClientRect(); hx = p.x - (lay.left - sr.left); hy = p.y - (lay.top - sr.top); } } catch (e) { /* the middle */ }
-  const hint = $('#qtLayer .qt-hint'), below = Math.max(card.bottom, hint ? hint.getBoundingClientRect().bottom : 0);
-  const minTop = below - lay.top + 6, maxTop = btns.top - lay.top - h - 6;
-  const x = clamp(hx + 6, 8, lay.width - w - 8), y = clamp(hy - h - 4, minTop, Math.max(minTop, maxTop));
+  const B = $('#qtLayer .qt-bubs'), L = $('#qtLayer'); if (!B || !L) return;
+  QT.bn = ((QT.bn || 0) + 1) % 3; const vb = qtBubbleVB(), ib = qtBubbleIn();
+  let w = isPhone() ? 118 : 170, h = Math.round(w * vb[3] / vb[2]), at = qtBubSpot(L, w, h);
+  for (let i = 0; i < 2 && !at; i++) { w = Math.round(w * 0.82); h = Math.round(w * vb[3] / vb[2]); at = qtBubSpot(L, w, h); } // a crowded screen: a smaller bubble
+  B.querySelectorAll('.qt-bub').forEach((o) => o.remove());
+  if (!at) return; // no clear spot at all: the dream still counts (the end card and the Dream book show it)
   const b = document.createElement('div'); b.className = 'qt-bub'; b.dataset.dream = id;
-  b.style.cssText = `left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;width:${w}px;height:${h}px`;
+  b.style.cssText = `left:${at[0].toFixed(0)}px;top:${at[1].toFixed(0)}px;width:${w}px;height:${h}px`;
   const ix = (ib[0] - vb[0]) / vb[2] * 100, iy = (ib[1] - vb[1]) / vb[3] * 100, iw = ib[2] / vb[2] * 100, ih = ib[3] / vb[3] * 100;
-  const dim = (svg) => (/data-qtfb/.test(svg) ? svg : propTint(svg, false, false)); // at dawn, dusk and night the bubble takes the yard's tint (the real art only)
+  const dim = (svg) => (/data-qtfb/.test(svg) ? svg : propTint(svg, false, true)); // at dawn, dusk and night the bubble and its dream take the indoor tint, in the yard too (the outdoor night tint made the bubble a slate blob)
   b.innerHTML = `<span class="qt-bubart">${dim(qtBubbleSVG(QT.bn))}</span><span class="qt-bubin" style="left:${ix.toFixed(1)}%;top:${iy.toFixed(1)}%;width:${iw.toFixed(1)}%;height:${ih.toFixed(1)}%">${dim(qtDreamArt(id))}</span>`;
-  L.querySelectorAll('.qt-bub').forEach((o) => o.remove()); L.appendChild(b);
+  B.appendChild(b);
   setTimeout(() => b.classList.add('out'), QT_BUB_MS - 1200); setTimeout(() => b.remove(), QT_BUB_MS);
 }
+// a turned phone or a resized window: the digits fit again and the bubble finds a clear spot again (or goes)
+window.addEventListener('resize', () => {
+  if (!QT.shown) return;
+  clearTimeout(QT.rz); QT.rz = setTimeout(() => {
+    if (!qtHold()) return; QT.fit = 0; qtDraw(false);
+    const L = $('#qtLayer'), b = L && $('.qt-bub', L); if (!b) return;
+    const at = qtBubSpot(L, b.offsetWidth, b.offsetHeight); if (!at) { b.remove(); return; }
+    b.style.left = at[0].toFixed(0) + 'px'; b.style.top = at[1].toFixed(0) + 'px';
+  }, 150);
+});
 
 /* ---------------- stopping and the end ---------------- */
 function qtAskStop() {
@@ -382,7 +419,7 @@ function qtEnd(o) {
     if (cur.mode === 'yard') dockIdle();
     audioPlace();
     try { barkDog(D(), 'yawn', { player: true, volume: 0.7 }); } catch (e) { /* no voice */ }
-    const card = g.dup ? null : qtCard(g);
+    const card = g.dup ? null : qtCard(g); qtLockCard(); // sideways: the end card stays usable; the upright card comes back once it closes (qtTick)
     if (g.give > 0) { if (card) jfSrc('bond', $('.qt-end', card) || card); addBond(g.give, { noWish: true }); } // noWish: a wish never doubles the quiet gift (it stays inside QT_BOND_DAY)
     if (act) trackAct('nap', { ids: dogs.map((d) => d.id), dogs: dogs.length, quiet: 1 }); // the nap wish (its own normal reward), the Nap time help, the notebook step, the care XP: nothing new
     qtJar(false);
@@ -508,6 +545,7 @@ on('yard:enter', () => {
 on('game:ready', () => { setTimeout(() => { if (S) v235Fields(S); qtExpose(); }, 0); });
 function qtTick() {
   qtExpose(); qtBtnSync();
+  const sd = qtSideways(); if (sd !== QT.side) { QT.side = sd; qtLockCard(); } // the end or break card closed: a phone still sideways gets its upright card back
   if (!S || !qtOn()) return;
   if (QT.shown && !(S.qt && S.qt.run)) { qtHide(); S.sleeping = false; showZzz(false); if (typeof dayTurn === 'function') dayTurn(); if (cur.mode === 'yard') dockIdle(); } // the run was finished on another device (a cloud save came in): its gifts were given there
   if (S.qt && S.qt.run && !QT.shown) qtResume();

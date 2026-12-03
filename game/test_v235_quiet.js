@@ -8,6 +8,7 @@
 //   F  keepsakes: dream bubbles at 4 / 12 / 20 / 30 / 40 minutes, new ones capped, the Dream book, the Dream Jar ([art]), the diary line, a new month
 //   G  What's new: the 2.35 entry first and opened once
 //   P  phone (iPhone 15 at 360 x 640): every screen fits, 44 px taps, the digits in view, nothing under the phone bar
+//   R  fix round 2: a phone sideways during a run (no upright card, a side-by-side layout), a short screen with a mouse, the bubble kept clear
 // Rows marked [art] check world Q (part B) once it is in; before that they check the fallbacks. QT_SHOTS=<dir> writes screenshots there (never into the repo).
 const { run, URL } = require('./test_lib'); const path = require('path'); const fs = require('fs');
 const ROOT = path.join(__dirname, '..');
@@ -15,6 +16,39 @@ const SHOTS = process.env.QT_SHOTS || null;
 const PREFS = { qtTest: true, ddTest: true };
 const BAD = /pomodoro|streak|fail|quit|give up|gave up|\blost\b|\bbroke|\bmissed\b|\bonly\b/i; // V235.md 0.1 (and 0.5)
 
+// the digits' ink (canvas metrics of the game's hand font) against the ring's clear radius: 75 units of its 240 viewBox around the card's centre
+const QT_INK = () => {
+  const L = document.getElementById('qtLayer'); if (!L) return null;
+  const dig = L.querySelector('.qt-dig'), c = L.querySelector('.qt-card').getBoundingClientRect(), cs = getComputedStyle(dig), fs = parseFloat(cs.fontSize);
+  const cx = document.createElement('canvas').getContext('2d'); cx.font = `${cs.fontWeight} ${fs}px ${cs.fontFamily}`; const m = cx.measureText(dig.textContent);
+  const rg = document.createRange(); rg.selectNodeContents(dig); const tr = rg.getBoundingClientRect();
+  const base = tr.top + m.fontBoundingBoxAscent * (tr.height / (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent));
+  const ink = [tr.left - m.actualBoundingBoxLeft, base - m.actualBoundingBoxAscent, tr.left + m.actualBoundingBoxRight, base + m.actualBoundingBoxDescent];
+  const k = c.width / 240, ox = c.left + c.width / 2, oy = c.top + c.height / 2, r = 75 * k;
+  const far = Math.max(...[[ink[0], ink[1]], [ink[2], ink[1]], [ink[0], ink[3]], [ink[2], ink[3]]].map(([x, y]) => Math.hypot(x - ox, y - oy)));
+  return { txt: dig.textContent, fs, far: Math.round(far * 10) / 10, r: Math.round(r * 10) / 10, ok: far <= r && fs >= 40, box: (window.PawArt && PawArt.QT && PawArt.QT.ringIn) || null };
+};
+// the running screen's parts (layer px) and whether each sits in view, apart from the others
+const QT_PARTS = () => {
+  const L = document.getElementById('qtLayer'); if (!L) return null;
+  const R = (e) => { if (!e || e.hidden || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden' || getComputedStyle(e).display === 'none') return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+  const hit = (a, b) => !!a && !!b && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  const inV = (r) => !r || (r[0] >= 0 && r[1] >= 0 && r[2] <= innerWidth && r[3] <= innerHeight);
+  const o = { card: R(L.querySelector('.qt-card')), btns: [...L.querySelectorAll('.qt-btns .btn')].map(R), lbl: R(L.querySelector('.qt-lbl')), moon: R(L.querySelector('.qt-dimb')), hint: R(L.querySelector('.qt-hint')), bub: R(L.querySelector('.qt-bub')), vw: innerWidth, vh: innerHeight };
+  const all = [o.card, o.lbl, o.moon, o.hint, o.bub].concat(o.btns);
+  o.inView = all.every(inV); o.taps = o.btns.every((b) => b && b[2] - b[0] >= 44 && b[3] - b[1] >= 44);
+  o.bubClear = !o.bub || ![o.card, o.lbl, o.moon, o.hint].concat(o.btns).some((x) => hit(o.bub, x));
+  o.apart = !o.btns.some((b) => hit(b, o.card) || hit(b, o.lbl));
+  return o;
+};
+// the end card: the dream (or the head) and the small ring side by side, never one over the other, both inside the sheet
+const QT_ENDART = () => {
+  const a = document.querySelector('#modal .qt-endpop .qt-endart > svg'), r = document.querySelector('#modal .qt-endpop .qt-endring'), p = document.querySelector('#modal .qt-endpop');
+  if (!a || !r || !p) return { none: true };
+  const A = a.getBoundingClientRect(), B = r.getBoundingClientRect(), P = p.getBoundingClientRect(), R = (x) => [x.left, x.top, x.right, x.bottom].map(Math.round);
+  const meet = A.left < B.right && B.left < A.right && A.top < B.bottom && B.top < A.bottom;
+  return { art: R(A), ring: R(B), ok: !meet && B.width > 20 && A.width > 40 && [A, B].every((x) => x.left >= P.left && x.right <= P.right) };
+};
 function wordsNode() {
   const out = { fails: [], n: 0 };
   const rd = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -189,6 +223,28 @@ run('v235_quiet', async (t) => {
     ok(await t.until(() => !document.querySelector('#modal .qt-ask') && window.__paw.qt.held(), null, 2000), 'Esc on the question keeps going');
     await t.p.keyboard.press('j'); await t.p.keyboard.press('w'); await t.sleep(400);
     ok(await ev(() => window.__paw.qt.held() && document.getElementById('modal').hidden && window.__paw.mode === 'yard'), 'other shortcuts (j, w) are ignored during the run');
+
+    sec('C. fix round 2 (computer): the digits inside the ring, Tab stays on the screen, fully calm, no visitor, the way back from Dim');
+    const Ik = await ev(QT_INK);
+    ok(Ik && Ik.ok, 'the digits\' ink inside the ring\'s clear radius (75 units of 240) and at least 40 px: ' + JSON.stringify(Ik));
+    const tabs = []; for (let i = 0; i < 5; i++) { await t.p.keyboard.press('Tab'); tabs.push(await ev(() => { const a = document.activeElement; return !!(a && a.closest && a.closest('#qtLayer')) ? a.className.split(' ').pop() : 'OUT:' + (a && (a.id || a.tagName)); })); }
+    const Inert = await ev(() => ['view', 'hud', 'bar', 'dock'].filter((i) => document.getElementById(i).hasAttribute('inert')));
+    ok(tabs.every((x) => !/^OUT/.test(x)) && new Set(tabs).size === 3 && Inert.length === 4, 'Tab goes round Moon, Pause and Wake up only; the scene, top bar, phone bar and dock are inert: ' + JSON.stringify([tabs, Inert]));
+    const Calm = await ev(() => {
+      const svg = document.querySelector('#view svg.world'), mb = document.getElementById('mailboxG'), had = mb && mb.classList.contains('mb-new'); if (mb) mb.classList.add('mb-new');
+      const mbA = mb && mb.querySelector(':scope > svg') ? getComputedStyle(mb.querySelector(':scope > svg')).animationName : 'none'; if (mb && !had) mb.classList.remove('mb-new');
+      const f0 = document.querySelector('#dogArt .pa-dog.pa-d-anim .pa-d-f0, #view .pa-dog.pa-d-anim .pa-d-f0'), boil = f0 ? getComputedStyle(f0).animationPlayState : 'none';
+      let vg = document.getElementById('visitorG'), made = false; if (!vg && svg) { vg = document.createElementNS('http://www.w3.org/2000/svg', 'g'); vg.id = 'visitorG'; svg.appendChild(vg); made = true; }
+      const vis = vg ? getComputedStyle(vg).display : 'none'; if (made) vg.remove();
+      const run = document.getAnimations().filter((a) => a.playState === 'running' && /^(pa-d-b|mbWiggle)/.test(a.animationName || '')).length;
+      return { mb: !!mb, mbA, boil, vis, run };
+    });
+    ok((!Calm.mb || Calm.mbA === 'none') && /paused|none/.test(Calm.boil) && Calm.vis === 'none' && Calm.run === 0, 'fully calm: no mailbox wiggle, the crayon line boil paused, no yard visitor on show: ' + JSON.stringify(Calm));
+    await t.p.click('#qtLayer .qt-dimb'); await t.sleep(200);
+    const Un = await ev(() => { const u = document.querySelector('#qtLayer .qt-undim'), d = document.querySelector('#qtLayer .qt-dig').getBoundingClientRect(), r = u.getBoundingClientRect(); return { t: u.textContent, shown: getComputedStyle(u).display !== 'none' && r.height > 0, below: r.top >= d.bottom - 2, inV: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, c: getComputedStyle(u).color, fs: parseFloat(getComputedStyle(u).fontSize) }; });
+    ok(Un.t === 'Tap to brighten' && Un.shown && Un.below && Un.inV && Un.c === 'rgb(140, 144, 168)' && Un.fs >= 15, 'Dim: a small grey "Tap to brighten" line under the digits (qt.undim) ' + JSON.stringify(Un));
+    await t.p.keyboard.press('a');
+    ok(await t.until(() => !document.getElementById('qtLayer').classList.contains('dim') && getComputedStyle(document.querySelector('#qtLayer .qt-undim')).display === 'none', null, 2000), 'the line goes with the dim');
 
     sec('C. everything due at once waits: nothing opens and no toast shows during the run; they come after the end card');
     await ev(() => {
@@ -512,17 +568,23 @@ run('v235_quiet', async (t) => {
     ok(good(F), 'the running screen: its buttons 44 px, on top, in view ' + JSON.stringify(F));
     ok(Dg.d[0] >= 0 && Dg.d[2] <= Dg.w && Dg.d[1] >= 0 && Dg.d[3] <= Dg.h && Dg.inCard && Dg.fs >= 40 && Dg.apart, 'the digits fully in view inside the ring (' + Dg.fs + ' px), nothing overlaps the buttons ' + JSON.stringify(Dg));
     ok(Dg.hint === 'The music stops when the screen locks. The clock keeps going.', 'phones: the screen-lock hint under the card');
+    const Ip = await ev(QT_INK); ok(Ip && Ip.ok, 'phones: the digits\' ink inside the ring\'s clear radius (75 units of 240) and at least 40 px: ' + JSON.stringify(Ip));
     await shot('phone_run');
     await adv(5 * 60000); await ev(() => window.__paw.qt.step()); await t.sleep(400);
     ok(await ev(() => { const b = document.querySelector('#qtLayer .qt-bub'); if (!b) return false; const r = b.getBoundingClientRect(), c = document.querySelector('#qtLayer .qt-card').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= c.bottom - 1; }), 'the dream bubble is on screen, under the clock');
     await shot('phone_bubble');
     await t.p.click('#qtLayer .qt-dimb'); await shot('phone_dim');
+    ok(await ev(() => { const u = document.querySelector('#qtLayer .qt-undim'), r = u.getBoundingClientRect(); return u.textContent === 'Tap to brighten' && r.height > 0 && r.left >= 0 && r.right <= innerWidth; }), 'phones: Dim shows "Tap to brighten" under the digits');
     ok(await ev(() => { const v = document.querySelector('#qtLayer .qt-veil').getBoundingClientRect(); return v.width >= innerWidth - 1 && v.height >= innerHeight - 1; }), 'Dim covers the whole screen');
     await t.p.click('#qtLayer .qt-veil');
     await t.p.click('#qtLayer .qt-stop'); await t.p.waitForSelector('#modal .qt-ask'); await t.sleep(600);
-    F = await fit('#modal .panel'); ok(good(F), 'the stop question fits, 44 px ' + JSON.stringify(F)); await shot('phone_stopq');
+    F = await fit('#modal .panel'); ok(good(F), 'the stop question fits, 44 px ' + JSON.stringify(F));
+    ok(await ev(() => { const rules = []; for (const sh of document.styleSheets) { let cr; try { cr = sh.cssRules; } catch (e) { continue; } for (const r of cr) if (r.selectorText && /#stage\.qt-on #modal \.panel/.test(r.selectorText) && /safe-area-inset-bottom/.test(r.style.paddingBottom)) rules.push(r.selectorText); } const p = document.querySelector('#modal .panel'); return rules.length > 0 && rules.some((x) => x.split(',').some((y) => p.matches(y.trim()))); }), 'the stop question keeps clear of the home indicator (the bottom safe-area padding of #stage.qt-on sheets)'); await shot('phone_stopq');
     await t.p.click('#modal .qt-wake'); await endCard(); await t.sleep(600);
-    F = await fit('#modal .panel'); ok(good(F), 'the end card fits, 44 px ' + JSON.stringify(F)); await shot('phone_end');
+    F = await fit('#modal .panel'); ok(good(F), 'the end card fits, 44 px ' + JSON.stringify(F));
+    const Col = await ev(() => [...document.querySelectorAll('#modal .qt-endpop .foot .btn')].map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.top)]; }));
+    const Ea = await ev(QT_ENDART); ok(Ea.ok, 'phones: the end card\'s dream and small ring side by side, not overlapping ' + JSON.stringify(Ea));
+    ok(Col.length === 3 && Col.every((c) => c[0] === Col[0][0] && c[1] === Col[0][1]) && Col[0][2] < Col[1][2] && Col[1][2] < Col[2][2], 'phones: the end card\'s three buttons in one column, the same width ' + JSON.stringify(Col)); await shot('phone_end');
     await t.p.click('#modal .qt-brkb'); await t.modalGone(); await t.sleep(1200);
     ok(await ev(() => { const c = document.getElementById('qtBrk'); if (!c) return false; const r = c.getBoundingClientRect(), hits = [...document.querySelectorAll('#view > :not(svg)')].filter((e) => e.getClientRects().length && e.id !== 'placeBtns').map((e) => e.getBoundingClientRect()).filter((b) => b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top); return r.left >= 0 && r.right <= innerWidth && !hits.length; }), 'the break chip sits clear of the place pill and the chips');
     await shot('phone_break');
@@ -534,6 +596,58 @@ run('v235_quiet', async (t) => {
     ok(Bk.rows === 4 && Bk.inside && Bk.fs >= 15, 'the Dream book: 3 a row (4 rows), inside the screen, text 15 px ' + JSON.stringify(Bk));
     await shot('phone_book');
     await t.closeX(); await t.modalGone();
+  }
+
+  /* ---------------- R ---------------- */
+  sec('R. a phone turned sideways during a run (640 x 360, touch): no upright card, the clock left, the buttons and the dog right; the stop question and the end card usable; after, the card again');
+  await fresh({ device: 'iPhone 15' });
+  {
+    const lock = () => ev(() => ({ lock: document.documentElement.hasAttribute('data-pslock'), layout: document.documentElement.getAttribute('data-layout') }));
+    await clock0(); ok(await startRun(50), 'a 50-minute run (upright)');
+    await t.p.setViewportSize({ width: 640, height: 360 }); await t.sleep(900);
+    let Lk = await lock(); ok(!Lk.lock && Lk.layout === 'phone', 'turned sideways during the run: no "Turn your phone upright" card, the phone layout ' + JSON.stringify(Lk));
+    await adv(4 * 60000 + 1500); await ev(() => window.__paw.qt.step()); await t.sleep(700);
+    let Pt = await ev(QT_PARTS);
+    ok(Pt && Pt.inView && Pt.taps && Pt.apart && !Pt.hint && Pt.card[2] <= Math.min(...Pt.btns.map((b) => b[0])) && Pt.card[0] < Pt.vw / 2, 'sideways: the clock on the left, both buttons on the right in view (44 px), no hint ' + JSON.stringify(Pt));
+    ok(!!Pt.bub && Pt.bubClear, 'sideways: the dream bubble on screen, clear of the clock, the buttons and the top line ' + JSON.stringify(Pt.bub));
+    const Is = await ev(QT_INK); ok(Is && Is.ok, 'sideways: the digits inside the ring, at least 40 px ' + JSON.stringify(Is));
+    await shot('side_run');
+    await adv(60000); await ev(() => window.__paw.qt.stop()); await t.until(() => !!document.querySelector('#modal .qt-ask'), null, 3000); await t.sleep(500);
+    const Sq = await ev(() => [...document.querySelectorAll('#modal .qt-ask .foot .btn')].map((b) => { const r = b.getBoundingClientRect(); const e = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return r.bottom <= innerHeight && r.height >= 44 && !!e && (e === b || b.contains(e)); }));
+    Lk = await lock(); ok(Sq.length === 2 && Sq.every(Boolean) && !Lk.lock, 'sideways: the stop question\'s buttons in view and on top ' + JSON.stringify(Sq));
+    await shot('side_stopq');
+    await t.p.click('#modal .qt-wake'); await endCard(); await t.sleep(1600);
+    const Ec = await ev(() => [...document.querySelectorAll('#modal .qt-endpop .foot .btn')].map((b) => { const r = b.getBoundingClientRect(); const e = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return r.top >= 0 && r.bottom <= innerHeight && !!e && (e === b || b.contains(e)); }));
+    const Es = await ev(QT_ENDART); ok(Es.ok, 'sideways: the end card\'s dream and ring apart ' + JSON.stringify(Es));
+    Lk = await lock(); ok(Ec.length === 3 && Ec.every(Boolean) && !Lk.lock, 'sideways: the end card usable (its buttons in view, no upright card over it) ' + JSON.stringify([Ec, Lk]));
+    await shot('side_end');
+    await ev(() => document.querySelector('#modal .qt-endpop .qt-ok').click());
+    ok(await t.until(() => document.documentElement.hasAttribute('data-pslock'), null, 3000), 'the run left, still sideways: the "Turn your phone upright" card is back');
+    await t.p.setViewportSize({ width: 360, height: 640 }); await t.sleep(700);
+    ok(!(await lock()).lock, 'upright again: no card');
+    await t.lu();
+  }
+
+  sec('R. a short screen with a mouse (640 x 360, the 1280 x 720 game at 200 %): every button in view, no hint, the bubble kept clear; after the run the scene is live again');
+  await fresh({});
+  {
+    await t.p.setViewportSize({ width: 640, height: 360 }); await t.sleep(900);
+    await clock0(); ok(await startRun(25), 'a 25-minute run at 640 x 360');
+    await t.sleep(900); await adv(4 * 60000 + 1500); await ev(() => window.__paw.qt.step()); await t.sleep(700);
+    const Pt = await ev(QT_PARTS);
+    ok(Pt && Pt.inView && Pt.taps && Pt.apart && !Pt.hint, 'every part in view, the buttons 44 px and apart from the clock, no hint ' + JSON.stringify(Pt));
+    ok(!!Pt.bub && Pt.bubClear, 'the dream bubble on screen and clear of the clock, the buttons and the top line ' + JSON.stringify(Pt.bub));
+    const Im = await ev(QT_INK); ok(Im && Im.ok, 'the digits inside the ring, at least 40 px ' + JSON.stringify(Im));
+    await shot('short_run');
+    await t.p.setViewportSize({ width: 1280, height: 720 }); await t.sleep(700);
+    await ev(() => window.__paw.qt.end()); await endCard(); await t.sleep(400);
+    const Ed = await ev(QT_ENDART); ok(Ed.ok, 'the computer\'s end card: the dream and the small ring side by side, not overlapping ' + JSON.stringify(Ed));
+    await shot('desk_end');
+    await closeEnd(); await t.sleep(600);
+    const After = await ev(() => ({ inert: ['view', 'hud', 'bar', 'dock'].filter((i) => document.getElementById(i).hasAttribute('inert')), boil: (() => { const f0 = document.querySelector('#view .pa-dog.pa-d-anim .pa-d-f0'); return f0 ? getComputedStyle(f0).animationPlayState : 'none'; })() }));
+    ok(!After.inert.length && /running|none/.test(After.boil), 'after the run: nothing inert, the crayon line boil runs again ' + JSON.stringify(After));
+    const Dw = await ev(() => window.__paw.qt.DREAMS.filter((id) => /<title|aria-label=/.test(window.__paw.qt.art(id))));
+    ok(!Dw.length, 'no dream drawing carries an English <title> or aria-label: ' + JSON.stringify(Dw));
   }
   ok(!errs.length, 'no page errors ' + errs.slice(0, 3).join(' | '));
 }, { timeout: 900000 });
