@@ -205,3 +205,25 @@ Owner: "I want to use opus version, the background are more clear, but the snow 
   - **checkFrames: doubled [] in all six runs**, medians 0.40 to 0.57. The only jumps are the cuts with their card fade-ins, the no-sign pop and the pout face.
   - ffprobe: h264 1080 x 1920, 30/1, 757 frames; AAC stereo.
   - Looked at 1x: stills of every beat and the end card, and the 10-still contact sheet.
+
+### v2b, third pass (3 Dec 2026): stall and kennel at the asked size
+
+To reach the owner's sizes (the coordinator OK'd both levers):
+- The stall's own painted sign is game art, so it may now rise above y 270, to as high as y 170. Our cards and words stay in 270..1440.
+- The card is slimmer: **216 px** (y 1224..1440, was 294). The body text is one size smaller, the icon is kept, and the lines are still 12 px apart and centred. Each lesson now runs on two lines with the same words, only re-broken. The hook's middle line is one line: "Gingerbread can make your dog ill."
+
+Sizes now:
+
+| | Size | Frame position |
+|---|---|---|
+| **Stall** | **781 x 655 px** (1.6x its size in the Square) | x 64..845, y 210..865 |
+| **Kennel** | **756 x 655 px** | the same box |
+| Noodle | 580 px long standing, tallest pose 296 px | y 896..1192 |
+
+The gaps are 31 px from the stall or kennel to Noodle, and 32 px from Noodle to the card. The snowflakes, hook, voice, sound, timing and facts are unchanged; 5 to 13 flakes are on screen at once (mean 8.0).
+
+Checks:
+- Every frame (757) passes the per-frame checks, including `inkApartCheck` at 12 px and the 28 px prop gaps.
+- **checkFrames: doubled [] in all six runs**, medians 0.43 to 0.57. The only jumps are the cuts with their card fade-ins, the no-sign pop and the pout face.
+- ffprobe: h264 1080 x 1920, 30/1, 757 frames, 25.24 s.
+- Looked at 1x stills, all six card designs and the 10-still contact sheet.

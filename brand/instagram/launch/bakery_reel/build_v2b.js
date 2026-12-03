@@ -23,14 +23,15 @@
 const path = require('path'), fs = require('fs'), cp = require('child_process');
 const kit = require('../dec_kit.js');
 const MODE = process.argv[2];
-const DATE = '2026-12-02', Q = 2.45, FEET = 1094, SPEED = 1.3, KEEP_PAUSE = 0.15;
+const DATE = '2026-12-02', Q = 2.45, FEET = 1173, SPEED = 1.3, KEEP_PAUSE = 0.15;
 // S px a world unit, x0 the frame's left edge (world x), OY the world's y 0 in the frame (the horizon, world y 345, at frame y 640), nx Noodle's middle
 const CAMS = { C1: { place: 'square', S: 4.0, x0: 126, OY: -740, nx: 450, face: 'right' }, C2: { place: 'square', S: 4.0, x0: 126, OY: -740, nx: 450, face: 'right' } };
 const SWAY = { r: 3, period: 6 };
-// frame px of the stall's and the kennel's drawn box (3 Dec 2026, owner: "the background store and house can be larger"): its top at y 272 (the
-// safe zone's top: the stall's sign has words), its foot 31 px over Noodle's tallest pose, its middle at the safe zone's middle. The stall is drawn
-// 1.25x its size in the Square for that; the kennel's own drawing (PawArt.house) is fitted to the same box.
-const ART = { top: 272, foot: 786, x: 455 };
+// frame px of the stall's and the kennel's drawn box (3 Dec 2026, owner: "the background store and house can be larger"): its top at y 210 (the
+// stall's own painted sign is game art, so it may rise above 270, up to 170; our cards and words stay in 270..1440), its foot 31 px over Noodle's
+// tallest pose, its middle at the safe zone's middle: the stall is drawn about 1.6x its size in the Square; the kennel's own drawing
+// (PawArt.house) is fitted to the same box.
+const ART = { top: 210, foot: 865, x: 455 };
 const ITEMS = [{ k: 'carob', n: 'Warm Carob Cup' }, { k: 'cookies', n: 'Snowflake Oat Cookies' }, { k: 'kennel', n: 'Gingerbread Kennel' }];
 const KEYS = ['hook', 'why', 'one', 'two', 'kennel', 'ask'];
 const LINES = {
@@ -185,16 +186,18 @@ if (MODE === 'build') {
   // ---- the words ----
   const PRICE = { carob: 8, cookies: 9, kennel: 900 };
   const NAME = { carob: ['Warm Carob Cup'], cookies: ['Snowflake Oat Cookies'], kennel: ['Gingerbread Kennel'] };
-  const LESSON = { carob: ['Carob only looks like cocoa.', 'Real chocolate is poison', 'to dogs.'], cookies: ['Oats, egg and pumpkin, baked plain.', 'No macadamia nuts:', 'they make dogs ill.'],
+  // (3 Dec 2026: the slimmer card holds two lines a lesson; the same words as before, only re-broken)
+  const LESSON = { carob: ['Carob only looks like cocoa.', 'Real chocolate is poison to dogs.'], cookies: ['Oats, egg and pumpkin, baked plain.', 'No macadamia nuts: they make dogs ill.'],
     kennel: ['A look, not a snack.', 'Wood all the way through.'] };
   const WHY = ['Nutmeg and other baking spices,', 'plus sugar or xylitol in some', 'recipes, can make dogs ill.'];
-  const HOOK = { stop: 'Stop!', head: ['Gingerbread can make', 'your dog ill.'], sub: 'Not these 2 treats!', label: 'Winter Stall' };
+  const HOOK = { stop: 'Stop!', head: ['Gingerbread can make your dog ill.'], sub: 'Not these 2 treats!', label: 'Winter Stall' };
   const ASK = { head: 'Cup or cookies?', sub: 'Tell me below!' };
   const allText = [NAME, LESSON, WHY, HOOK, ASK, Object.values(PRICE).map((p) => p + ' coins'), 'No gingerbread'].map((x) => JSON.stringify(x)).join(' ');
   const inner = (s) => s.trim().replace(/^<\?xml[^>]*>/, '').replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/<title>[^<]*<\/title>/g, '');
   const defs = ITEMS.map((it) => { const s = fs.readFileSync(path.join(CAPS, 'items', it.k + '.svg'), 'utf8'); if (!/viewBox="0 0 64 64"/.test(s) || />\?<\/text>/.test(s)) throw new Error('no item drawing for ' + it.n);
     return `<symbol id="it_${it.k}" viewBox="0 0 64 64">${inner(s)}</symbol>`; }).join('');
-  const CARD = [60, 1146, 850, 1440];
+  // the card (3 Dec 2026: slimmer, 216 px, so the stall can be bigger): Noodle's drawn box ends at y 1192, the card starts 32 px under him
+  const CARD = [60, 1224, 850, 1440];
   // text never touches text: gta_reel/build_gta.js inkApartCheck, widened from the lines of one text box to every two lines on the overlay
   // (a card's name and its lesson are two boxes): their drawn ink at least 12 px apart (card coordinates)
   const INK_JS = `
@@ -239,36 +242,39 @@ function snowflakes(t, N, fade){ const n=Math.min(N.n,PB.length-1), boxes=PB[n].
 const CARD=${JSON.stringify(CARD)}, NAME=${JSON.stringify(NAME)}, LESSON=${JSON.stringify(LESSON)}, PRICE=${JSON.stringify(PRICE)}, WHY=${JSON.stringify(WHY)}, HOOK=${JSON.stringify(HOOK)}, ASK=${JSON.stringify(ASK)};
 function paw(cx, cy, r, fill){ const e=(dx,dy,rx,ry)=>'<ellipse cx="'+f2(cx+dx*r)+'" cy="'+f2(cy+dy*r)+'" rx="'+f2(rx*r)+'" ry="'+f2(ry*r)+'" fill="'+fill+'" stroke="'+PEN+'" stroke-width="3"/>';
   return e(0,0.28,0.5,0.4)+e(-0.52,-0.22,0.2,0.25)+e(-0.18,-0.5,0.2,0.25)+e(0.18,-0.5,0.2,0.25)+e(0.52,-0.22,0.2,0.25); }
-function artBox(inner, label){ const x=82, y=CARD[1]+22, w=214, h=212;
-  let m='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="24" fill="#FFF3CF" stroke="'+PEN+'" stroke-width="4"/>'+inner;
-  if(label) m+=tbox(x, y+h+6, w, CARD[3]-(y+h+6)-14, [{s:label,size:fitS(label,40,w-10),fill:'#8A5A3C'}]);
+// the left box of a card: a cream box with the drawing(s), a line under it (x 80..250)
+const AX=80, AW=170, AH=144;
+function artBox(inner, label){ const x=AX, y=CARD[1]+12, w=AW, h=AH;
+  let m='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="22" fill="#FFF3CF" stroke="'+PEN+'" stroke-width="4"/>'+inner;
+  if(label) m+=tbox(x, y+h+4, w, CARD[3]-(y+h+4)-10, [{s:label,size:fitS(label,34,w-8),fill:'#8A5A3C'}]);
   return m; }
 function card(op, u, body){ const [x0,y0,x1,y1]=CARD, cx=(x0+x1)/2, cy=(y0+y1)/2, s=0.95+0.05*sm(u/0.22);
-  return '<g opacity="'+f2(op)+'" transform="translate('+f2(cx)+' '+f2(cy)+') scale('+f2(s)+') translate('+f2(-cx)+' '+f2(-cy)+')"><rect data-apart="card" x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'" rx="34" fill="'+CREAM+'" stroke="'+PEN+'" stroke-width="7"/>'+body+'</g>'; }
-const RX=318, RW=512;
-function review(k, lt){ const y0=CARD[1];
-  let m=artBox('<use href="#it_'+k+'" x="'+(82+23)+'" y="'+(y0+22+21)+'" width="168" height="168"/>', PRICE[k]+' coins');
-  const nm=NAME[k].join(' '), nz=fitS(nm,58,RW-16);
-  m+=tbox(RX, y0+10, RW, 64, [{s:nm,size:Math.min(nz,52),fill:RED}]);
-  // the lines 12 px of clear paper apart (inkApartCheck): pitch = the ink height + 16; Noodle's five paws small along the card's foot
-  const L=LESSON[k], lz=Math.min.apply(null,L.map((s)=>fitS(s,40,RW-16))), ly=y0+86, lh=k==='kennel'?CARD[3]-ly-30:CARD[3]-ly-58;
-  m+=tbox(RX, ly, RW, lh, L.map((s)=>({s,size:lz,pitch:lz*0.92+16})));
-  if(k!=='kennel'){ const py=CARD[3]-32; for(let j=0;j<5;j++){ const u=lt-0.75-j*0.13, px=RX+RW/2+(j-2)*64; m+=u<0?paw(px,py,19,'#F2EAD8'):popG(paw(px,py,19,'#F6C945'),px,py,u,1); } }
+  return '<g opacity="'+f2(op)+'" transform="translate('+f2(cx)+' '+f2(cy)+') scale('+f2(s)+') translate('+f2(-cx)+' '+f2(-cy)+')"><rect data-apart="card" x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'" rx="30" fill="'+CREAM+'" stroke="'+PEN+'" stroke-width="7"/>'+body+'</g>'; }
+// the right side: x 266..832; every two lines 12 px of clear paper apart (inkApartCheck): pitch = the size x 0.92 + 18
+const RX=266, RW=566, PT=(z)=>z*0.92+18;
+function review(k, lt){ const y0=CARD[1], y1=CARD[3];
+  let m=artBox('<use href="#it_'+k+'" x="'+(AX+(AW-126)/2)+'" y="'+(y0+12+9)+'" width="126" height="126"/>', PRICE[k]+' coins');
+  const nm=NAME[k].join(' ');
+  m+=tbox(RX, y0+8, RW, 56, [{s:nm,size:Math.min(fitS(nm,48,RW-16),46),fill:RED}]);
+  const L=LESSON[k], lz=Math.min.apply(null,L.map((s)=>fitS(s,36,RW-16))), ly=y0+66, lh=k==='kennel'?y1-ly-16:y1-ly-52;
+  m+=tbox(RX, ly, RW, lh, L.map((s)=>({s,size:lz,pitch:PT(lz)})));
+  // Noodle's five paws small along the card's foot
+  if(k!=='kennel'){ const py=y1-26; for(let j=0;j<5;j++){ const u=lt-0.75-j*0.13, px=RX+RW/2+(j-2)*54; m+=u<0?paw(px,py,16,'#F2EAD8'):popG(paw(px,py,16,'#F6C945'),px,py,u,1); } }
   return m; }
 window.overlay=function(t, b, lt, i, fade, N){
   const cop=fade*(i===0?1:sm((lt+0.06)/0.14)), u=i===0?1:lt+0.06;
   let m;
   if(b.k==='hook'){ // both treats on the card from the first frame (the payoff in frame 1); "Stop!" big and red
-    const y0=CARD[1], ins='<use href="#it_carob" x="'+(82+6)+'" y="'+(y0+22+8)+'" width="118" height="118"/><use href="#it_cookies" x="'+(82+92)+'" y="'+(y0+22+88)+'" width="118" height="118"/>';
-    const hz=Math.min(fitS(HOOK.head[0],50,RW-16),fitS(HOOK.head[1],50,RW-16));
-    const L=[{s:HOOK.stop,size:64,fill:RED,pitch:66}].concat(HOOK.head.map((s)=>({s,size:hz,pitch:62}))).concat([{s:HOOK.sub,size:fitS(HOOK.sub,48,RW-16),fill:RED,pitch:62}]);
-    m=card(fade,1,artBox(ins,HOOK.label)+tbox(RX, y0+16, RW, CARD[3]-y0-32, L)); }
+    const y0=CARD[1], ins='<use href="#it_carob" x="'+(AX+4)+'" y="'+(y0+12+2)+'" width="90" height="90"/><use href="#it_cookies" x="'+(AX+AW-94)+'" y="'+(y0+12+AH-92)+'" width="90" height="90"/>';
+    const hz=fitS(HOOK.head[0],40,RW-16), sz=fitS(HOOK.sub,42,RW-16);
+    const L=[{s:HOOK.stop,size:52,fill:RED,pitch:PT(52)}].concat(HOOK.head.map((s)=>({s,size:hz,pitch:PT(hz)}))).concat([{s:HOOK.sub,size:sz,fill:RED,pitch:PT(sz)}]);
+    m=card(fade,1,artBox(ins,HOOK.label)+tbox(RX, y0+10, RW, CARD[3]-y0-20, L)); }
   else if(b.k==='why'){
-    const y0=CARD[1], cx=82+107, cy=y0+22+106, r=84;
-    const sign='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="#FFFDF7" stroke="'+RED+'" stroke-width="16"/><path d="M'+f2(cx-r*0.68)+' '+f2(cy+r*0.68)+'L'+f2(cx+r*0.68)+' '+f2(cy-r*0.68)+'" stroke="'+RED+'" stroke-width="16" stroke-linecap="round"/>';
-    const L=WHY.map((s)=>({s,size:fitS(WHY[0],44,RW-16),pitch:62}));
-    m=card(cop,u,artBox(popG(sign,cx,cy,lt-0.05,1),'No gingerbread')+tbox(RX, y0+20, RW, CARD[3]-y0-40, L)); }
-  else if(b.k==='ask'){ m=linesCard(CARD, cop, [{s:ASK.head,size:fitS(ASK.head,92,560),pitch:96},{s:ASK.sub,size:fitS(ASK.sub,60,560),fill:RED}], true); }
+    const y0=CARD[1], cx=AX+AW/2, cy=y0+12+AH/2, r=56;
+    const sign='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="#FFFDF7" stroke="'+RED+'" stroke-width="12"/><path d="M'+f2(cx-r*0.68)+' '+f2(cy+r*0.68)+'L'+f2(cx+r*0.68)+' '+f2(cy-r*0.68)+'" stroke="'+RED+'" stroke-width="12" stroke-linecap="round"/>';
+    const wz=Math.min.apply(null,WHY.map((s)=>fitS(s,38,RW-16))), L=WHY.map((s)=>({s,size:wz,pitch:PT(wz)}));
+    m=card(cop,u,artBox(popG(sign,cx,cy,lt-0.05,1),'No gingerbread')+tbox(RX, y0+10, RW, CARD[3]-y0-20, L)); }
+  else if(b.k==='ask'){ m=linesCard(CARD, cop, [{s:ASK.head,size:fitS(ASK.head,76,560),pitch:84},{s:ASK.sub,size:fitS(ASK.sub,50,560),fill:RED}], true); }
   else m=card(cop,u,review({one:'carob',two:'cookies',kennel:'kennel'}[b.k],lt));
   return snowflakes(t, N, fade)+m; };
 `;
