@@ -109,8 +109,9 @@ function mailPush(msg) {
   }
   markDirty();
   if (quiet) { mailboxRefresh(); return m; }
-  mailSfx();
+  const held = typeof gameHeld === 'function' && gameHeld(); if (!held) mailSfx(); // v2.35: during a quiet-time run (or a story scene) the chime waits with its toast
   const tl = toast(tt('mail.new_mail', 'New mail: {title}', { title: m.title }), 'gold', { group: 'mail', many: (n) => tt('mail.new_letters', '{n} new letters in your mailbox.', { n }) }); // phones: letters that arrive together make one note
+  if (held && tl) { if (tl.classList.contains('tq')) tl._sfx = mailSfx; else mailSfx(); }
   try { if (tl) tl.insertAdjacentHTML('afterbegin', `<span class="mail-tic" aria-hidden="true">${mailIcon()}</span>`); } catch (e) { /* toast gone */ }
   mailboxRefresh(); return m;
 }

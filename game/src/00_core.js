@@ -1501,7 +1501,7 @@ const TOAST_MS = 2900;
 // Layout audit (5 Nov 2026): phones show one toast at a time. The others wait in #toasts, hidden (class tq), and each gets its full TOAST_MS when
 // its turn comes; o.now (an Undo toast) shows at once and the one it pushes aside waits again. Wider screens show up to three at once, as before.
 const toastLive = () => [...toasts.children].filter((e) => !e.classList.contains('tq'));
-function toastRun(t) { t.classList.remove('tq'); clearTimeout(t._tt); t._tt = setTimeout(() => t.remove(), TOAST_MS); }
+function toastRun(t) { t.classList.remove('tq'); clearTimeout(t._tt); t._tt = setTimeout(() => t.remove(), TOAST_MS); if (t._sfx) { const f = t._sfx; t._sfx = null; try { f(); } catch (e) { /* audio off */ } } } // v2.35: a sound held with its toast (the mail chime during a quiet-time run) plays as it shows
 // v2.22 phone review: while a celebration card (.panel.celebrate: a Bond card, the Bond 2 party, a town level or star card) is open on a phone,
 // toasts wait in the queue (and the live one steps back into it), so none lands on the card; they come in when it closes.
 // v2.29: and on every device while a story scene plays (scPlaying, 57_scenes.js): toasts wait in the queue and come in after it (scEnd calls toastNext)
@@ -1743,7 +1743,7 @@ function addCoinsD(base, opts) { const s0 = coinSettleSum, n = addCoins(base, op
 let levelQueue = [];
 function bondMult() { return BOOST.bond * (S.dog.key === 'mutt' ? 1.1 : 1) * (glowing() ? 1.2 : 1) * (S.gameMin < S.pupUntil ? 2 : 1); }
 function addBond(base, opts = {}) {
-  const n = Math.max(1, Math.round(base * (opts.raw ? 1 : bondMult()))), L0 = S.bond.level; S.bond.pts += n; markDirty(); if (typeof ddBondSeen === 'function') ddBondSeen(n); // v2.17: a wish doubles the Bond its action gave
+  const n = Math.max(1, Math.round(base * (opts.raw ? 1 : bondMult()))), L0 = S.bond.level; S.bond.pts += n; markDirty(); if (typeof ddBondSeen === 'function' && !opts.noWish) ddBondSeen(n); // v2.17: a wish doubles the Bond its action gave (v2.35: opts.noWish, a gift with its own day cap that no wish doubles: quiet time)
   while (S.bond.level < 10 && S.bond.pts >= BOND_TH[S.bond.level]) { S.bond.level++; levelQueue.push({ l: S.bond.level, who: NAME(), id: S.dog.id }); SFX.fanfare(); if (S.bond.level === 2 && S.fw && S.fw.b2pending && !S.fw.b2[S.dog.id]) S.fw.b2pending[S.dog.id] = 1; if (typeof lvBond === 'function') lvBond(S.dog.id, S.bond.level); if (typeof hbBondUp === 'function') hbBondUp(S.dog.id, S.bond.level); } // v2.22: 20 town XP a Bond level, once per dog (off: only the level floor follows) // v2.16: the Bond 2 party survives a reload (b2pending) // v2.7: who levelled up (pack care gives a pack dog its Bond)
   if (typeof bjGain === 'function') bjGain(n, S.bond.level > L0); // v2.25.3 Happy meters: one crayon heart flies to the Bond meter (54_coinfly.js); a level-up keeps its own card
   updateHUD(); setTimeout(maybeLevelUp, 400); return n;

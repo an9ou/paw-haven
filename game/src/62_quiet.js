@@ -16,7 +16,7 @@ const QT_LENS = [15, 25, 50], QT_STEP = 5, QT_BOND_DAY = 10, QT_NAP_MIN = 5, QT_
 const QT_DREAMS = ['squirrel', 'bigbone', 'sock', 'moonball', 'puddle', 'cloudpup', 'ball', 'duck', 'chicken', 'stick', 'gold', 'biscuit'];
 const QT_ITEM = { ball: 'Tennis Ball', duck: 'Squeaky Duck', chicken: 'Rubber Chicken', stick: 'Driftwood Stick', gold: 'Golden Bone', biscuit: 'Bone-shaped Biscuit' }; // the existing item art
 const QT_JAR = 'Dream Jar', QT_BUB_MS = 20000, QT_MO_KEEP = 13;
-const QT = { off: 0, shown: false, t: 0, ring: -1, aria: -1, dim: false, lock: null, lockOff: false, hint: false, brk: null, pend: null, ending: false, booted: false, late: 0, last: null, acts: [] };
+const QT = { off: 0, shown: false, t: 0, ring: -1, aria: -1, dim: false, lock: null, lockP: false, lockOff: false, hint: false, brk: null, pend: null, again: null, ending: false, booted: false, late: 0, last: null, acts: [], days: 0 };
 function qtOn() { return !navigator.webdriver || !!prefs.qtTest; }
 const qtNow = () => Date.now() + QT.off; // QT.off: a test clock offset (__paw.qt.now)
 const qtU = (r) => (r && r.u === 1000 ? 1000 : 60000); // ms in a minute (the dev panel's "1 minute = 1 second" runs keep u: 1000)
@@ -190,7 +190,7 @@ function qtBegin(len, where) {
   if (!S || qtHold() || cur.mode !== 'yard' || S.place !== where || !QT_LENS.includes(len)) return false;
   v235Fields(S);
   const now = qtNow(), u = prefs.qtFast ? 1000 : 60000;
-  S.qt.run = { id: now, len, end: now + len * u, at: where, pz: 0, left: 0, dr: [], nap: 1, mk: 0 }; if (u === 1000) S.qt.run.u = 1000;
+  S.qt.run = { id: now, len, end: now + len * u, at: where, pz: 0, left: 0, dr: [], nap: S.sleeping ? 0 : 1, mk: 0 }; if (u === 1000) S.qt.run.u = 1000; // nap 0: the dog was already napping here (its nap was counted when it lay down)
   markDirty(); saveNow();
   qtShow(true);
   return true;
@@ -207,6 +207,7 @@ function qtShow(fresh) {
   const r = S.qt.run; if (!r) return;
   QT.shown = true; QT.dim = false; QT.ring = -1; QT.aria = -1; QT.late = 0;
   if (!modal.hidden) closeModal(); if (popOpen()) dockIdle(); hideBubble();
+  try { if (typeof toastPark === 'function') toastPark(); } catch (e) { /* no toasts */ } // toasts on screen wait and come back after the end card (scPlay's way)
   qtTuck(fresh);
   try { rmPause('qt'); } catch (e) { /* no roaming */ }
   stage.classList.add('qt-on');
@@ -281,10 +282,13 @@ function qtDim(on) {
 }
 
 /* ---------------- the screen lock (where the browser allows it) ---------------- */
+const qtLockWanted = () => qtHold() && !S.qt.run.pz && !document.hidden && prefs.qtAwake !== false;
 async function qtLockOn() {
-  if (!qtAwakeOk() || prefs.qtAwake === false || QT.lock || document.hidden || !qtHold()) return;
-  try { const l = await navigator.wakeLock.request('screen'); if (!qtHold() || (S.qt.run && S.qt.run.pz)) { try { l.release(); } catch (e) { /* gone */ } return; } QT.lock = l; l.addEventListener('release', () => { if (QT.lock === l) QT.lock = null; }); }
+  if (!qtAwakeOk() || prefs.qtAwake === false || QT.lock || QT.lockP || document.hidden || !qtHold()) return; // one request at a time
+  QT.lockP = true;
+  try { const l = await navigator.wakeLock.request('screen'); if (!qtLockWanted() || QT.lock) { try { l.release(); } catch (e) { /* gone */ } return; } QT.lock = l; l.addEventListener('release', () => { if (QT.lock === l) QT.lock = null; }); } // a lock that arrives after the run ended (or paused, or hidden) is let go at once
   catch (e) { QT.lock = null; QT.lockOff = true; } // refused (the itch.io frame, a browser setting): the switch hides for this load
+  finally { QT.lockP = false; }
 }
 function qtLockOff() { const l = QT.lock; QT.lock = null; if (l) try { l.release(); } catch (e) { /* gone */ } }
 document.addEventListener('visibilitychange', () => {
@@ -347,7 +351,7 @@ function qtGifts(r, done) {
   if (!(S.qt.day && today < S.qt.day)) { // the day only moves forward: a clock turned back gives no Bond (the minutes and dreams still count)
     if (S.qt.day !== today) { S.qt.day = today; S.qt.b = 0; }
     g.give = Math.max(0, Math.min(g.steps, QT_BOND_DAY - S.qt.b)); S.qt.b += g.give; g.full = g.give < g.steps;
-  }
+  } else g.full = g.steps > 0; // that later day's Bond counts as given: the card says so kindly (qt.bond_full), the minutes and dreams still count
   if (done > 0) {
     S.qt.min += done; const k = localISO().slice(0, 7); S.qt.mo[k] = (S.qt.mo[k] || 0) + done;
     const ks = Object.keys(S.qt.mo).sort(); ks.slice(0, Math.max(0, ks.length - QT_MO_KEEP)).forEach((x) => delete S.qt.mo[x]);
@@ -370,15 +374,17 @@ function qtEnd(o) {
     if (cur.mode === 'yard') { try { dogTo(0, 0, 1, 0.9); setTemp('happy', 1500); } catch (e) { /* not drawn */ } }
     others().forEach((d) => { if (!d.sleeping) return; d.sleeping = false; packPose[d.id] = 'happy'; packNext[d.id] = performance.now() + 1500; if (cur.mode === 'yard') redrawPackDog(d); });
     try { lastTick = performance.now(); } catch (e) { /* the loop has its own clock */ }
-    dailyCheck();
-    const g = qtGifts(r, done);
-    QT.last = { why: o.why || 'done', done, give: g.give, full: g.full, nap: g.nap, dream: g.dream, dup: g.dup, id: r.id };
+    const g = qtGifts(r, done), act = g.nap && !!r.nap; // act: the nap is sent only when quiet time put the dog to sleep (a nap already on was counted when it began)
+    QT.last = { why: o.why || 'done', done, give: g.give, full: g.full, nap: g.nap, act, dream: g.dream, dup: g.dup, id: r.id };
+    // a Japan day that changed during the run arrives as after any held time (dayTurn, 21_time_loop.js): "A new day in town!" (on phones it waits
+    // behind the end card) and day:new { real: true }, before the nap counts and before dockIdle, whose dailyCheck() would turn it silently
+    if (typeof dayTurn === 'function') dayTurn();
     if (cur.mode === 'yard') dockIdle();
     audioPlace();
     try { barkDog(D(), 'yawn', { player: true, volume: 0.7 }); } catch (e) { /* no voice */ }
     const card = g.dup ? null : qtCard(g);
-    if (g.give > 0) { if (card) jfSrc('bond', $('.qt-end', card) || card); addBond(g.give); }
-    if (g.nap) trackAct('nap', { ids: dogs.map((d) => d.id), dogs: dogs.length, quiet: 1 }); // the nap wish, the Nap time help, the notebook step, the care XP: nothing new
+    if (g.give > 0) { if (card) jfSrc('bond', $('.qt-end', card) || card); addBond(g.give, { noWish: true }); } // noWish: a wish never doubles the quiet gift (it stays inside QT_BOND_DAY)
+    if (act) trackAct('nap', { ids: dogs.map((d) => d.id), dogs: dogs.length, quiet: 1 }); // the nap wish (its own normal reward), the Nap time help, the notebook step, the care XP: nothing new
     qtJar(false);
     saveNow();
     try { toastNext(); } catch (e) { /* no toasts */ }
@@ -397,15 +403,25 @@ function qtCard(g) {
   const last = { len: qtLenPref(), where: qtWherePref() }; // the same length and place
   $('.qt-ok', p).onclick = () => { SFX.boop(700); closeModal(); };
   $('.qt-brkb', p).onclick = () => { SFX.click(); closeModal(); qtBreakStart(); };
-  $('.qt-again', p).onclick = () => { SFX.click(); closeModal(); qtStart(last.len, last.where); };
+  $('.qt-again', p).onclick = () => { SFX.click(); closeModal(); if (qtCardsWait()) { QT.again = Object.assign({ t: Date.now(), calm: 0 }, last); setTimeout(maybeLevelUp, 0); return; } qtStart(last.len, last.where); }; // a Bond or town level card shows first; the run starts once it closes
   return p;
+}
+// cards that wait for a calm screen right after a run: a Bond level (levelQueue) and a town level (51_levels.js)
+function qtCardsWait() { return (typeof levelQueue !== 'undefined' && levelQueue.length > 0) || (typeof lvOn === 'function' && lvOn() && !!S.lv && S.lv.lv > S.lv.shown); }
+function qtAgainTick() {
+  const a = QT.again; if (!a) return;
+  if (Date.now() - a.t > 10 * 60000 || !titleEl.hidden || !['yard', 'market'].includes(cur.mode) || qtHold()) { QT.again = null; return; } // gone elsewhere: the button press is forgotten
+  if (cur.mode !== 'yard' || !modal.hidden || busy || qtCardsWait() || (typeof popOpen === 'function' && popOpen())) { a.calm = 0; return; }
+  if (!a.calm) { a.calm = Date.now(); return; }
+  if (Date.now() - a.calm < 1500) return; // a moment for a card that follows another (the star card after a level card)
+  QT.again = null; qtStart(a.len, a.where);
 }
 // the Dream Jar (once, the full book): the Framed Paw Print's way (56_stories.js). Until world Q draws it, the gift waits
 function qtJar(quiet) {
   if (!S || !S.qt || S.qt.jar || S.qt.dr.length < QT_DREAMS.length || !HM_DECOR[QT_JAR]) return false;
   if (!artReal('prop', 'qtjar', {})) return false;
   S.decor = S.decor || {};
-  if (!S.decor[QT_JAR]) { S.decor[QT_JAR] = { got: localISO(), out: true }; if (typeof hoFreeSpot === 'function') try { S.decor[QT_JAR].at = hoFreeSpot(QT_JAR); } catch (e) { /* its catalogue spot */ } }
+  if (!S.decor[QT_JAR]) { S.decor[QT_JAR] = { got: localISO(), out: true }; if (typeof hoFreeSpot === 'function') try { S.decor[QT_JAR].at = hoFreeSpot(QT_JAR, null, true); } catch (e) { /* its catalogue spot */ } } // its row spot beside the Moon Lamp sits on the dog's bed: the nearest clear floor spot to it
   S.qt.jar = jstISO(); markDirty();
   if (!quiet) setTimeout(() => toast(tt('qt.jar', 'The Dream book is full! {name} gets a Dream Jar for the house.', { name: NAME() }), 'gold'), 900);
   return true;
@@ -493,13 +509,14 @@ on('game:ready', () => { setTimeout(() => { if (S) v235Fields(S); qtExpose(); },
 function qtTick() {
   qtExpose(); qtBtnSync();
   if (!S || !qtOn()) return;
-  if (QT.shown && !(S.qt && S.qt.run)) { qtHide(); S.sleeping = false; showZzz(false); if (cur.mode === 'yard') dockIdle(); } // the run was finished on another device (a cloud save came in): its gifts were given there
+  if (QT.shown && !(S.qt && S.qt.run)) { qtHide(); S.sleeping = false; showZzz(false); if (typeof dayTurn === 'function') dayTurn(); if (cur.mode === 'yard') dockIdle(); } // the run was finished on another device (a cloud save came in): its gifts were given there
   if (S.qt && S.qt.run && !QT.shown) qtResume();
-  qtBreakTick();
+  qtBreakTick(); qtAgainTick();
   if (QT.shown && !document.hidden && !QT.t) qtSched();
 }
 setInterval(() => { try { qtTick(); } catch (e) { console.warn('qt tick', e); } }, 1000);
 on('act', (a) => { if (a && a.kind === 'nap' && a.quiet) { QT.acts.push(a); if (QT.acts.length > 20) QT.acts.shift(); } }); // the test hook reads them
+on('day:new', (e) => { if (e && e.real) QT.days++; }); // the test hook reads them
 
 /* ---- tests: window.__paw.qt ---- */
 function qtExpose() {
@@ -508,7 +525,7 @@ function qtExpose() {
     get on() { return qtOn(); }, test: (v) => { prefs.qtTest = !!v; savePrefs(); return qtOn(); }, fast: (v) => { prefs.qtFast = !!v; savePrefs(); return !!prefs.qtFast; },
     S: () => S && S.qt, start: (len, where) => qtStart(len, where), pause: () => { if (qtHold() && !S.qt.run.pz) qtPauseToggle(); return !!(S.qt.run && S.qt.run.pz); }, go: () => { if (qtHold() && S.qt.run.pz) qtPauseToggle(); return !!(S.qt.run && !S.qt.run.pz); },
     stop: () => qtAskStop(), end: () => qtEnd({ why: 'stop' }), now: (ms) => { if (ms != null) QT.off = +ms || 0; if (qtHold()) qtStep(); return qtNow(); }, step: () => { if (qtHold()) qtStep(); }, dreams: () => S.qt.dr.slice(),
-    held: () => qtHold(), place: () => modePlace(), tour: (v) => { prefs.gdTest = !!v; }, open: () => qtOpen(), book: () => qtBook(), migrate: (s) => v235Fields(s), heldSec: (a, b) => qtHeldSec(a, b), left: () => (S.qt.run ? qtLeft(S.qt.run) : null), last: () => QT.last, acts: () => QT.acts.slice(),
+    held: () => qtHold(), place: () => modePlace(), tour: (v) => { prefs.gdTest = !!v; }, open: () => qtOpen(), book: () => qtBook(), migrate: (s) => v235Fields(s), heldSec: (a, b) => qtHeldSec(a, b), left: () => (S.qt.run ? qtLeft(S.qt.run) : null), last: () => QT.last, acts: () => QT.acts.slice(), days: () => QT.days, more: () => (typeof FW_MORE_ON === 'object' && FW_MORE_ON.quiet ? !!FW_MORE_ON.quiet() : null), again: () => (QT.again ? Object.assign({}, QT.again) : null), lock: (reset) => { if (reset) QT.lockOff = false; return { lock: !!QT.lock, pend: QT.lockP }; },
     dim: (v) => qtDim(v), breakStart: () => qtBreakStart(), brk: () => (QT.brk ? Object.assign({}, QT.brk) : null), breakEnd: () => { if (QT.brk) { QT.brk.end = Date.now() - 1; QT.brk.drop = Date.now() + 1800e3; } qtBreakTick(); }, jar: () => qtJar(true),
     line: (p) => qtDiaryLine(p), name: (id) => qtDreamName(id), ring: (p, n) => qtRingSVG(p, n), bubble: () => qtBubbleSVG(0), art: (id) => qtDreamArt(id), can: () => qtCan(), tile: () => qtTileOn(), hide: () => qtHide(), resume: () => qtResume(),
     DREAMS: QT_DREAMS.slice(), LENS: QT_LENS.slice(), AT: QT_DREAM_AT.slice(), BOND_DAY: QT_BOND_DAY, NEW_DAY: QT_NEW_DAY, PAUSE_MAX: QT_PAUSE_MAX

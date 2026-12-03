@@ -175,7 +175,7 @@ const FW_MORE_ON = {
   photo: () => typeof phOpen === 'function' && (cur.mode === 'yard' || cur.mode === 'market') && !(typeof PH === 'object' && PH && PH.on) && !(typeof HO === 'object' && HO && HO.pl) && !!$('#view > svg.world'),
   share: () => typeof shareDog === 'function' && !!(S && S.dog) && !fwVisit(),
   story: () => typeof smOpen === 'function' && typeof smOn === 'function' && smOn() && !fwVisit(),
-  quiet: () => typeof qtOn === 'function' && qtOn() && !fwVisit(), // v2.35 Quiet time (62_quiet.js)
+  quiet: () => typeof qtTileOn === 'function' && qtTileOn() && !fwVisit(), // v2.35 Quiet time (62_quiet.js): not during the first-day tour, a friend's yard or a run
   stickers: () => typeof ddOn === 'function' && ddOn(), friends: () => typeof frOn === 'function' && frOn(),
   calendar: () => typeof fwCalOpen === 'function' && fwOn() && !fwVisit(), news: () => typeof nwOpen === 'function',
   missions: () => typeof msOpen === 'function' && !!(S && S.missions) && !fwVisit(), kindshop: () => typeof ksOpen === 'function' && typeof ksOn === 'function' && ksOn() && !fwVisit()

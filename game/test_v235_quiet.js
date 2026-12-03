@@ -13,7 +13,7 @@ const { run, URL } = require('./test_lib'); const path = require('path'); const 
 const ROOT = path.join(__dirname, '..');
 const SHOTS = process.env.QT_SHOTS || null;
 const PREFS = { qtTest: true, ddTest: true };
-const BAD = /pomodoro|streak|fail|quit|gave up/i;
+const BAD = /pomodoro|streak|fail|quit|give up|gave up|\blost\b|\bbroke|\bmissed\b|\bonly\b/i; // V235.md 0.1 (and 0.5)
 
 function wordsNode() {
   const out = { fails: [], n: 0 };
@@ -48,9 +48,10 @@ run('v235_quiet', async (t) => {
   const closeEnd = async () => { await ev(() => { const b = document.querySelector('#modal .qt-endpop .qt-ok'); if (b) b.click(); }); await t.until(() => !document.querySelector('#modal .qt-endpop'), null, 3000); await t.lu(); };
   const fullRun = async (len, where) => { await clock0(); await startRun(len, where); await adv(len * 60000 + 500); await ev(() => window.__paw.qt.step()); await endCard(); return ev(() => window.__paw.qt.last()); };
   const newDay = () => ev(() => { const q = window.__paw.qt.S(); q.day = ''; q.b = 0; });
+  const wishAll = (k) => ev((k) => { const P = window.__paw; P.S.dogs.forEach((d) => { const w = P.dd.wish(d.id); if (w) { w.k = k; w.a = null; w.done = 0; } }); }, k); // today's wish for every dog (a nap wish has its own reward)
 
   /* ---------------- W ---------------- */
-  sec('W. the words (plain node): no pomodoro, streak, fail, quit or gave up; no <text> in the art');
+  sec('W. the words (plain node): no pomodoro, streak, fail, quit, give up, lost, broke, missed or "only"; no <text> in the art');
   { const W = wordsNode(); ok(W.n >= 40 && !W.fails.length, `${W.n} quiet-time strings are kind` + (W.fails.length ? ': ' + W.fails.slice(0, 6).join(' | ') : '')); console.log('  note: world/pawart_world_q.js ' + (W.art ? 'is in: no <text>' : 'is not drawn yet (part B): the screens use their fallbacks')); }
 
   /* ---------------- A ---------------- */
@@ -122,8 +123,8 @@ run('v235_quiet', async (t) => {
     await t.p.click('#modal #qtHomeGo');
     ok(await t.until(() => window.__paw.S.place === 'yard' && !!document.querySelector('#modal .qt-pop #qtGo'), null, 8000), 'Go home walks the dog home and the sheet opens again');
     await t.closeX(); await t.modalGone();
-    const G = await ev(() => { const P = window.__paw, S = P.S, g0 = JSON.stringify(S.guide); P.qt.tour(true); S.guide = { step: 0 }; const r = { tile: P.qt.tile(), can: P.qt.can(), open: P.qt.open() }; S.guide = JSON.parse(g0); P.qt.tour(false); return r; });
-    ok(!G.tile && !G.can && G.open === null, 'during the first-day tour: no tile, no button, no sheet ' + JSON.stringify(G));
+    const G = await ev(() => { const P = window.__paw, S = P.S, g0 = JSON.stringify(S.guide); P.qt.tour(true); S.guide = { step: 0 }; const r = { tile: P.qt.tile(), more: P.qt.more(), can: P.qt.can(), open: P.qt.open() }; S.guide = JSON.parse(g0); P.qt.tour(false); return r; });
+    ok(!G.tile && G.more === false && !G.can && G.open === null, 'during the first-day tour: no tile (the phone More tray leaves it out: FW_MORE_ON uses qtTileOn), no button, no sheet ' + JSON.stringify(G));
   }
   await t.ctx.close();
 
@@ -195,7 +196,9 @@ run('v235_quiet', async (t) => {
       P.a2.test(true); P.a2.force(true); P.a2.timing(0, 0); if (P.st) P.st.test(true);
       P.fw.test(true); S.bond.level = 5; S.bond.pts = 1100; P.fw.bond(2000);
       window.__qtSeen = { modal: 0, toast: 0, said: 0 };
-      window.__qtWatch = setInterval(() => { if (!document.getElementById('modal').hidden) window.__qtSeen.modal++; if ([...document.querySelectorAll('#toasts .toast')].some((e) => !e.classList.contains('tq') && e.isConnected && getComputedStyle(document.getElementById('toasts')).display !== 'none')) window.__qtSeen.toast++; if (!document.getElementById('bubble').hidden && getComputedStyle(document.getElementById('bubble')).display !== 'none') window.__qtSeen.said++; }, 100);
+      window.__qtMail = []; if (window.PawAudio) window.PawAudio.sfx = (k) => { if (k === 'mail') window.__qtMail.push({ held: P.qt.held(), t: Date.now() }); }; // mailSfx plays through PawAudio.sfx when it is there
+      P.mailPush({ id: 'qt_test_letter', title: 'A letter during quiet time', text: 'Hello.' });
+      window.__qtWatch = setInterval(() => { if (!document.getElementById('modal').hidden) window.__qtSeen.modal++; if ([...document.querySelectorAll('#toasts .toast')].some((e) => !e.classList.contains('tq') && e.isConnected)) window.__qtSeen.toast++; /* a live toast at all (the layer is hidden during the run, so its display is no test) */ if (!document.getElementById('bubble').hidden && getComputedStyle(document.getElementById('bubble')).display !== 'none') window.__qtSeen.said++; }, 100);
       P.toast('A test toast during quiet time'); if (P.st) P.st.letters(true); try { if (P.yv) P.yv.gift('qtvis', P.rh.jst(), 'coins'); } catch (e) { /* no visitor gift today */ }
     });
     await t.sleep(6500);
@@ -207,20 +210,55 @@ run('v235_quiet', async (t) => {
     const after = await t.until(() => !document.getElementById('modal').hidden && !document.querySelector('.qt-endpop'), null, 12000);
     const what = await ev(() => (document.querySelector('#modal .panel') || {}).className || '');
     ok(after, 'after the end card the waiting sheets come in: ' + what);
+    const ML = await t.until(() => (window.__qtMail || []).length > 0, null, 15000).then(() => ev(() => window.__qtMail.slice()));
+    ok(Array.isArray(ML) && ML.length >= 1 && ML.every((x) => !x.held), 'the mail chime waited with its toast: none during the run, after it with the letter\'s note ' + JSON.stringify(ML));
     await ev(() => { const P = window.__paw; P.nw.test(false); P.wb.test(false); P.a2.test(false); P.a2.force(false); P.fw.test(false); if (P.st) P.st.test(false); });
     for (let i = 0; i < 8 && !(await ev(() => document.getElementById('modal').hidden)); i++) { await ev(() => { const b = document.querySelector('#modal #luOk, #modal #nwOk, #modal .foot .btn.yes, #modal .x'); if (b) b.click(); }); await t.sleep(500); }
   }
   await t.ctx.close();
 
-  sec('C. inside: the run in the house, the dog on its bed, the indoor calm music');
+  sec('C. inside: the run in the house, the dog on its bed, the indoor calm music; a toast already on screen waits; a Kind shop delivery waits');
   await fresh();
   {
-    ok(await startRun(15, 'house') && await ev(() => window.__paw.S.place === 'house' && window.__paw.S.sleeping), 'a run inside walks the dog into the house first, then it naps');
+    await t.home('house'); await t.sleep(600);
+    await ev(() => { window.__qtPre = window.__paw.toast('A toast just before quiet time'); });
+    ok(await ev(() => !!window.__qtPre && window.__qtPre.isConnected && !window.__qtPre.classList.contains('tq')), 'a toast is on screen before the run');
+    ok(await startRun(15, 'house') && await ev(() => window.__paw.S.place === 'house' && window.__paw.S.sleeping), 'a run inside: the dog naps in the house');
+    ok(await ev(() => window.__qtPre.isConnected && window.__qtPre.classList.contains('tq') && ![...document.querySelectorAll('#toasts .toast')].some((e) => !e.classList.contains('tq'))), 'the toast on screen is parked when the run starts (toastPark): no live toast during the run');
+    const K = await ev(() => { const P = window.__paw; const r = P.ks.delivered({ items: ['tokyo'], got: [null], granted: ['qt_test_grant'] }); return { r, hidden: document.getElementById('modal').hidden, later: P.ks.later(), held: P.qt.held() }; });
+    ok(K.r === true && K.hidden && K.held && K.later && K.later.items.join() === 'tokyo', 'a Kind shop delivery during the run: no Delivered! card over it, the card waits ' + JSON.stringify(K));
     const ctx = await ev(() => { const A = window.PawAudio; return A && A.contexts ? A.contexts.slice(-3).map((c) => c.place) : null; });
     ok(await ev(() => window.__paw.qt.place()) === 'journal', 'inside the run asks for the journal place');
     if (ctx) ok(ctx.includes('journal'), 'the music place inside is journal (calm, indoor): ' + ctx.join(', '));
     await shot('desk_run_house');
-    await ev(() => window.__paw.qt.end()); await endCard(); await closeEnd();
+    await ev(() => window.__paw.qt.end()); await endCard();
+    ok(await ev(() => window.__qtPre.isConnected && !window.__qtPre.classList.contains('tq')), 'the parked toast comes back after the run (with the end card)');
+    ok(await ev(() => !document.querySelector('#modal .ks-got')), 'the Delivered! card does not take the end card\'s place');
+    await closeEnd();
+    ok(await t.until(() => !!document.querySelector('#modal .ks-got') && !window.__paw.ks.later(), null, 6000), 'after the end card the Delivered! card shows');
+    await ev(() => { const b = document.querySelector('#modal #ksGotOk'); if (b) b.click(); }); await t.modalGone(); await t.sleep(2500);
+    ok(await ev(() => document.getElementById('modal').hidden && !window.__paw.ks.later()), 'once');
+  }
+
+  sec('C. the screen lock: one request at a time; a lock that arrives after the run is let go');
+  {
+    await ev(() => {
+      window.__qtWL = { calls: 0, locks: [] };
+      Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: () => { window.__qtWL.calls++; const l = { released: false, release() { this.released = true; return Promise.resolve(); }, addEventListener() {} }; window.__qtWL.locks.push(l); return new Promise((r) => setTimeout(() => r(l), 400)); } } });
+      window.__paw.qt.lock(true); // a refusal earlier in this page (no lock in the test browser) hid the switch for the load: start clean
+    });
+    await t.home('yard'); await clock0(); await startRun(15, 'yard');
+    await ev(() => { window.__paw.qt.pause(); window.__paw.qt.go(); document.dispatchEvent(new Event('visibilitychange')); });
+    await t.sleep(700);
+    const W1 = await ev(() => ({ calls: window.__qtWL.calls, lock: window.__paw.qt.lock(), rel: window.__qtWL.locks.map((l) => l.released) }));
+    ok(W1.calls === 1 && W1.lock.lock && !W1.lock.pend && W1.rel.join() === 'false', 'pause, go on and a visibility change while the first request waits: still one request, one lock kept ' + JSON.stringify(W1));
+    await ev(() => window.__paw.qt.end()); await endCard();
+    ok(await ev(() => !window.__paw.qt.lock().lock && window.__qtWL.locks.every((l) => l.released)), 'the end lets the lock go');
+    await closeEnd(); await clock0(); await startRun(15, 'yard');
+    await ev(() => window.__paw.qt.end()); await endCard(); await t.sleep(700); // the end comes before the lock arrives
+    const W2 = await ev(() => ({ calls: window.__qtWL.calls, lock: window.__paw.qt.lock(), rel: window.__qtWL.locks.map((l) => l.released) }));
+    ok(W2.calls === 2 && !W2.lock.lock && !W2.lock.pend && W2.rel.every(Boolean), 'a lock that arrives after the run ended is let go at once (the screen can sleep) ' + JSON.stringify(W2));
+    await closeEnd(); await ev(() => { delete navigator.wakeLock; });
   }
 
   /* ---------------- D ---------------- */
@@ -256,10 +294,17 @@ run('v235_quiet', async (t) => {
     await ev(() => { const q = window.__paw.qt.S(); q.day = '2099-01-01'; q.b = 0; });
     const m0 = await ev(() => window.__paw.qt.S().min); const L = await fullRun(15);
     ok(L.give === 0 && (await ev(() => window.__paw.qt.S().min)) === m0 + 15 && (await ev(() => window.__paw.qt.S().day)) === '2099-01-01', 'jstISO() < S.qt.day: no Bond, the 15 minutes count, the day stays: ' + JSON.stringify(L));
+    ok(L.full && await ev(() => /Today's quiet-time Bond is all given\. The minutes and dreams still count\./.test(document.querySelector('.qt-endpop .qt-full').textContent)), 'and the end card says so kindly with the existing "all given" line (no new text)');
     await closeEnd();
     await ev(() => { const q = window.__paw.qt.S(); q.day = '2000-01-01'; q.b = 10; });
     const L2 = await fullRun(15);
     ok(L2.give === 3 && (await ev(() => window.__paw.qt.S().day === window.__paw.rh.jst() && window.__paw.qt.S().b === 3)), 'a new Japan day by the end: the gift counts for the end\'s day: ' + JSON.stringify(L2));
+    await closeEnd();
+    // a run over 00:00 JST: the daily bonuses' day (S.daily) is still yesterday's when the run ends
+    await clock0(); await startRun(15);
+    const d0 = await ev(() => { const S = window.__paw.S; S.daily.day = '2000-01-01'; return window.__paw.qt.days(); });
+    await adv(15 * 60000 + 500); await ev(() => window.__paw.qt.step()); await endCard();
+    ok(await t.until(() => window.__paw.qt.days() > 0 && window.__paw.S.daily.day === window.__paw.rh.jst() && [...document.querySelectorAll('#toasts .toast')].some((e) => /A new day in town!/.test(e.textContent)), null, 5000) && (await ev(() => window.__paw.qt.days())) === d0 + 1, 'a run over 00:00 JST: after the end the tick brings the new day, its "A new day in town!" toast and day:new { real: true } once');
     await closeEnd();
   }
 
@@ -298,7 +343,7 @@ run('v235_quiet', async (t) => {
   {
     const plain = await ev(() => window.__paw.S.dog.key !== 'mutt'), mul = plain ? 1 : 1.1;
     for (const [len, raw] of [[15, 3], [25, 5], [50, 10]]) {
-      await newDay();
+      await newDay(); await wishAll('pet'); // V235.md 0.2: quiet time pays no coins; a nap wish pays its own coins as itself (the row after this loop)
       const s0 = await ev(() => { const S = window.__paw.S; S.dog.stats.energy = 30; return { pts: S.bond.pts, coins: S.coins, q: JSON.parse(JSON.stringify(S.qt)), acts: window.__paw.qt.acts().length }; });
       const L = await fullRun(len); await t.sleep(300);
       const s1 = await ev(() => { const S = window.__paw.S; return { pts: S.bond.pts, coins: S.coins, q: S.qt, e: S.dog.stats.energy, acts: window.__paw.qt.acts() }; });
@@ -308,7 +353,50 @@ run('v235_quiet', async (t) => {
       ok(s1.acts.length === s0.acts + 1 && s1.acts[s1.acts.length - 1].quiet === 1 && s1.acts[s1.acts.length - 1].ids.length >= 1, `${len} minutes: the nap counted once (trackAct nap, quiet: 1)`);
       await closeEnd();
     }
-    await newDay();
+    sec('E. a nap wish: the quiet gift stays 10 raw a Japan day; the wish adds its own normal reward (as Care > Nap does), once');
+    {
+      await newDay(); await wishAll('nap');
+      const w0 = await ev(() => { const S = window.__paw.S; S.dd.wish.coins = 0; return { pts: S.bond.pts, coins: S.coins }; });
+      const L = await fullRun(50); await t.sleep(2200); // the wish's reward lands 1.2 s after the nap act
+      const w1 = await ev(() => { const S = window.__paw.S; return { pts: S.bond.pts, coins: S.coins, b: window.__paw.qt.S().b, done: !!window.__paw.dd.wish().done, wc: S.dd.wish.coins }; });
+      const gift = Math.max(1, Math.round(10 * 3 * mul)), wish = Math.max(1, Math.round(2 * 3 * mul)); // the wish: addBond(2) when its action gave no Bond of its own (a plain nap gives none)
+      ok(L.give === 10 && w1.b === 10 && w1.done && w1.pts - w0.pts === gift + wish, `the quiet gift 10 raw (meter +${gift}) and the nap wish its own +${wish}, not the gift again: +${w1.pts - w0.pts} ` + JSON.stringify(w1));
+      ok(w1.coins - w0.coins === w1.wc && w1.wc === await ev(() => window.__paw.dd.coin), 'the only coins are the wish\'s own (its usual DD_COIN inside the day\'s wish cap); quiet time itself adds none: ' + JSON.stringify([w0.coins, w1.coins, w1.wc]));
+      await closeEnd();
+    }
+
+    sec('E. a nap already on: quiet time at the same place counts no second nap');
+    {
+      await newDay(); await wishAll('pet');
+      await ev(() => { window.__paw.S.dog.stats.energy = 30; window.__paw.yv.care(); }); await t.until(() => !!document.querySelector('#dock [data-care="sleep"]'), null, 3000);
+      await ev(() => document.querySelector('#dock [data-care="sleep"]').click()); await t.until(() => window.__paw.S.sleeping, null, 3000);
+      const a0 = await ev(() => window.__paw.qt.acts().length), n0 = await ev(() => window.__paw.qt.S().n);
+      await clock0(); await startRun(15, 'yard');
+      ok(await ev(() => window.__paw.qt.S().run.nap === 0), 'the run knows the dog was already napping (run.nap 0)');
+      await adv(15 * 60000 + 500); await ev(() => window.__paw.qt.step()); await endCard();
+      const N = await ev(() => ({ acts: window.__paw.qt.acts().length, n: window.__paw.qt.S().n, last: window.__paw.qt.last() }));
+      ok(N.acts === a0 && !N.last.act && N.last.give === 3 && N.n === n0 + 1, 'no second nap act for the same sleep (the Bond gift and the minutes as usual) ' + JSON.stringify(N));
+      await closeEnd();
+    }
+
+    sec('E. "Another quiet time" right after a Bond level: the Bond card shows first, then the run starts');
+    {
+      await newDay(); await wishAll('pet');
+      await ev(() => { const S = window.__paw.S; S.bond.level = 5; S.bond.pts = 995; });
+      await fullRun(15);
+      ok(await ev(() => window.__paw.S.bond.level) === 6, 'the run lifted Bond to 6 (the card waits behind the end card)');
+      await t.p.click('#modal .qt-endpop .qt-again');
+      const seen = { lu: 0 };
+      for (let i = 0; i < 40 && !(await ev(() => window.__paw.qt.held())); i++) {
+        const m = await ev(() => { const p = document.querySelector('#modal:not([hidden]) .panel'); if (!p) return ''; const lu = !!p.querySelector('#luOk'); const b = p.querySelector('#luOk, #lvOk, .foot .btn.yes, .x'); if (b) b.click(); return lu ? 'lu' : p.className; });
+        if (m === 'lu') seen.lu++;
+        await t.sleep(300);
+      }
+      ok(seen.lu === 1 && await ev(() => window.__paw.qt.held() && window.__paw.qt.S().run.len === 15 && !window.__paw.qt.again()), 'the Bond 6 card came first, and after it closed the next 15-minute run started by itself ' + JSON.stringify(seen));
+      await ev(() => window.__paw.qt.end()); await endCard(); await closeEnd(); await clock0();
+    }
+
+    await newDay(); await wishAll('pet');
     const a = await fullRun(50); await closeEnd(); const b = await fullRun(50);
     ok(a.give === 10 && b.give === 0 && b.full && await ev(() => /Today's quiet-time Bond is all given\. The minutes and dreams still count\./.test(document.querySelector('.qt-endpop').textContent)), 'two 50-minute runs in a day: 10, then 0 with the kind "all given" line');
     await closeEnd();
@@ -376,8 +464,11 @@ run('v235_quiet', async (t) => {
     await t.closeX(); await t.modalGone();
 
     sec('F. all 12 dreams: the Dream Jar once ([art])');
-    const J = await ev(() => { const P = window.__paw, q = P.qt.S(); q.dr = P.qt.DREAMS.slice(); q.jar = ''; const has = !!(window.PawArt && typeof PawArt.prop === 'function' && /<svg/.test(PawArt.prop('qtjar', {}) || '') && !/>\?</.test(PawArt.prop('qtjar', {}) || '')); const a = P.qt.jar(), b = P.qt.jar(); return { has, a, b, jar: q.jar, dec: P.S.decor && P.S.decor['Dream Jar'] }; });
-    if (J.has) ok(J.a && !J.b && !!J.jar && J.dec && J.dec.out && Array.isArray(J.dec.at), '[art] the full book gives the Dream Jar once, placed in the house: ' + JSON.stringify(J));
+    const J = await ev(() => { const P = window.__paw, q = P.qt.S(); q.dr = P.qt.DREAMS.slice(); q.jar = ''; const has = !!(window.PawArt && typeof PawArt.prop === 'function' && /<svg/.test(PawArt.prop('qtjar', {}) || '') && !/>\?</.test(PawArt.prop('qtjar', {}) || '')); const a = P.qt.jar(), b = P.qt.jar(); const dec = P.S.decor && P.S.decor['Dream Jar'], box = dec && Array.isArray(dec.at) ? P.ho.drawBox('Dream Jar') : null, keep = P.ho.keep('house', 'Dream Jar'), hit = (u, v) => u[0] < v[0] + v[2] && v[0] < u[0] + u[2] && u[1] < v[1] + v[3] && v[1] < u[1] + u[3]; return { has, a, b, jar: q.jar, dec, box, on: box ? keep.filter((k) => hit(box, k)) : null, row: P.home.specs['Dream Jar'].at }; });
+    if (J.has) {
+      ok(J.a && !J.b && !!J.jar && J.dec && J.dec.out && Array.isArray(J.dec.at), '[art] the full book gives the Dream Jar once, placed in the house: ' + JSON.stringify(J.dec));
+      ok(J.box && !J.on.length && J.dec.at[1] === J.row[1] && Math.abs(J.dec.at[0] - J.row[0]) <= 120, '[art] its first place: on the floor line of its row spot (beside the Moon Lamp; the row spot itself is the dog\'s bed), clear of the bed and every kept box, not at the back left over the bookshelf: ' + JSON.stringify({ at: J.dec.at, row: J.row, on: J.on }));
+    }
     else ok(!J.a && !J.jar && !J.dec, 'world Q is not in yet: the Dream Jar waits (S.qt.jar stays empty)');
   }
 
