@@ -362,3 +362,8 @@ TODO(native): place names: "Lapangan Latihan" (Training Ground), "Kolam Ciprat" 
 TODO(native): agility words: "lintasan agility", "roset" (as in "Roset Parade"), "Tiang slalom", "Palang lompat", "Ban", "Meja jeda", "Ayo!" for the Go! button.
 TODO(native): "berendam" for the dog paddle (Paddle button and mission), "Bola apung" for float fetch, "Rompi Pelampung Anjing" for the Doggy Life Vest, "anak tangga" for the pool step and "tanjakan" for the ramp.
 TODO(native): `pool.splsh` and the pool lines use "byur" for the splash sound, `pool.sprink_hint` "Ciprat, ciprat!".
+
+## v2.35 "Quiet time"
+
+`qt.*`, `nw.v235.*`, `data.hm_decor.dream_jar.*`: Quiet time **Waktu Tenang**, Dream book **Buku Mimpi**, Dream Jar **Toples Mimpi** (feature names, every word capitalized; also in the glossary `terms`). Minutes "mnt" on buttons.
+- TODO(native): "Toples Mimpi" for a glass jar.

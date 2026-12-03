@@ -453,3 +453,8 @@ The site translation (`site/i18n/zh-Hans.json`, v2.14 phase 1b). Item words used
 - TODO(native): 海崖步道 for Seaside Cliffs Run (悬崖 avoided as a little scary). Natural?
 - TODO(native): `ground.herd_3` 好一群小羊 (the herding dog calls the pack its flock).
 - TODO(native): `ground.play_3` 趴下翘屁股 for the play bow: kid-friendly?
+
+## v2.35 "Quiet time"
+
+`qt.*`, `nw.v235.*`, `data.hm_decor.dream_jar.*`: Quiet time **安静时光**, Dream book **美梦本**, Dream Jar **美梦罐** (also in the glossary `terms`). Keep going in the wake question is 继续睡.
+- TODO(native): 美梦本 for Dream book (alternative 梦梦本).
