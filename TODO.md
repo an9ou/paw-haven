@@ -240,3 +240,5 @@ Logged by the v2 build agents (Paw Haven Studio). Fixed items say which version 
 - [ ] `v16`: "show-off combo x3: +0 coins" and "Town notice goal: 3 tricks shown in the Square" are red on `main` too (measured 3 Dec, same two rows). Find out whether it is the day of the week or the December market. `game/test_v16.js`
 - [ ] `v211_dogs`: 62 of 400,328 rows red with no dog art changed since v2.34 (`dogs/` is the same on `main`); the log does not name the rows. Print the failing rows, then judge.
 - [ ] `v25_fixes_a`: the Kibble Corner row "span.track Hunger 44 px out" failed twice inside the full run and passed 3 of 3 alone: a meter measured while it still moves. Wait for the meter to settle in the test.
+- [ ] `phone_shell`: stops at the Journal step ("waitForSelector .panel.journal" times out) on `main` too (measured 4 Dec), every run; it was only flaky before. `game/test_phone_shell.js`
+- [ ] `i18n_fit`: the Bond level number in the HUD can be measured 3 px clipped while the meter does its bump (`.bond.jf-hit`; seen once in Thai at 393 on the Quiet time end card, gone on a rerun). Let the audit wait for the bump to end. `game/fit_lib.js`
