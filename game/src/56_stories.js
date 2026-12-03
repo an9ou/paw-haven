@@ -377,7 +377,7 @@ function stTick() {
   if (!stReady() || ['title', 'adopt'].includes(cur.mode) || !titleEl.hidden) return;
   ST.n++;
   if (ST.n % 5 === 2) stStarTick(false);
-  if (cur.mode === 'yard' && modal.hidden && !busy && ST.n % 5 === 4 && !ST.hold) stLetters(false); // ST.hold: a test drives the letters itself
+  if (cur.mode === 'yard' && modal.hidden && !busy && !gameHeld() && ST.n % 5 === 4 && !ST.hold) stLetters(false); // v2.35: never during a quiet-time run // ST.hold: a test drives the letters itself
 }
 setInterval(() => { try { stTick(); } catch (e) { console.warn('st tick', e); } }, 1000);
 on('game:ready', () => { ST.n = 0; });

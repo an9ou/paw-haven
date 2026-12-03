@@ -231,7 +231,7 @@ setInterval(() => {
   if (!S || !S.missions || !S.missions.wk || cur.mode === 'title' || !ms2On()) return; // off (MS2_LIVE): no board, no letter
   try {
     if (S.missions.wk.w !== ms2WeekKey()) { msWeekRoll(); msHudSync(); } // a new Monday board lights the soft dot at once
-    if (S.missions.wk.lt && cur.mode === 'yard' && modal.hidden && !busy) msWeekLetter(false);
+    if (S.missions.wk.lt && cur.mode === 'yard' && modal.hidden && !busy && !gameHeld()) msWeekLetter(false); // v2.35: never during a quiet-time run
   } catch (e) { console.warn('week', e); }
 }, 2000);
 function mswExpose() {

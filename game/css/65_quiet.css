@@ -1,0 +1,105 @@
+/* v2.35 Quiet time (tag qt, V235.md 3; 62_quiet.js). The running screen #qtLayer sits over the live scene in #stage (stage class qt-on): it hides the
+   HUD, the phone bar, the dock, the toasts and the chips by CSS only (nothing is removed). Phone rules under html[data-layout="phone"] (PHONE.md):
+   taps 44 px, text 15 px, nothing under the phone bar or the safe area. */
+#stage.qt-on #hud,#stage.qt-on #bar,#stage.qt-on #dock,#stage.qt-on #toasts,#stage.qt-on #bubble,#stage.qt-on #trainPanel,#stage.qt-on #qtBrk,
+#stage.qt-on #view > :not(svg),#stage.qt-on #gdLayer{display:none!important}
+#stage.qt-on #modal{bottom:0}
+#qtLayer{position:absolute;inset:0;z-index:18;display:flex;flex-direction:column;align-items:center;gap:6px;box-sizing:border-box;
+  padding:10px 16px max(14px,env(safe-area-inset-bottom));color:var(--ink);font-family:var(--font-read)}
+#qtLayer .qt-top{width:100%;max-width:760px;display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;z-index:2}
+#qtLayer .qt-lbl{font-family:var(--font-hand);font-weight:700;font-size:26px;line-height:1.1;padding:2px 12px;border-radius:12px;background:rgba(255,251,243,.82);
+  border:2px solid rgba(91,61,50,.55)}
+#qtLayer .qt-dimb{width:48px;height:48px;--wash:var(--w-lilac)}
+#qtLayer .qt-dimb svg{width:30px;height:30px}
+#qtLayer .qt-card{position:relative;z-index:2;width:330px;height:330px;flex:none;display:grid;place-items:center;border-radius:50%;
+  filter:drop-shadow(0 3px 0 rgba(91,61,50,.18))}
+#qtLayer .qt-ring{position:absolute;inset:0}
+#qtLayer .qt-ring svg{width:100%;height:100%;display:block}
+#qtLayer .qt-dig{position:relative;font-family:var(--font-hand);font-weight:700;font-size:110px;line-height:1;font-variant-numeric:tabular-nums;
+  letter-spacing:1px;color:var(--ink);white-space:nowrap}
+#qtLayer .qt-pz{position:absolute;left:0;right:0;bottom:22%;text-align:center;font-size:20px;font-weight:700}
+#qtLayer .qt-hint{position:relative;z-index:2;margin:0;max-width:300px;text-align:center;font-size:15px;padding:2px 10px;border-radius:10px;background:rgba(255,251,243,.85)}
+#qtLayer .qt-btns{margin-top:auto;position:relative;z-index:2;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+#qtLayer .qt-btns .btn{min-width:150px;min-height:50px;font-size:19px}
+#qtLayer .qt-bubs{position:absolute;inset:0;z-index:2;pointer-events:none}
+#qtLayer .qt-bub{position:absolute;animation:qtRise 1.2s ease-out both;transition:opacity 1.2s ease}
+#qtLayer .qt-bub.out{opacity:0}
+#qtLayer .qt-bubart,#qtLayer .qt-bubin{position:absolute;display:block}
+#qtLayer .qt-bubart{inset:0}
+#qtLayer .qt-bubart svg,#qtLayer .qt-bubin svg{width:100%;height:100%;display:block;overflow:visible}
+@keyframes qtRise{from{opacity:0;transform:translateY(26px) scale(.85)}to{opacity:1;transform:none}}
+@keyframes qtFade{from{opacity:0}to{opacity:1}}
+html[data-motion="off"] #qtLayer .qt-bub{animation:qtFade .8s ease both}
+@media (prefers-reduced-motion:reduce){html:not([data-motion="on"]) #qtLayer .qt-bub{animation:qtFade .8s ease both}}
+/* Dim: music only. A near-black veil (a tap anywhere brightens), the digits grey, the bubbles kept, the buttons hidden */
+#qtLayer .qt-veil{position:absolute;inset:0;z-index:1;border:0;margin:0;padding:0;background:rgba(8,10,22,.9);cursor:pointer;border-radius:0}
+#qtLayer.dim .qt-top,#qtLayer.dim .qt-btns,#qtLayer.dim .qt-hint{visibility:hidden}
+#qtLayer.dim .qt-card{pointer-events:none;filter:none}
+#qtLayer.dim .qt-ring{opacity:0}
+#qtLayer.dim .qt-dig{color:#8C90A8}
+#qtLayer.dim .qt-pz{color:#8C90A8}
+/* phones (360 x 640 first) */
+html[data-layout="phone"] #qtLayer{padding:8px 12px max(12px,env(safe-area-inset-bottom));gap:4px}
+html[data-layout="phone"] #qtLayer .qt-lbl{font-size:21px}
+html[data-layout="phone"] #qtLayer .qt-card{width:212px;height:212px}
+html[data-layout="phone"] #qtLayer .qt-dig{font-size:64px}
+html[data-layout="phone"] #qtLayer .qt-pz{font-size:16px;bottom:20%}
+html[data-layout="phone"] #qtLayer .qt-btns{gap:10px;width:100%}
+html[data-layout="phone"] #qtLayer .qt-btns .btn{flex:1;min-width:0;max-width:180px;min-height:48px;font-size:17px}
+@media (max-height:520px){#qtLayer .qt-card{width:230px;height:230px}#qtLayer .qt-dig{font-size:72px}}
+
+/* the start sheet */
+.qt-pop .qt-sheet{display:flex;flex-direction:column;gap:8px}
+.qt-pop .qt-head{display:flex;align-items:center;gap:12px}
+.qt-pop .qt-face{flex:none;width:72px;height:72px;display:block}
+.qt-pop .qt-face svg{width:100%;height:100%;display:block}
+.qt-pop .qt-lead{margin:0;line-height:1.3}
+.qt-pop .qt-lens,.qt-pop .qt-where{display:flex;gap:8px}
+.qt-pop .qt-len{flex:1;min-height:52px;font-family:var(--font-hand);font-weight:700;font-size:24px;padding:4px 6px}
+.qt-pop .qt-chip{flex:1;min-height:44px;padding:4px 8px}
+.qt-pop [aria-pressed="true"]{--wash:var(--w-lilac);box-shadow:inset 0 0 0 3px var(--ink);font-weight:700}
+.qt-pop .qt-awake{min-height:44px;display:flex;align-items:center;gap:8px}
+.qt-pop .qt-awake input{width:22px;height:22px}
+.qt-pop .qt-go{width:100%;min-height:52px}
+.qt-pop .qt-mins{margin:0;text-align:center}
+.qt-pop .qt-dreamsbtn{width:100%;min-height:48px;display:flex;align-items:center;gap:10px;text-align:left}
+.qt-pop .qt-dreamsbtn > span:nth-child(2){flex:1}
+.qt-pop .qt-dbic{width:34px;height:30px;flex:none;display:block}
+.qt-pop .qt-dbic svg{width:100%;height:100%;display:block}
+.qt-pop .qt-chev{font-size:24px;line-height:1}
+.qt-pop .qt-away{align-items:center;text-align:center}
+.qt-pop .qt-away p{margin:0}
+.qt-pop .qt-away .btn{min-height:48px}
+html[data-layout="phone"] .qt-pop .qt-sheet{gap:7px}
+html[data-layout="phone"] .qt-pop .qt-face{width:58px;height:58px}
+html[data-layout="phone"] .qt-pop .qt-lead{font-size:16px}
+html[data-layout="phone"] .qt-pop .qt-len{min-height:48px;font-size:22px}
+/* the stop question, the break card */
+.qt-ask .qt-q,.qt-brkpop .qt-q{margin:4px 0;font-size:19px;line-height:1.35}
+.qt-ask .foot .btn,.qt-brkpop .foot .btn{min-height:48px}
+/* the end card */
+.qt-endpop .qt-end{text-align:center}
+.qt-endpop .qt-endart{position:relative;display:inline-block;width:120px;height:100px;margin:2px 0 4px}
+.qt-endpop .qt-endart > svg{width:100%;height:100%;display:block}
+.qt-endpop .qt-endring{position:absolute;right:-30px;top:-6px;width:42px;height:42px;animation:qtSpark 1.4s ease-out both}
+.qt-endpop .qt-endring svg{width:100%;height:100%;display:block}
+@keyframes qtSpark{0%{transform:scale(.4) rotate(-40deg);opacity:0}60%{transform:scale(1.15) rotate(8deg);opacity:1}100%{transform:none;opacity:1}}
+html[data-motion="off"] .qt-endpop .qt-endring{animation:none}
+.qt-endpop .qt-end p{margin:4px 0;line-height:1.35}
+.qt-endpop .qt-dline{font-weight:700}
+.qt-endpop .foot{flex-wrap:wrap;gap:8px}
+.qt-endpop .foot .btn{min-height:46px}
+/* the short break's chip, under the top bar */
+#qtBrk{position:absolute;left:50%;transform:translateX(-50%);z-index:6;padding:3px 14px;border-radius:14px;background:var(--paper);border:2px solid var(--ink);
+  font-family:var(--font-hand);font-weight:700;font-size:21px;color:var(--ink);font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
+/* the Dream book */
+.qt-dreams .qt-bookn{margin:0 0 8px}
+.qt-dreams .qt-book{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.qt-dreams .qt-tile{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:8px 6px;border:2px dashed var(--graph);border-radius:14px 12px 16px 10px}
+.qt-dreams .qt-tile.got{border-style:solid;border-color:var(--ink);background:var(--w-cream)}
+.qt-dreams .qt-tart{width:64px;height:54px;display:block}
+.qt-dreams .qt-tart svg{width:100%;height:100%;display:block}
+.qt-dreams .qt-tline{font-size:15px;line-height:1.2}
+.qt-dreams .qt-tile:not(.got) .qt-tline{color:var(--muted)}
+html[data-layout="phone"] .qt-dreams .qt-book{grid-template-columns:repeat(3,1fr);gap:8px}
+html[data-layout="phone"] .qt-dreams .qt-tart{width:52px;height:44px}

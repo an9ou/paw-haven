@@ -836,7 +836,7 @@ function frInviteTry() {
   if (!FR.invite || FR.inviteShown) return;
   if (cur.mode !== 'yard' || (titleEl && !titleEl.hidden)) return; // never over a walk, a minigame or the title
   if (frGuideHold()) return;
-  if (!modal.hidden) return;
+  if (!modal.hidden || gameHeld()) return; // v2.35: never over a quiet-time run
   FR.inviteShown = true; FR.wantAdd = true; if (typeof fiLinkKeep === 'function') fiLinkKeep(); frOpen();
 }
 

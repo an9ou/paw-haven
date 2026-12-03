@@ -317,7 +317,7 @@ document.addEventListener('keydown', (e) => { if (SC.on && e.key === 'Escape') {
 
 /* ---------------- the automatic queue: never on top of anything ---------------- */
 function scCalmNow() {
-  if (!S || SC.on || document.hidden || !titleEl.hidden || !['yard', 'market'].includes(cur.mode) || !modal.hidden || busy) return false;
+  if (!S || SC.on || (typeof qtHold === 'function' && qtHold()) || document.hidden || !titleEl.hidden || !['yard', 'market'].includes(cur.mode) || !modal.hidden || busy) return false;
   if (typeof levelQueue !== 'undefined' && levelQueue.length) return false;
   if (typeof lvQueue !== 'undefined' && lvQueue.length) return false;
   if (typeof popOpen === 'function' && popOpen()) return false;

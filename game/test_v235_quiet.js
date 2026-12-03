@@ -1,0 +1,448 @@
+// v2.35 "Quiet time" (V235.md 11): a study and work timer, the dog naps beside you; a small capped Bond gift, no coins, nothing lost on a stop.
+//   W  the words (plain node): no pomodoro / streak / fail / quit / gave up in any qt.* or nw.v235.* string (the game file, the 12 language tables); no <text> in world Q
+//   A  migration: S.qt defaults, additive, S.v 1, bad runs become null; off (no prefs.qtTest): no tile, button, card, hold or news
+//   B  entry: the computer button (yard and house only), the Care card, the phone More tile (after Journal), the taps to a run, away from home, the tour, prefs
+//   C  running: the screen and the sleeping dogs, the hold (stats, clock, potty), everything due at once waits, the music place, Dim, the keys
+//   D  the clock: a reload, a hidden tab, ended while closed, pause, paused an hour, a clock turned back, the forward-only Japan day
+//   E  the gift: 3 / 5 / 10 raw Bond, the day's cap, a stop at 12 minutes, under 5 minutes, the nap once, no coins, Energy 100, the minutes
+//   F  keepsakes: dream bubbles at 4 / 12 / 20 / 30 / 40 minutes, new ones capped, the Dream book, the Dream Jar ([art]), the diary line, a new month
+//   G  What's new: the 2.35 entry first and opened once
+//   P  phone (iPhone 15 at 360 x 640): every screen fits, 44 px taps, the digits in view, nothing under the phone bar
+// Rows marked [art] check world Q (part B) once it is in; before that they check the fallbacks. QT_SHOTS=<dir> writes screenshots there (never into the repo).
+const { run, URL } = require('./test_lib'); const path = require('path'); const fs = require('fs');
+const ROOT = path.join(__dirname, '..');
+const SHOTS = process.env.QT_SHOTS || null;
+const PREFS = { qtTest: true, ddTest: true };
+const BAD = /pomodoro|streak|fail|quit|gave up/i;
+
+function wordsNode() {
+  const out = { fails: [], n: 0 };
+  const rd = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const src = rd('game/src/62_quiet.js'), re = /tt\('((?:qt|nw\.v235)\.[a-z0-9_.]+)', ('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/g; let m;
+  const news = rd('game/src/49c_news.js');
+  for (const s of [src, news]) { re.lastIndex = 0; while ((m = re.exec(s))) { out.n++; if (BAD.test(m[2]) || BAD.test(m[1])) out.fails.push(m[1] + ': ' + m[2].slice(0, 80)); } }
+  if (/pomodoro/i.test(src) || /pomodoro/i.test(rd('game/css/65_quiet.css'))) out.fails.push('the word pomodoro in the quiet-time files');
+  const I = path.join(ROOT, 'game/i18n'); fs.readdirSync(I).filter((f) => /\.json$/.test(f)).forEach((f) => {
+    let J = {}; try { J = JSON.parse(fs.readFileSync(path.join(I, f), 'utf8')); } catch (e) { out.fails.push(f + ' does not parse'); return; }
+    Object.keys(J).forEach((k) => { if (/^qt\.|^nw\.v235\.|^data\.[a-z_]+\.dream_jar\./.test(k)) { out.n++; if (BAD.test(String(J[k]))) out.fails.push(f + ' ' + k); } });
+  });
+  const art = 'world/pawart_world_q.js'; out.art = fs.existsSync(path.join(ROOT, art));
+  if (out.art && /<text\b/.test(rd(art))) out.fails.push(art + ' holds a <text>');
+  return out;
+}
+
+run('v235_quiet', async (t) => {
+  const { ok, sec, ev } = t; const errs = [];
+  const shot = async (name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await t.sleep(450); await t.p.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+  const hook = () => t.until(() => !!(window.__paw && window.__paw.qt && window.__paw.fw), null, 8000);
+  const fresh = async (o, patch) => {
+    await t.newGame(Object.assign({ prefs: PREFS }, o || {}), Object.assign({ bond: { level: 10, pts: 6000 }, coins: 500 }, patch || {}));
+    t.p.on('pageerror', (e) => errs.push(e.message)); await hook();
+    if (o && o.device) { await t.p.setViewportSize({ width: 360, height: 640 }); await t.sleep(500); }
+    await ev(() => { const S = window.__paw.S; S.glowUntil = -1; S.pupUntil = -1; });
+  };
+  const adv = (ms) => ev((ms) => { const Q = window.__paw.qt; const off = Q.now() - Date.now(); Q.now(off + ms); }, ms); // the quiet-time clock moves on (a test offset)
+  const clock0 = () => ev(() => window.__paw.qt.now(0));
+  const startRun = async (len, where) => { await ev(([l, w]) => window.__paw.qt.start(l, w), [len, where || 'yard']); return t.until(() => window.__paw.qt.held(), null, 8000); };
+  const endCard = () => t.until(() => !window.__paw.qt.held() && !!document.querySelector('#modal .qt-endpop'), null, 6000);
+  const closeEnd = async () => { await ev(() => { const b = document.querySelector('#modal .qt-endpop .qt-ok'); if (b) b.click(); }); await t.until(() => !document.querySelector('#modal .qt-endpop'), null, 3000); await t.lu(); };
+  const fullRun = async (len, where) => { await clock0(); await startRun(len, where); await adv(len * 60000 + 500); await ev(() => window.__paw.qt.step()); await endCard(); return ev(() => window.__paw.qt.last()); };
+  const newDay = () => ev(() => { const q = window.__paw.qt.S(); q.day = ''; q.b = 0; });
+
+  /* ---------------- W ---------------- */
+  sec('W. the words (plain node): no pomodoro, streak, fail, quit or gave up; no <text> in the art');
+  { const W = wordsNode(); ok(W.n >= 40 && !W.fails.length, `${W.n} quiet-time strings are kind` + (W.fails.length ? ': ' + W.fails.slice(0, 6).join(' | ') : '')); console.log('  note: world/pawart_world_q.js ' + (W.art ? 'is in: no <text>' : 'is not drawn yet (part B): the screens use their fallbacks')); }
+
+  /* ---------------- A ---------------- */
+  sec('A. off for the older suites: no tile, button, card, hold or news');
+  await t.newGame({}, { bond: { level: 5, pts: 800 } }); await hook();
+  {
+    await t.sleep(1300);
+    const A = await ev(() => { const Q = window.__paw.qt; window.__paw.yv.care(); const card = !!document.querySelector('#dock [data-care="quiet"]'); return { on: Q.on, tile: Q.tile(), btn: !document.getElementById('qtBtn').hidden, card, held: Q.held(), open: Q.open(), news: window.__paw.nw.list().includes('2.35'), sQt: !!window.__paw.S.qt }; });
+    ok(!A.on && !A.tile && !A.btn && !A.card && !A.held && A.open === null && !A.news, 'qtOn() is false: no tile, no top-bar button, no Care card, no hold, no sheet, no 2.35 news ' + JSON.stringify(A));
+    ok(A.sQt, 'the save still has S.qt (the fields are additive and always there)');
+  }
+  await t.ctx.close();
+
+  sec('A. migration: S.qt defaults, nothing else changes, S.v 1, bad runs become null, freshState');
+  await fresh();
+  {
+    const M = await ev(() => {
+      const P = window.__paw, S = JSON.parse(JSON.stringify(P.S)); delete S.qt; const before = JSON.stringify(Object.assign({}, S, { lastReal: 0 }));
+      const m = P.fw.migrate(JSON.parse(JSON.stringify(S))), qt = m.qt; delete m.qt; const after = JSON.stringify(Object.assign({}, m, { lastReal: 0 }));
+      const A = JSON.parse(before), B = JSON.parse(after), diff = Object.keys(Object.assign({}, A, B)).filter((k) => JSON.stringify(A[k]) !== JSON.stringify(B[k]));
+      const bad = ['x', { id: 5, len: 7, end: 9 }, { id: NaN, len: 25, end: 9 }, { id: 100, len: 25, end: 50 }, [1, 2]].map((r) => P.qt.migrate({ qt: { run: r } }).qt.run);
+      const good = P.qt.migrate({ qt: { run: { id: 1000, len: 25, end: 1000 + 1500000, at: 'moon', dr: ['sock', 'nope'], pz: 'x' }, dr: ['sock', 'sock', 'zzz', 'ball'], mo: { '2026-12': 40, bad: 3 }, b: 99, extra: 1 } }).qt;
+      return { v: m.v, qt, diff, bad, good, live: P.S.qt };
+    });
+    const D0 = { run: null, day: '', b: 0, min: 0, n: 0, mo: {}, dr: [], nd: 0, ndDay: '', last: 0, jar: '' };
+    ok(M.v === 1 && JSON.stringify(Object.keys(M.qt).sort()) === JSON.stringify(Object.keys(D0).sort()) && Object.keys(D0).every((k) => JSON.stringify(M.qt[k]) === JSON.stringify(D0[k])) && !M.diff.length, 'migrate(): S.qt with its defaults, S.v 1, every other field the same' + (M.diff.length ? ': ' + M.diff.join(', ') : '') + ' ' + JSON.stringify(M.qt));
+    ok(M.bad.every((r) => r === null), 'bad runs (a string, len 7, NaN, end before the start, an array) become null');
+    ok(M.good.run && M.good.run.at === 'yard' && JSON.stringify(M.good.run.dr) === '["sock"]' && M.good.run.pz === 0 && JSON.stringify(M.good.dr) === '["sock","ball"]' && JSON.stringify(M.good.mo) === '{"2026-12":40}' && M.good.b === 10 && M.good.extra === 1, 'a good run is kept and cleaned, dreams only from the book (no repeats), the day cap clipped, an unknown field kept: ' + JSON.stringify(M.good));
+    ok(M.live && M.live.run === null && Array.isArray(M.live.dr), 'a new save has S.qt from freshState');
+  }
+
+  /* ---------------- B ---------------- */
+  sec('B. the computer: the moon button in the top bar (yard and house), two taps to a run; the Care card; prefs remembered');
+  {
+    ok(await t.until(() => !document.getElementById('qtBtn').hidden, null, 4000), 'the top-bar button shows in the yard');
+    ok(await ev(() => { const b = document.getElementById('qtBtn'), s = document.getElementById('stPcBtn'); return b.getAttribute('aria-label') === 'Quiet time' && (!s || s.nextElementSibling === b); }), 'it sits after the Share button, labelled "Quiet time"');
+    await shot('desk_yard');
+    await t.p.click('#qtBtn'); await t.p.waitForSelector('#modal .qt-pop #qtGo');
+    const SH = await ev(() => ({ lens: [...document.querySelectorAll('[data-qtlen]')].map((b) => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')), where: [...document.querySelectorAll('[data-qtwhere]')].map((b) => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')), go: document.getElementById('qtGo').textContent, mins: document.querySelector('.qt-mins').textContent, book: document.getElementById('qtDreamsBtn').textContent, lead: document.querySelector('.qt-lead').textContent }));
+    ok(SH.lens.join() === '15 min,25 min*,50 min' && SH.where.join() === 'In the yard*,Inside' && SH.go === 'Start 25 min' && /naps beside you while you study or work/.test(SH.lead), 'the start sheet: 15 / 25 / 50 (25 first), the yard (where the dog is), Start 25 min: ' + JSON.stringify(SH));
+    ok(/A new month of quiet time · All together: 0 min/.test(SH.mins) && /Dream book: 0 of 12/.test(SH.book), 'the minutes line and the Dream book row');
+    await shot('desk_sheet');
+    await t.p.click('#modal #qtGo');
+    ok(await t.until(() => window.__paw.qt.held() && !!document.querySelector('#qtLayer .qt-dig'), null, 4000), 'two taps (moon, Start) and the run is on screen');
+    await ev(() => window.__paw.qt.end()); await endCard(); await closeEnd();
+    await ev(() => window.__paw.qt.open()); await t.p.waitForSelector('#modal #qtGo');
+    await t.p.click('#modal [data-qtlen="15"]'); await t.p.click('#modal [data-qtwhere="house"]');
+    const pr = await ev(() => { const p = JSON.parse(localStorage.getItem('pawhaven_prefs_v1')); return [p.qtLen, p.qtWhere, document.getElementById('qtGo').textContent]; });
+    ok(pr[0] === 15 && pr[1] === 'house' && pr[2] === 'Start 15 min', 'the length and the place are remembered on the device (prefs): ' + JSON.stringify(pr));
+    await t.closeX(); await t.modalGone();
+    await ev(() => window.__paw.qt.open()); await t.p.waitForSelector('#modal #qtGo');
+    ok(await ev(() => document.querySelector('[data-qtlen="15"]').getAttribute('aria-pressed') === 'true' && document.querySelector('[data-qtwhere="house"]').getAttribute('aria-pressed') === 'true'), 'the sheet opens on them next time');
+    await t.closeX(); await t.modalGone();
+    await ev(() => window.__paw.yv.care()); await t.until(() => !!document.querySelector('#dock [data-care="quiet"]'), null, 3000);
+    ok(await ev(() => { const c = document.querySelector('#dock [data-care="quiet"]'), n = document.querySelector('#dock [data-care="sleep"]'); return !!c && n.nextElementSibling === c && /Quiet time/.test(c.textContent) && /nap and music/.test(c.textContent); }), 'the Care tray: a Quiet time card right after Nap');
+    await ev(() => document.querySelector('#dock [data-care="quiet"]').click());
+    ok(await t.until(() => !!document.querySelector('#modal .qt-pop #qtGo'), null, 3000), 'the Care card opens the start sheet');
+    await t.closeX(); await t.modalGone();
+    await t.home('house'); await t.sleep(1300);
+    ok(await ev(() => !document.getElementById('qtBtn').hidden), 'the button shows inside the house too');
+  }
+
+  sec('B. away from home: only "Go home", which walks home and opens the sheet again; hidden during the first-day tour');
+  {
+    await ev(() => { window.__paw.S.place = 'park'; window.__paw.go('yard'); }); await t.calm(); await t.sleep(1300);
+    ok(await ev(() => document.getElementById('qtBtn').hidden), 'no top-bar button away from home');
+    await ev(() => window.__paw.qt.open()); await t.p.waitForSelector('#modal .qt-away #qtHomeGo');
+    ok(await ev(() => /Quiet time happens at home\./.test(document.querySelector('.qt-away').textContent) && !document.getElementById('qtGo')), 'the sheet says it happens at home, with only Go home');
+    await t.p.click('#modal #qtHomeGo');
+    ok(await t.until(() => window.__paw.S.place === 'yard' && !!document.querySelector('#modal .qt-pop #qtGo'), null, 8000), 'Go home walks the dog home and the sheet opens again');
+    await t.closeX(); await t.modalGone();
+    const G = await ev(() => { const P = window.__paw, S = P.S, g0 = JSON.stringify(S.guide); P.qt.tour(true); S.guide = { step: 0 }; const r = { tile: P.qt.tile(), can: P.qt.can(), open: P.qt.open() }; S.guide = JSON.parse(g0); P.qt.tour(false); return r; });
+    ok(!G.tile && !G.can && G.open === null, 'during the first-day tour: no tile, no button, no sheet ' + JSON.stringify(G));
+  }
+  await t.ctx.close();
+
+  sec('B. phone: the More tile after Journal, three taps to a run');
+  await fresh({ device: 'iPhone 15' });
+  {
+    await t.p.click('#bar .act[data-act=more]'); await t.until(() => !!document.querySelector('#bar .barpop:not([hidden]) .act[data-act=quiet]'), null, 3000);
+    const T = await ev(() => [...document.querySelectorAll('#bar .barpop[data-pop="more"] .act')].map((b) => b.dataset.act));
+    ok(T.includes('quiet') && T[T.indexOf('quiet') - 1] === 'journal' && /Quiet time/.test(await ev(() => document.querySelector('#bar .act[data-act=quiet]').textContent)), 'the More tray has the Quiet time tile after Journal: ' + T.join(', '));
+    await shot('phone_more');
+    await t.p.click('#bar .barpop:not([hidden]) .act[data-act=quiet]'); await t.p.waitForSelector('#modal .qt-pop #qtGo');
+    await t.p.click('#modal #qtGo');
+    ok(await t.until(() => window.__paw.qt.held(), null, 4000), 'three taps (More, Quiet time, Start) and the run is on screen');
+    await ev(() => window.__paw.qt.end()); await endCard(); await closeEnd();
+  }
+  await t.ctx.close();
+
+  /* ---------------- C ---------------- */
+  sec('C. running: the screen over the live yard, the dogs asleep, the HUD, bar and dock hidden');
+  await fresh({ packCare: true });
+  {
+    // a second dog, for the pack nap
+    await ev(() => { const S = window.__paw.S, c = JSON.parse(JSON.stringify(S.dog)); c.id = 'qtpack1'; c.name = 'Pip'; c.sleeping = false; S.dogs.push(c); window.__paw.go('yard'); });
+    await t.calm(); await t.sleep(400);
+    ok(await startRun(25, 'yard'), 'a 25-minute run in the yard');
+    await t.sleep(1300);
+    const R = await ev(() => { const st = document.getElementById('stage'), vis = (id) => { const e = document.getElementById(id); return !!e && getComputedStyle(e).display !== 'none' && !e.hidden; }; const S = window.__paw.S; return { on: st.classList.contains('qt-on'), hud: vis('hud'), bar: vis('bar'), dock: vis('dock'), toasts: vis('toasts'), layer: !!document.getElementById('qtLayer'), dig: document.querySelector('#qtLayer .qt-dig').textContent, role: document.querySelector('#qtLayer .qt-dig').getAttribute('role'), aria: document.querySelector('#qtLayer .qt-dig').getAttribute('aria-label'), live: document.querySelector('#qtLayer [aria-live]'), lbl: document.querySelector('#qtLayer .qt-lbl').textContent, sleeping: S.sleeping, zzz: !!(document.getElementById('zzz') || {}).innerHTML, pack: S.dogs.filter((d) => d.id !== S.activeId).map((d) => d.sleeping), run: S.qt.run }; });
+    ok(R.on && R.layer && !R.hud && !R.bar && !R.dock && !R.toasts, 'stage.qt-on: the HUD, the bar, the dock and the toasts are hidden ' + JSON.stringify([R.hud, R.bar, R.dock, R.toasts]));
+    ok(/^2[45]:\d\d$/.test(R.dig) && R.role === 'timer' && /left$/.test(R.aria) && !R.live && R.lbl === 'Quiet time · 25 min', 'the digits (mm:ss, role timer, "… left", never aria-live) and the label: ' + R.dig + ' ' + R.aria);
+    ok(R.sleeping && R.zzz && R.pack.length && R.pack.every(Boolean), 'the dog sleeps (Zzz) and the pack is tucked in too: ' + JSON.stringify(R.pack));
+    ok(R.run && R.run.len === 25 && R.run.at === 'yard' && R.run.end - R.run.id === 25 * 60000 && R.run.pz === 0, 'the run in the save: { id, len, end, at, pz } ' + JSON.stringify(R.run));
+    ok(await ev(() => document.getElementById('qtBtn').hidden || getComputedStyle(document.getElementById('hud')).display === 'none'), 'no way into a second run while one is on');
+    await shot('desk_run');
+
+    sec('C. the hold: 3 minutes on, the stats, the game clock and potty stand still');
+    const s0 = await ev(() => { const S = window.__paw.S; S.dogs.forEach((d) => { d.stats.hunger = 70; d.stats.happy = 70; d.stats.clean = 70; }); return JSON.stringify({ st: S.dogs.map((d) => d.stats), g: S.gameMin, p: S.dog.potty }); });
+    await adv(3 * 60000); await ev(() => window.__paw.qt.step()); await t.sleep(3000);
+    const s1 = await ev(() => { const S = window.__paw.S; return JSON.stringify({ st: S.dogs.map((d) => d.stats), g: S.gameMin, p: S.dog.potty }); });
+    ok(s0 === s1, 'after 3 minutes (and 3 real seconds of the game loop) every dog\'s needs, S.gameMin and potty are unchanged');
+    const ctx = await ev(() => { const A = window.PawAudio; return { asked: window.__paw.qt.place(), known: !!(A && A.PLACES && A.PLACES.includes('quiet')), ctx: A && A.contexts ? A.contexts.slice(-3).map((c) => c.place) : [] }; });
+    ok(ctx.asked === 'quiet' && (!ctx.known || ctx.ctx.includes('quiet')), 'the music place is quiet in the yard (audioPlace; PawAudio.contexts once part C adds the place): ' + JSON.stringify(ctx));
+
+    sec('C. Dim on and off; the keys: Space pauses and goes on, Esc asks');
+    await t.p.click('#qtLayer .qt-dimb');
+    const Dm = await ev(() => { const L = document.getElementById('qtLayer'), v = L.querySelector('.qt-veil'); return { dim: L.classList.contains('dim'), veil: !v.hidden && getComputedStyle(v).backgroundColor, btns: getComputedStyle(L.querySelector('.qt-btns')).visibility, dig: getComputedStyle(L.querySelector('.qt-dig')).color, label: v.getAttribute('aria-label') }; });
+    ok(Dm.dim && /rgba\(8, 10, 22, 0\.9\)/.test(Dm.veil) && Dm.btns === 'hidden' && Dm.dig === 'rgb(140, 144, 168)' && Dm.label === 'Tap to brighten', 'Dim: the near-black veil, the buttons hidden, the digits grey: ' + JSON.stringify(Dm));
+    await shot('desk_dim');
+    await t.p.mouse.click(200, 600);
+    ok(await t.until(() => !document.getElementById('qtLayer').classList.contains('dim'), null, 2000), 'a tap anywhere brightens it');
+    await t.p.click('#qtLayer .qt-dimb'); await t.p.keyboard.press('a');
+    ok(await t.until(() => !document.getElementById('qtLayer').classList.contains('dim'), null, 2000) && await ev(() => window.__paw.qt.held()), 'any key brightens it too (and does nothing else)');
+    await t.p.keyboard.press('Space');
+    ok(await t.until(() => !!window.__paw.qt.S().run.pz && document.querySelector('#qtLayer .qt-pause').textContent === 'Go on' && !document.querySelector('#qtLayer .qt-pz').hidden, null, 2000), 'Space pauses (Go on, "Paused")');
+    await t.p.keyboard.press('Space');
+    ok(await t.until(() => !window.__paw.qt.S().run.pz && document.querySelector('#qtLayer .qt-pause').textContent === 'Pause', null, 2000), 'Space goes on');
+    await t.p.keyboard.press('Escape');
+    ok(await t.until(() => !!document.querySelector('#modal .qt-ask .qt-keep'), null, 2000), 'Esc asks first (3 minutes have run)');
+    const Q = await ev(() => ({ q: document.querySelector('.qt-ask .qt-q').textContent, b: [...document.querySelectorAll('.qt-ask .foot .btn')].map((b) => b.textContent) }));
+    ok(/^Wake \S+ now\? That was 3 minutes of quiet time\.$/.test(Q.q) && Q.b.join() === 'Keep going,Wake up', 'the stop question: kind, the minutes, Keep going / Wake up: ' + JSON.stringify(Q));
+    await shot('desk_stopq');
+    await t.p.keyboard.press('Escape');
+    ok(await t.until(() => !document.querySelector('#modal .qt-ask') && window.__paw.qt.held(), null, 2000), 'Esc on the question keeps going');
+    await t.p.keyboard.press('j'); await t.p.keyboard.press('w'); await t.sleep(400);
+    ok(await ev(() => window.__paw.qt.held() && document.getElementById('modal').hidden && window.__paw.mode === 'yard'), 'other shortcuts (j, w) are ignored during the run');
+
+    sec('C. everything due at once waits: nothing opens and no toast shows during the run; they come after the end card');
+    await ev(() => {
+      const P = window.__paw, S = P.S; P.nw.test(true); S.newsSeen = ''; P.wb.test(true); P.wb.away(5 * 3600e3);
+      P.a2.test(true); P.a2.force(true); P.a2.timing(0, 0); if (P.st) P.st.test(true);
+      P.fw.test(true); S.bond.level = 5; S.bond.pts = 1100; P.fw.bond(2000);
+      window.__qtSeen = { modal: 0, toast: 0, said: 0 };
+      window.__qtWatch = setInterval(() => { if (!document.getElementById('modal').hidden) window.__qtSeen.modal++; if ([...document.querySelectorAll('#toasts .toast')].some((e) => !e.classList.contains('tq') && e.isConnected && getComputedStyle(document.getElementById('toasts')).display !== 'none')) window.__qtSeen.toast++; if (!document.getElementById('bubble').hidden && getComputedStyle(document.getElementById('bubble')).display !== 'none') window.__qtSeen.said++; }, 100);
+      P.toast('A test toast during quiet time'); if (P.st) P.st.letters(true); try { if (P.yv) P.yv.gift('qtvis', P.rh.jst(), 'coins'); } catch (e) { /* no visitor gift today */ }
+    });
+    await t.sleep(6500);
+    const W1 = await ev(() => ({ seen: Object.assign({}, window.__qtSeen), q: window.__paw.S.qt.run && 1, held: window.__paw.qt.held(), queued: document.querySelectorAll('#toasts .toast.tq').length }));
+    await ev(() => clearInterval(window.__qtWatch));
+    ok(W1.held && W1.seen.modal === 0 && W1.seen.toast === 0 && W1.seen.said === 0 && W1.queued >= 1, 'for 6.5 s with What\'s new, the welcome page, the home screen tip, a Bond level, a story letter and toasts due: no sheet, no toast, no bubble (' + W1.queued + ' toasts wait) ' + JSON.stringify(W1.seen));
+    await ev(() => window.__paw.qt.end()); ok(await endCard(), 'the end card comes first');
+    await closeEnd().catch(() => {});
+    const after = await t.until(() => !document.getElementById('modal').hidden && !document.querySelector('.qt-endpop'), null, 12000);
+    const what = await ev(() => (document.querySelector('#modal .panel') || {}).className || '');
+    ok(after, 'after the end card the waiting sheets come in: ' + what);
+    await ev(() => { const P = window.__paw; P.nw.test(false); P.wb.test(false); P.a2.test(false); P.a2.force(false); P.fw.test(false); if (P.st) P.st.test(false); });
+    for (let i = 0; i < 8 && !(await ev(() => document.getElementById('modal').hidden)); i++) { await ev(() => { const b = document.querySelector('#modal #luOk, #modal #nwOk, #modal .foot .btn.yes, #modal .x'); if (b) b.click(); }); await t.sleep(500); }
+  }
+  await t.ctx.close();
+
+  sec('C. inside: the run in the house, the dog on its bed, the indoor calm music');
+  await fresh();
+  {
+    ok(await startRun(15, 'house') && await ev(() => window.__paw.S.place === 'house' && window.__paw.S.sleeping), 'a run inside walks the dog into the house first, then it naps');
+    const ctx = await ev(() => { const A = window.PawAudio; return A && A.contexts ? A.contexts.slice(-3).map((c) => c.place) : null; });
+    ok(await ev(() => window.__paw.qt.place()) === 'journal', 'inside the run asks for the journal place');
+    if (ctx) ok(ctx.includes('journal'), 'the music place inside is journal (calm, indoor): ' + ctx.join(', '));
+    await shot('desk_run_house');
+    await ev(() => window.__paw.qt.end()); await endCard(); await closeEnd();
+  }
+
+  /* ---------------- D ---------------- */
+  sec('D. the clock: pause 5 minutes, paused an hour, a clock turned back, a hidden tab');
+  {
+    await t.home('yard'); await clock0(); await startRun(25);
+    await adv(5 * 60000); await ev(() => window.__paw.qt.step()); await ev(() => window.__paw.qt.pause());
+    const l0 = await ev(() => window.__paw.qt.left()); await adv(5 * 60000); await ev(() => window.__paw.qt.step());
+    const l1 = await ev(() => window.__paw.qt.left());
+    ok(l0 === l1 && Math.abs(l0 - 20 * 60000) < 3000, 'paused for 5 minutes: no time passes (' + l0 + ', ' + l1 + ')');
+    await adv(61 * 60000); await ev(() => window.__paw.qt.step());
+    ok(await endCard(), 'paused an hour: the run ends by itself, kindly');
+    const L = await ev(() => window.__paw.qt.last());
+    ok(L.why === 'pause' && L.done === 5, 'with the minutes done (5): ' + JSON.stringify(L));
+    await closeEnd(); await clock0();
+    await startRun(25); await adv(-10 * 60000); await ev(() => window.__paw.qt.step());
+    ok(await ev(() => window.__paw.qt.left() === 25 * 60000 && document.querySelector('#qtLayer .qt-dig').textContent === '25:00'), 'the device clock turned back before the start: the full length shows');
+    const b0 = await ev(() => window.__paw.S.bond.pts); await ev(() => window.__paw.qt.end()); await endCard();
+    ok((await ev(() => window.__paw.qt.last())).done === 0 && (await ev(() => window.__paw.S.bond.pts)) === b0, 'and stopping then gives nothing extra');
+    await closeEnd(); await clock0();
+    await startRun(25);
+    await ev(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
+    await adv(10 * 60000); await t.sleep(300);
+    await ev(() => { delete document.hidden; delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); });
+    await t.sleep(400);
+    const dg = await ev(() => document.querySelector('#qtLayer .qt-dig').textContent);
+    ok(/^1[45]:\d\d$/.test(dg), 'hidden for 10 minutes: the digits read the right time on the way back: ' + dg);
+    await ev(() => window.__paw.qt.end()); await endCard(); await closeEnd(); await clock0();
+  }
+
+  sec('D. the forward-only Japan day: a later day already given (no Bond, the minutes count); a day change in the run (the gift goes to the end\'s day)');
+  {
+    await ev(() => { const q = window.__paw.qt.S(); q.day = '2099-01-01'; q.b = 0; });
+    const m0 = await ev(() => window.__paw.qt.S().min); const L = await fullRun(15);
+    ok(L.give === 0 && (await ev(() => window.__paw.qt.S().min)) === m0 + 15 && (await ev(() => window.__paw.qt.S().day)) === '2099-01-01', 'jstISO() < S.qt.day: no Bond, the 15 minutes count, the day stays: ' + JSON.stringify(L));
+    await closeEnd();
+    await ev(() => { const q = window.__paw.qt.S(); q.day = '2000-01-01'; q.b = 10; });
+    const L2 = await fullRun(15);
+    ok(L2.give === 3 && (await ev(() => window.__paw.qt.S().day === window.__paw.rh.jst() && window.__paw.qt.S().b === 3)), 'a new Japan day by the end: the gift counts for the end\'s day: ' + JSON.stringify(L2));
+    await closeEnd();
+  }
+
+  sec('D. reload with 10 minutes left: the run comes back, the needs held (applyAway); ended while closed: the end card and the gifts once');
+  {
+    const json = await ev(() => {
+      const S = JSON.parse(localStorage.getItem('pawhaven_proto_v1')), now = Date.now();
+      S.qt.run = { id: now - 15 * 60000, len: 25, end: now + 10 * 60000, at: 'yard', pz: 0, left: 0, dr: [], nap: 1, mk: 0 }; S.qt.day = ''; S.qt.b = 0;
+      S.sleeping = true; S.place = 'yard'; S.lastReal = now - 14 * 60000; S.dogs.forEach((d) => { d.stats.hunger = 70; d.stats.happy = 70; d.stats.clean = 70; }); return JSON.stringify(S);
+    });
+    const g0 = JSON.parse(json).gameMin;
+    await t.ctx.close(); await t.mk({ prefs: PREFS, storage: { pawhaven_proto_v1: json } }); await t.p.goto(URL); await t.p.waitForSelector('#tContinue'); await t.p.click('#tContinue'); await t.untilMode('yard'); t.p.on('pageerror', (e) => errs.push(e.message)); await hook();
+    ok(await t.until(() => window.__paw.qt.held(), null, 4000), 'after the reload the run is back on screen');
+    const R = await ev(() => ({ left: window.__paw.qt.left(), dig: document.querySelector('#qtLayer .qt-dig').textContent, st: window.__paw.S.dog.stats, g: window.__paw.S.gameMin }));
+    ok(Math.abs(R.left - 10 * 60000) <= 2500 && /^(10:00|09:5\d)$/.test(R.dig), '10:00 left (+-2 s): ' + R.dig);
+    ok(R.st.hunger === 70 && R.st.happy === 70 && R.st.clean === 70 && R.g - g0 < 2, 'the 14 minutes away were inside the run: no drop, no game time ' + JSON.stringify([R.st.hunger, R.st.happy, R.st.clean, R.g - g0]));
+    await ev(() => window.__paw.qt.end()); await endCard(); await closeEnd();
+    const json2 = await ev(() => {
+      const S = JSON.parse(localStorage.getItem('pawhaven_proto_v1')), now = Date.now();
+      S.qt.run = { id: now - 30 * 60000, len: 25, end: now - 5 * 60000, at: 'yard', pz: 0, left: 0, dr: [], nap: 1, mk: 0 }; S.qt.day = ''; S.qt.b = 0; S.sleeping = true; S.lastReal = now - 28 * 60000; window.__id = S.qt.run.id; return JSON.stringify(S);
+    });
+    const id = JSON.parse(json2).qt.run.id, min0 = JSON.parse(json2).qt.min;
+    await t.ctx.close(); await t.mk({ prefs: PREFS, storage: { pawhaven_proto_v1: json2 } }); await t.p.goto(URL); await t.p.waitForSelector('#tContinue'); await t.p.click('#tContinue'); await t.untilMode('yard'); t.p.on('pageerror', (e) => errs.push(e.message)); await hook();
+    ok(await t.until(() => !!document.querySelector('#modal .qt-endpop'), null, 6000), 'ended while closed: the end card on the next load');
+    const E = await ev(() => ({ last: window.__paw.qt.last(), q: window.__paw.qt.S(), sl: window.__paw.S.sleeping }));
+    ok(E.last.why === 'late' && E.last.done === 25 && E.last.give === 5 && E.q.last === id && E.q.min === min0 + 25 && !E.q.run && !E.sl, 'the gifts once: 25 minutes, 5 Bond, S.qt.last = run.id, the dog awake ' + JSON.stringify(E.last));
+    await closeEnd();
+    await t.reloadKeepingSave(); await t.p.waitForSelector('#tContinue'); await t.p.click('#tContinue'); await t.untilMode('yard'); await hook(); await t.sleep(2000);
+    ok(await ev(() => !document.querySelector('#modal .qt-endpop') && window.__paw.qt.S().min) === min0 + 25, 'the next load: no card again, the minutes the same');
+  }
+  await t.ctx.close();
+
+  /* ---------------- E ---------------- */
+  sec('E. the gift: 15 / 25 / 50 minutes = 3 / 5 / 10 raw Bond (meter +9 / 15 / 30 on a plain dog), no coins, Energy 100, the minutes');
+  await fresh({ packCare: true });
+  {
+    const plain = await ev(() => window.__paw.S.dog.key !== 'mutt'), mul = plain ? 1 : 1.1;
+    for (const [len, raw] of [[15, 3], [25, 5], [50, 10]]) {
+      await newDay();
+      const s0 = await ev(() => { const S = window.__paw.S; S.dog.stats.energy = 30; return { pts: S.bond.pts, coins: S.coins, q: JSON.parse(JSON.stringify(S.qt)), acts: window.__paw.qt.acts().length }; });
+      const L = await fullRun(len); await t.sleep(300);
+      const s1 = await ev(() => { const S = window.__paw.S; return { pts: S.bond.pts, coins: S.coins, q: S.qt, e: S.dog.stats.energy, acts: window.__paw.qt.acts() }; });
+      const want = Math.max(1, Math.round(raw * 3 * mul));
+      ok(L.give === raw && s1.pts - s0.pts === want, `${len} minutes: ${raw} raw Bond, the meter +${s1.pts - s0.pts} (want ${want})`);
+      ok(s1.coins === s0.coins && s1.e >= 99.5 && s1.q.min === s0.q.min + len && s1.q.n === s0.q.n + 1 && Object.values(s1.q.mo).reduce((a, b) => a + b, 0) === Object.values(s0.q.mo).reduce((a, b) => a + b, 0) + len, `${len} minutes: no coins, Energy 100, S.qt.min / mo / n grow ` + JSON.stringify({ c: [s0.coins, s1.coins], e: s1.e, min: [s0.q.min, s1.q.min], n: [s0.q.n, s1.q.n], mo: s1.q.mo }));
+      ok(s1.acts.length === s0.acts + 1 && s1.acts[s1.acts.length - 1].quiet === 1 && s1.acts[s1.acts.length - 1].ids.length >= 1, `${len} minutes: the nap counted once (trackAct nap, quiet: 1)`);
+      await closeEnd();
+    }
+    await newDay();
+    const a = await fullRun(50); await closeEnd(); const b = await fullRun(50);
+    ok(a.give === 10 && b.give === 0 && b.full && await ev(() => /Today's quiet-time Bond is all given\. The minutes and dreams still count\./.test(document.querySelector('.qt-endpop').textContent)), 'two 50-minute runs in a day: 10, then 0 with the kind "all given" line');
+    await closeEnd();
+    await newDay(); await clock0(); await startRun(25); await adv(12 * 60000 + 2000); await ev(() => window.__paw.qt.stop());
+    await t.until(() => !!document.querySelector('#modal .qt-ask .qt-wake'), null, 2000); await t.p.click('#modal .qt-ask .qt-wake'); await endCard();
+    const c = await ev(() => window.__paw.qt.last());
+    ok(c.done === 12 && c.give === 2 && c.why === 'stop', 'stopped at 12 minutes: 2 raw Bond, the minutes count: ' + JSON.stringify(c));
+    ok(await ev(() => /12 minutes together\./.test(document.querySelector('.qt-endpop').textContent) && [...document.querySelectorAll('.qt-endpop .foot .btn')].map((b) => b.textContent).join() === 'Short break (5 min),Another quiet time,Done'), 'the end card: the minutes together, Short break / Another quiet time / Done');
+    await shot('desk_end');
+    await closeEnd();
+    await newDay(); const n0 = await ev(() => window.__paw.qt.acts().length), q0 = await ev(() => window.__paw.qt.S().n);
+    await clock0(); await startRun(15); await adv(4 * 60000 + 2000); await ev(() => window.__paw.qt.step()); await ev(() => window.__paw.qt.stop()); await t.until(() => !!document.querySelector('#modal .qt-ask .qt-wake'), null, 2000); await t.p.click('#modal .qt-ask .qt-wake'); await endCard();
+    const d = await ev(() => window.__paw.qt.last());
+    ok(d.give === 0 && !d.nap && (await ev(() => window.__paw.qt.acts().length)) === n0 && (await ev(() => window.__paw.qt.S().n)) === q0, 'under 5 minutes: no Bond and no nap: ' + JSON.stringify(d));
+    await closeEnd(); await clock0();
+    await startRun(25); await adv(20000); await ev(() => window.__paw.qt.stop());
+    ok(await t.until(() => !window.__paw.qt.held() && !!document.querySelector('#modal .qt-endpop'), null, 3000), 'under a minute Wake up ends at once (no question)');
+    await closeEnd();
+
+    sec('E. the short break: a chip for 5 minutes, then one card at a calm moment');
+    await fullRun(15); await t.p.click('#modal .qt-endpop .qt-brkb'); await t.modalGone();
+    ok(await t.until(() => /^Break [45]:\d\d$/.test((document.getElementById('qtBrk') || {}).textContent || ''), null, 3000), 'the chip: "Break 4:59"');
+    await shot('desk_break');
+    await ev(() => window.__paw.qt.breakEnd());
+    ok(await t.until(() => !!document.querySelector('#modal .qt-brkpop') && !document.getElementById('qtBrk'), null, 6000), 'then one card');
+    ok(await ev(() => /Break over\. Another quiet time\?/.test(document.querySelector('.qt-brkpop').textContent) && [...document.querySelectorAll('.qt-brkpop .foot .btn')].map((b) => b.textContent).join() === 'Not now,Start 15 min'), 'Break over. Another quiet time? [Not now] [Start 15 min]');
+    await shot('desk_breakcard');
+    await t.p.click('#modal .qt-brkpop .qt-again');
+    ok(await t.until(() => window.__paw.qt.held() && window.__paw.qt.S().run.len === 15, null, 4000), 'Start goes straight into the same run');
+    await ev(() => window.__paw.qt.end()); await endCard(); await closeEnd(); await clock0();
+  }
+
+  /* ---------------- F ---------------- */
+  sec('F. dreams: bubbles at 4 / 12 / 20 / 30 / 40 minutes, the first of a run new, at most 2 new a Japan day');
+  {
+    await ev(() => { const q = window.__paw.qt.S(); q.dr = []; q.nd = 0; q.ndDay = ''; });
+    await startRun(50);
+    const marks = [];
+    for (const m of [3, 4, 11, 12, 20, 30, 40]) {
+      await ev((m) => { const Q = window.__paw.qt; Q.now(m * 60000 + 1500); }, m); await t.sleep(150);
+      marks.push([m, await ev(() => window.__paw.qt.S().run.dr.length), await ev(() => document.querySelectorAll('#qtLayer .qt-bub').length)]);
+      if (m === 4) await shot('desk_bubble');
+    }
+    ok(JSON.stringify(marks.map((x) => x[1])) === '[0,1,1,2,3,4,5]' && marks.slice(1).every((x) => x[2] === 1), 'a bubble at each mark (one on screen): ' + JSON.stringify(marks));
+    const F1 = await ev(() => ({ run: window.__paw.qt.S().run.dr, book: window.__paw.qt.S().dr, nd: window.__paw.qt.S().nd, bub: document.querySelector('#qtLayer .qt-bub').dataset.dream }));
+    ok(F1.book.includes(F1.run[0]) && F1.nd === 1 && F1.book.length === 1 + 0 && F1.run.slice(1).every((x) => F1.book.includes(x)), 'the first bubble is a new dream; the others come from the book: ' + JSON.stringify(F1));
+    await ev(() => window.__paw.qt.end()); await endCard();
+    ok(await ev(() => /Dream: /.test(document.querySelector('.qt-endpop .qt-dline').textContent)), 'the end card names the last dream');
+    await closeEnd(); await clock0();
+    for (let i = 0; i < 2; i++) { await startRun(15); await ev(() => window.__paw.qt.now(4 * 60000 + 1500)); await t.sleep(150); await ev(() => window.__paw.qt.end()); await endCard(); await closeEnd(); await clock0(); }
+    const F2 = await ev(() => ({ book: window.__paw.qt.S().dr.length, nd: window.__paw.qt.S().nd }));
+    ok(F2.book === 2 && F2.nd === 2, 'three runs in a Japan day: only 2 new dreams: ' + JSON.stringify(F2));
+
+    sec('F. the Dream book, the diary line, a new month');
+    await ev(() => window.__paw.qt.book()); await t.p.waitForSelector('#modal .qt-dreams .qt-book');
+    const B = await ev(() => ({ tiles: document.querySelectorAll('.qt-dreams .qt-tile').length, got: document.querySelectorAll('.qt-dreams .qt-tile.got').length, unk: [...document.querySelectorAll('.qt-dreams .qt-tile:not(.got) .qt-tline')].every((x) => x.textContent === 'Not dreamt yet'), n: document.querySelector('.qt-bookn').textContent, text: document.querySelectorAll('.qt-dreams svg text').length }));
+    ok(B.tiles === 12 && B.got === 2 && B.unk && B.n === 'Dream book: 2 of 12' && B.text === 0, 'the book: 12 tiles, 2 dreamt, the rest "Not dreamt yet", no <text> in a drawing: ' + JSON.stringify(B));
+    await shot('desk_book');
+    await t.closeX(); await t.modalGone();
+    const DY = await ev(() => { const S = window.__paw.S, p = S.dd && S.dd.today; return p ? { qt: p.qt, qd: p.qd, line: window.__paw.qt.line(p) } : null; });
+    ok(DY && DY.qt > 0 && /minutes of quiet time with you\./.test(DY.line), 'the diary: today\'s page counts the minutes and the last dream: ' + JSON.stringify(DY));
+    await ev(() => { const q = window.__paw.qt.S(); q.mo = { '2000-01': 50 }; q.min = 75; });
+    await ev(() => window.__paw.qt.open()); await t.p.waitForSelector('#modal .qt-mins');
+    ok(await ev(() => document.querySelector('.qt-mins').textContent === 'A new month of quiet time · All together: 1 h 15 min'), 'a new month: "A new month of quiet time", the total kept (1 h 15 min)');
+    await t.closeX(); await t.modalGone();
+
+    sec('F. all 12 dreams: the Dream Jar once ([art])');
+    const J = await ev(() => { const P = window.__paw, q = P.qt.S(); q.dr = P.qt.DREAMS.slice(); q.jar = ''; const has = !!(window.PawArt && typeof PawArt.prop === 'function' && /<svg/.test(PawArt.prop('qtjar', {}) || '') && !/>\?</.test(PawArt.prop('qtjar', {}) || '')); const a = P.qt.jar(), b = P.qt.jar(); return { has, a, b, jar: q.jar, dec: P.S.decor && P.S.decor['Dream Jar'] }; });
+    if (J.has) ok(J.a && !J.b && !!J.jar && J.dec && J.dec.out && Array.isArray(J.dec.at), '[art] the full book gives the Dream Jar once, placed in the house: ' + JSON.stringify(J));
+    else ok(!J.a && !J.jar && !J.dec, 'world Q is not in yet: the Dream Jar waits (S.qt.jar stays empty)');
+  }
+
+  /* ---------------- G ---------------- */
+  sec("G. What's new: the 2.35 entry first, opened once");
+  {
+    await ev(() => { const P = window.__paw; P.nw.test(true); P.S.newsSeen = ''; });
+    ok(await ev(() => window.__paw.nw.list()[0] === '2.35' && window.__paw.nw.title('2.35') === 'Quiet time'), 'NEWS_V235 leads the list');
+    ok(await t.until(() => !!document.querySelector('#modal .nw-pop') && /Quiet time/.test(document.querySelector('#modal .nw-pop').textContent), null, 9000), 'the sheet opens by itself with Quiet time');
+    const N = await ev(() => ({ li: [...document.querySelectorAll('#modal .nw-page.big .nw-tx')].map((x) => x.textContent), ic: [...document.querySelectorAll('#modal .nw-page.big .nw-ic')].every((x) => /<svg/.test(x.innerHTML)) }));
+    ok(N.li.length === 4 && /15, 25 or 50 minutes/.test(N.li[0]) && N.ic, 'four lines, each with its picture: ' + N.li.join(' | '));
+    await shot('desk_news');
+    await t.p.click('#modal #nwOk'); await t.modalGone(); await t.sleep(4500);
+    ok(await ev(() => document.getElementById('modal').hidden && window.__paw.S.newsSeen === '2.35'), 'opened once');
+    await ev(() => window.__paw.nw.test(false));
+  }
+  await t.ctx.close();
+
+  /* ---------------- P ---------------- */
+  sec('P. phone (iPhone 15 at 360 x 640): every screen fits, 44 px taps, the digits in view');
+  await fresh({ device: 'iPhone 15' });
+  {
+    const fit = (sel) => ev((sel) => {
+      const vw = innerWidth, vh = innerHeight, root = document.querySelector(sel); if (!root) return { none: sel };
+      const btns = [...root.querySelectorAll('button, .tog')].filter((b) => b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden').map((b) => [b, b.getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
+      const small = btns.filter(([b, r]) => Math.round(r.height) < 44 || Math.round(r.width) < 44).map(([b, r]) => (b.textContent || b.className).trim().slice(0, 18) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+      const off = btns.filter(([, r]) => r.left < -1 || r.right > vw + 1 || r.top < -1 || r.bottom > vh + 1).map(([b]) => (b.textContent || b.className).trim().slice(0, 18));
+      const top = btns.filter(([b, r]) => { const e = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return !(e && (e === b || b.contains(e))); }).map(([b]) => (b.textContent || b.className).trim().slice(0, 18));
+      const body = root.querySelector('.panel-body'), scroll = body ? body.scrollHeight > body.clientHeight + 2 : false;
+      return { small, off, top, scroll, side: document.documentElement.scrollWidth <= vw + 1 };
+    }, sel);
+    const good = (F) => !F.none && !F.small.length && !F.off.length && !F.top.length && F.side;
+    ok(await ev(() => document.documentElement.getAttribute('data-layout') === 'phone'), 'the phone layout');
+    await ev(() => window.__paw.qt.open()); await t.p.waitForSelector('#modal .qt-pop #qtGo'); await t.sleep(600);
+    let F = await fit('#modal .panel');
+    ok(good(F) && !F.scroll, 'the start sheet: in view without scrolling, every tap 44 px ' + JSON.stringify(F));
+    await shot('phone_sheet');
+    await t.p.click('#modal #qtGo'); await t.until(() => window.__paw.qt.held(), null, 4000); await t.sleep(1300);
+    F = await fit('#qtLayer');
+    const Dg = await ev(() => { const d = document.querySelector('#qtLayer .qt-dig').getBoundingClientRect(), c = document.querySelector('#qtLayer .qt-card').getBoundingClientRect(), b = document.querySelector('#qtLayer .qt-btns').getBoundingClientRect(), h = document.querySelector('#qtLayer .qt-hint'); const hr = h ? h.getBoundingClientRect() : null; return { d: [d.left, d.top, d.right, d.bottom].map(Math.round), fs: parseFloat(getComputedStyle(document.querySelector('#qtLayer .qt-dig')).fontSize), inCard: d.left >= c.left && d.right <= c.right, apart: c.bottom <= b.top && (!hr || (hr.top >= c.bottom - 1 && hr.bottom <= b.top)), hint: h ? h.textContent : '', w: innerWidth, h: innerHeight }; });
+    ok(good(F), 'the running screen: its buttons 44 px, on top, in view ' + JSON.stringify(F));
+    ok(Dg.d[0] >= 0 && Dg.d[2] <= Dg.w && Dg.d[1] >= 0 && Dg.d[3] <= Dg.h && Dg.inCard && Dg.fs >= 60 && Dg.apart, 'the digits fully in view inside the ring (' + Dg.fs + ' px), nothing overlaps the buttons ' + JSON.stringify(Dg));
+    ok(Dg.hint === 'The music stops when the screen locks. The clock keeps going.', 'phones: the screen-lock hint under the card');
+    await shot('phone_run');
+    await adv(5 * 60000); await ev(() => window.__paw.qt.step()); await t.sleep(400);
+    ok(await ev(() => { const b = document.querySelector('#qtLayer .qt-bub'); if (!b) return false; const r = b.getBoundingClientRect(), c = document.querySelector('#qtLayer .qt-card').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= c.bottom - 1; }), 'the dream bubble is on screen, under the clock');
+    await shot('phone_bubble');
+    await t.p.click('#qtLayer .qt-dimb'); await shot('phone_dim');
+    ok(await ev(() => { const v = document.querySelector('#qtLayer .qt-veil').getBoundingClientRect(); return v.width >= innerWidth - 1 && v.height >= innerHeight - 1; }), 'Dim covers the whole screen');
+    await t.p.click('#qtLayer .qt-veil');
+    await t.p.click('#qtLayer .qt-stop'); await t.p.waitForSelector('#modal .qt-ask'); await t.sleep(600);
+    F = await fit('#modal .panel'); ok(good(F), 'the stop question fits, 44 px ' + JSON.stringify(F)); await shot('phone_stopq');
+    await t.p.click('#modal .qt-wake'); await endCard(); await t.sleep(600);
+    F = await fit('#modal .panel'); ok(good(F), 'the end card fits, 44 px ' + JSON.stringify(F)); await shot('phone_end');
+    await t.p.click('#modal .qt-brkb'); await t.modalGone(); await t.sleep(1200);
+    ok(await ev(() => { const c = document.getElementById('qtBrk'); if (!c) return false; const r = c.getBoundingClientRect(), hits = [...document.querySelectorAll('#view > :not(svg)')].filter((e) => e.getClientRects().length && e.id !== 'placeBtns').map((e) => e.getBoundingClientRect()).filter((b) => b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top); return r.left >= 0 && r.right <= innerWidth && !hits.length; }), 'the break chip sits clear of the place pill and the chips');
+    await shot('phone_break');
+    await ev(() => window.__paw.qt.breakEnd()); await t.until(() => !!document.querySelector('#modal .qt-brkpop'), null, 6000); await t.sleep(600);
+    F = await fit('#modal .panel'); ok(good(F), 'the break card fits, 44 px ' + JSON.stringify(F)); await shot('phone_breakcard');
+    await t.p.click('#modal .qt-later'); await t.modalGone();
+    await ev(() => window.__paw.qt.book()); await t.p.waitForSelector('#modal .qt-dreams'); await t.sleep(300);
+    const Bk = await ev(() => { const t0 = [...document.querySelectorAll('.qt-dreams .qt-tile')].map((x) => x.getBoundingClientRect()); const rows = new Set(t0.map((r) => Math.round(r.top))); return { rows: rows.size, inside: t0.every((r) => r.left >= 0 && r.right <= innerWidth), fs: Math.min(...[...document.querySelectorAll('.qt-dreams .qt-tline')].map((e) => parseFloat(getComputedStyle(e).fontSize))) }; });
+    ok(Bk.rows === 4 && Bk.inside && Bk.fs >= 15, 'the Dream book: 3 a row (4 rows), inside the screen, text 15 px ' + JSON.stringify(Bk));
+    await shot('phone_book');
+    await t.closeX(); await t.modalGone();
+  }
+  ok(!errs.length, 'no page errors ' + errs.slice(0, 3).join(' | '));
+}, { timeout: 900000 });

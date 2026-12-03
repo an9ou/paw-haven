@@ -1,0 +1,506 @@
+/* ======================= v2.35 QUIET TIME (V235.md, tag qt, test hook window.__paw.qt) =======================
+   A study and work timer: pick 15, 25 or 50 minutes, the dog naps in its own yard (or on its own bed inside) with the calm music and a big crayon
+   clock. Stopping early is always kind: the whole 5-minute steps done count. No coins: a small capped Bond gift, the nap counts, and keepsakes (12
+   dreams in a Dream book, the Dream Jar, a diary line, the minutes). Nothing leaves the device: device choices live in prefs, the run in the save.
+   Under the test harness it needs prefs.qtTest (the older suites never see a tile, a button, a card or a hold).
+   Art (world/pawart_world_q.js, PawArt.prop 'qtring' | 'qtbubble' | 'qtdream' | 'qtjar', PawArt.item('Dream Jar')) may not be there yet: every call is
+   guarded with a plain fallback drawing (no words in any drawing: the game writes the digits and every word).
+   API
+     qtOn()             the feature is there (prefs.qtTest under the harness)
+     qtHold()           a run is on screen: the game is held (gameHeld(), 00_core.js) the way a story scene holds it
+     qtOpen()           the start sheet (away from home: only "Go home")
+     qtStart(len, at)   a run of len minutes in 'yard' or 'house' (walks there first)
+     qtHeldSec(a, b)    seconds of [a, b] (ms) inside the run: applyAway (21_time_loop.js) holds them
+   Save S.qt = { run, day, b, min, mo, n, dr, nd, ndDay, last, jar } (v235Fields, from migrate() and freshState(); S.v stays 1). */
+const QT_LENS = [15, 25, 50], QT_STEP = 5, QT_BOND_DAY = 10, QT_NAP_MIN = 5, QT_DREAM_AT = [4, 12, 20, 30, 40], QT_NEW_DAY = 2, QT_PAUSE_MAX = 60, QT_BREAK = 5;
+const QT_DREAMS = ['squirrel', 'bigbone', 'sock', 'moonball', 'puddle', 'cloudpup', 'ball', 'duck', 'chicken', 'stick', 'gold', 'biscuit'];
+const QT_ITEM = { ball: 'Tennis Ball', duck: 'Squeaky Duck', chicken: 'Rubber Chicken', stick: 'Driftwood Stick', gold: 'Golden Bone', biscuit: 'Bone-shaped Biscuit' }; // the existing item art
+const QT_JAR = 'Dream Jar', QT_BUB_MS = 20000, QT_MO_KEEP = 13;
+const QT = { off: 0, shown: false, t: 0, ring: -1, aria: -1, dim: false, lock: null, lockOff: false, hint: false, brk: null, pend: null, ending: false, booted: false, late: 0, last: null, acts: [] };
+function qtOn() { return !navigator.webdriver || !!prefs.qtTest; }
+const qtNow = () => Date.now() + QT.off; // QT.off: a test clock offset (__paw.qt.now)
+const qtU = (r) => (r && r.u === 1000 ? 1000 : 60000); // ms in a minute (the dev panel's "1 minute = 1 second" runs keep u: 1000)
+const qtLenMs = (r) => r.len * qtU(r);
+function qtLeft(r, now) { now = now == null ? qtNow() : now; if (now < r.id) return qtLenMs(r); return clamp(r.pz ? r.left : r.end - now, 0, qtLenMs(r)); } // a clock turned back before the start: the full length
+const qtDoneMs = (r, now) => qtLenMs(r) - qtLeft(r, now);
+const qtDoneMin = (r, now) => Math.min(r.len, Math.floor(qtDoneMs(r, now) / qtU(r) + 1e-9));
+function qtHold() { return !!(QT.shown && S && S.qt && S.qt.run); }
+const qtHome = () => !!S && (S.place === 'yard' || S.place === 'house');
+const qtTour = () => typeof gdLive === 'function' && gdLive() && typeof gdAllowed === 'function' && gdAllowed();
+function qtTileOn() { return qtOn() && !!S && cur.mode !== 'fryard' && !qtTour() && !qtHold(); } // the More tile and the Care card
+
+/* ---------------- save (V235.md 7): additive, S.v stays 1 ---------------- */
+const qtDate = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
+const qtCount = (v) => { const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v; return typeof n === 'number' && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; };
+function qtRunOk(r) {
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
+  const f = (v) => typeof v === 'number' && Number.isFinite(v);
+  if (!QT_LENS.includes(r.len) || !f(r.id) || !f(r.end) || r.id <= 0 || r.end < r.id) return null;
+  if (r.at !== 'yard' && r.at !== 'house') r.at = 'yard';
+  r.pz = f(r.pz) && r.pz > 0 ? r.pz : 0; r.left = f(r.left) && r.left > 0 ? Math.min(r.left, qtLenMs(r)) : 0;
+  r.dr = Array.isArray(r.dr) ? r.dr.filter((x) => QT_DREAMS.includes(x)).slice(0, QT_DREAM_AT.length) : [];
+  r.nap = r.nap ? 1 : 0; r.mk = f(r.mk) && r.mk > 0 ? Math.min(QT_DREAM_AT.length, Math.floor(r.mk)) : 0; // mk: the dream marks already handled
+  if (r.u !== 1000) delete r.u;
+  return r;
+}
+function v235Fields(s) {
+  if (!s || typeof s !== 'object') return s;
+  if (!s.qt || typeof s.qt !== 'object' || Array.isArray(s.qt)) s.qt = {};
+  const q = s.qt;
+  q.run = qtRunOk(q.run);
+  q.day = qtDate(q.day); q.b = Math.min(QT_BOND_DAY, qtCount(q.b));
+  q.min = qtCount(q.min); q.n = qtCount(q.n);
+  const mo = q.mo && typeof q.mo === 'object' && !Array.isArray(q.mo) ? q.mo : {}, keep = {};
+  Object.keys(mo).filter((k) => /^\d{4}-\d{2}$/.test(k) && qtCount(mo[k])).sort().slice(-QT_MO_KEEP).forEach((k) => { keep[k] = qtCount(mo[k]); });
+  q.mo = keep;
+  q.dr = Array.isArray(q.dr) ? q.dr.filter((x, i, a) => QT_DREAMS.includes(x) && a.indexOf(x) === i) : [];
+  q.nd = Math.min(QT_NEW_DAY, qtCount(q.nd)); q.ndDay = qtDate(q.ndDay);
+  q.last = qtCount(q.last); q.jar = qtDate(q.jar);
+  return s;
+}
+
+/* ---------------- words ---------------- */
+function qtTime(m) { m = Math.max(0, Math.floor(m)); return m >= 60 ? tt('qt.time', '{h} h {m} min', { h: Math.floor(m / 60), m: m % 60 }) : tt('qt.mins', '{m} min', { m }); }
+function qtDreamName(id) {
+  switch (id) {
+    case 'squirrel': return tt('qt.dr_squirrel', 'a squirrel that got away');
+    case 'bigbone': return tt('qt.dr_bigbone', 'a bone as big as the house');
+    case 'sock': return tt('qt.dr_sock', 'one sock (where is the other one?)');
+    case 'moonball': return tt('qt.dr_moonball', 'the moon, but it is a ball');
+    case 'puddle': return tt('qt.dr_puddle', 'the biggest puddle in the world');
+    case 'cloudpup': return tt('qt.dr_cloudpup', 'a cloud that looks exactly like me');
+    case 'ball': return tt('qt.dr_ball', 'a tennis ball that comes back by itself');
+    case 'duck': return tt('qt.dr_duck', 'a duck that squeaks back');
+    case 'chicken': return tt('qt.dr_chicken', 'the rubber chicken, giving a speech');
+    case 'stick': return tt('qt.dr_stick', 'the perfect stick');
+    case 'gold': return tt('qt.dr_gold', 'a golden bone, very shiny');
+    default: return tt('qt.dr_biscuit', 'biscuits, and then more biscuits');
+  }
+}
+// the diary line (48_dogdays.js ddPageLines): the minutes of the Japan day's page and its last dream
+function qtDiaryLine(p) {
+  const n = Math.min(600, qtCount(p && p.qt));
+  return p && QT_DREAMS.includes(p.qd) ? tt('qt.d_line', '{n, plural, one {# minute} other {# minutes}} of quiet time with you. My dream: {dream}', { n, dream: qtDreamName(p.qd) })
+    : tt('qt.d_line0', '{n, plural, one {# minute} other {# minutes}} of quiet time with you.', { n });
+}
+
+/* ---------------- art (world Q, else a plain fallback: every fill its own outlined shape, no words) ---------------- */
+const QT_INK = '#5B3D32';
+function qtRingSVG(p, night) {
+  p = clamp(+p || 0, 0, 1);
+  const a = artReal('prop', 'qtring', { p, night: !!night }); if (a) return a;
+  const paper = night ? '#ECE6F4' : '#FFFBF3', arc = p > 0.004 ? `<circle cx="100" cy="100" r="78" fill="none" stroke="#9C8FD0" stroke-width="13" stroke-linecap="round" pathLength="100" stroke-dasharray="${(p * 100).toFixed(2)} 100" transform="rotate(-90 100 100)"/>` : '';
+  return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" data-qtfb="1"><circle cx="100" cy="100" r="95" fill="${paper}" stroke="${QT_INK}" stroke-width="3.5"/><circle cx="100" cy="100" r="78" fill="none" stroke="#E3D2BA" stroke-width="13"/>${arc}<circle cx="100" cy="100" r="85.5" fill="none" stroke="${QT_INK}" stroke-width="2"/><circle cx="100" cy="100" r="70.5" fill="none" stroke="${QT_INK}" stroke-width="2"/></svg>`;
+}
+const QT_BUB_FB_IN = [52, 34, 112, 72];
+function qtBubbleSVG(w) {
+  const a = artReal('prop', 'qtbubble', { w: w || 160 }); if (a) return a;
+  return `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg" data-qtfb="1"><path d="M58 116 C28 118 24 82 50 76 C42 46 78 28 100 42 C114 16 162 22 162 52 C190 52 196 94 170 106 C166 126 132 128 118 116 C104 130 72 130 58 116 Z" fill="#FFFBF3" stroke="${QT_INK}" stroke-width="4" stroke-linejoin="round"/><circle cx="42" cy="132" r="10" fill="#FFFBF3" stroke="${QT_INK}" stroke-width="3.5"/><circle cx="25" cy="146" r="6.5" fill="#FFFBF3" stroke="${QT_INK}" stroke-width="3"/><circle cx="12" cy="155" r="3.8" fill="#FFFBF3" stroke="${QT_INK}" stroke-width="2.5"/></svg>`;
+}
+function qtBubbleIn() { const b = window.PawArt && PawArt.QT_BUBBLE_IN; return Array.isArray(b) && b.length >= 4 && artReal('prop', 'qtbubble', { w: 160 }) ? b.slice(0, 4) : QT_BUB_FB_IN.slice(); }
+const qtBubbleVB = () => { const s = artReal('prop', 'qtbubble', { w: 160 }), m = s && /viewBox="([\d.\s-]+)"/.exec(s); const v = m ? m[1].trim().split(/\s+/).map(Number) : [0, 0, 200, 160]; return v.length === 4 && v[2] > 0 && v[3] > 0 ? v : [0, 0, 200, 160]; };
+function qtDreamArt(id) {
+  const a = QT_ITEM[id] ? artReal('item', QT_ITEM[id]) : artReal('prop', 'qtdream', { id }); if (a) return a;
+  return `<svg viewBox="-24 -20 48 40" xmlns="http://www.w3.org/2000/svg" data-qtfb="1">${doodle('spark', 0, 0, 1.2)}</svg>`; // a crayon spark until world Q draws the dream
+}
+function qtUnknownArt() { return `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M16 17 Q16 8 24 8 Q33 8 33 16 Q33 22 25 25 L24 31" fill="none" stroke="#A8968A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="39" r="2.8" fill="#A8968A"/></svg>`; } // a pencil question mark
+function qtMoonSVG() { return `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M25 6 C14 7 8 15 9 23 C10 31 18 36 27 33 C20 32 15 26 15 19 C15 13 19 8 25 6 Z" fill="#FFE3A1" stroke="${QT_INK}" stroke-width="2.4" stroke-linejoin="round"/></svg>`; }
+function qtHead() { const d = D(); let o = {}; try { o = lookOpts(d, coatInfo(d)) || {}; } catch (e) { o = {}; } return artReal('dogHead', d.key, Object.assign({}, o, { expr: 'sleepy' })) || headSVG(d); }
+
+/* ---------------- the entry points: the Care card, the computer top bar (the phone More tile is in 47_firstweek.js) ---------------- */
+function qtCareCard() {
+  if (!qtTileOn()) return '';
+  return `<button class="card qt-care" data-care="quiet"><span class="art">${ICON('sleep')}</span><b>${esc(tt('qt.menu', 'Quiet time'))}</b><span class="small">${esc(tt('qt.card_line', 'nap and music'))}</span></button>`;
+}
+const qtBtn = document.createElement('button');
+qtBtn.id = 'qtBtn'; qtBtn.className = 'iconbtn'; qtBtn.type = 'button'; qtBtn.hidden = true; qtBtn.innerHTML = ICON('sleep');
+qtBtn.onclick = () => { firstGesture(); SFX.click(); qtOpen(); };
+(($('#stPcBtn') || $('#phBtn') || $('#muteBtn'))).insertAdjacentElement('afterend', qtBtn);
+const qtCan = () => qtTileOn() && !isPhone() && cur.mode === 'yard' && qtHome() && modal.hidden && !busy && !hud.hidden && !(typeof PH === 'object' && PH && PH.on) && !(typeof HO === 'object' && HO && HO.pl);
+function qtBtnSync() {
+  const on = qtCan(), l = tt('qt.menu', 'Quiet time');
+  if (on && qtBtn.title !== l) { qtBtn.title = l; qtBtn.setAttribute('aria-label', l); }
+  if (qtBtn.hidden === on) qtBtn.hidden = !on;
+}
+
+/* ---------------- the start sheet ---------------- */
+function qtLenPref() { return QT_LENS.includes(+prefs.qtLen) ? +prefs.qtLen : 25; }
+function qtWherePref() { return prefs.qtWhere === 'house' || prefs.qtWhere === 'yard' ? prefs.qtWhere : S.place === 'house' ? 'house' : 'yard'; }
+const qtAwakeOk = () => 'wakeLock' in navigator && !QT.lockOff;
+function qtMinsLine() {
+  const k = localISO().slice(0, 7), m = (S.qt.mo || {})[k] || 0;
+  return `${esc(m ? tt('qt.month', 'This month: {time}', { time: qtTime(m) }) : tt('qt.month_new', 'A new month of quiet time'))} · ${esc(tt('qt.total', 'All together: {time}', { time: qtTime(S.qt.min) }))}`;
+}
+function qtOpen() {
+  if (!S || !qtOn() || qtHold() || cur.mode === 'fryard' || qtTour()) return null;
+  v235Fields(S);
+  const title = esc(tt('qt.menu', 'Quiet time'));
+  if (!qtHome()) {
+    const p = openModal(title, `<div class="qt-sheet qt-away"><span class="qt-face" aria-hidden="true">${qtHead()}</span><p>${esc(tt('qt.home', 'Quiet time happens at home.'))}</p><button class="btn yes big" type="button" id="qtHomeGo">${esc(tt('yard.go_home', 'Go home'))}</button></div>`, { cls: 'qt-pop' });
+    $('#qtHomeGo', p).onclick = () => { SFX.click(); closeModal(); QT.pend = { open: true, t: Date.now() }; travelTo('yard'); };
+    return p;
+  }
+  let len = qtLenPref(), where = qtWherePref();
+  const lens = QT_LENS.map((n) => `<button class="btn qt-len" type="button" data-qtlen="${n}" aria-pressed="${n === len}">${esc(tt('qt.min', '{n} min', { n }))}</button>`).join('');
+  const chips = [['yard', tt('qt.where_yard', 'In the yard')], ['house', tt('qt.where_in', 'Inside')]].map(([k, l]) => `<button class="btn qt-chip" type="button" data-qtwhere="${k}" aria-pressed="${k === where}">${esc(l)}</button>`).join('');
+  const awake = qtAwakeOk() ? `<label class="tog qt-awake"><input type="checkbox" id="qtAwakeIn"${prefs.qtAwake === false ? '' : ' checked'}> ${esc(tt('qt.awake', 'Keep the screen on'))}</label>` : '';
+  const body = `<div class="qt-sheet"><div class="qt-head"><span class="qt-face" aria-hidden="true">${qtHead()}</span><p class="qt-lead">${esc(tt('qt.lead', '{name} naps beside you while you study or work. Music, a clock, and nothing else.', { name: NAME() }))}</p></div>`
+    + `<div class="qt-lens" role="group" aria-label="${title}">${lens}</div><div class="qt-where" role="group">${chips}</div>${awake}`
+    + `<button class="btn yes big qt-go" type="button" id="qtGo">${esc(tt('qt.start_n', 'Start {n} min', { n: len }))}</button>`
+    + `<p class="small qt-mins">${qtMinsLine()}</p>`
+    + `<button class="btn qt-dreamsbtn" type="button" id="qtDreamsBtn"><span class="qt-dbic" aria-hidden="true">${qtDreamArt(S.qt.dr[S.qt.dr.length - 1] || 'moonball')}</span><span>${esc(tt('qt.dreams_n', 'Dream book: {n} of {all}', { n: S.qt.dr.length, all: QT_DREAMS.length }))}</span><span class="qt-chev" aria-hidden="true">›</span></button></div>`;
+  const p = openModal(title, body, { cls: 'qt-pop' });
+  const sync = () => {
+    p.querySelectorAll('[data-qtlen]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.qtlen === len)));
+    p.querySelectorAll('[data-qtwhere]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.qtwhere === where)));
+    $('#qtGo', p).textContent = tt('qt.start_n', 'Start {n} min', { n: len });
+  };
+  p.querySelectorAll('[data-qtlen]').forEach((b) => { b.onclick = () => { SFX.click(); len = +b.dataset.qtlen; prefs.qtLen = len; savePrefs(); sync(); }; });
+  p.querySelectorAll('[data-qtwhere]').forEach((b) => { b.onclick = () => { SFX.click(); where = b.dataset.qtwhere; prefs.qtWhere = where; savePrefs(); sync(); }; });
+  const aw = $('#qtAwakeIn', p); if (aw) aw.onchange = () => { prefs.qtAwake = !!aw.checked; savePrefs(); };
+  $('#qtGo', p).onclick = () => { firstGesture(); SFX.boop(620); qtStart(len, where); };
+  $('#qtDreamsBtn', p).onclick = () => { SFX.click(); qtBook(); };
+  return p;
+}
+
+/* ---------------- a run: start, the dogs asleep, the screen ---------------- */
+function qtStart(len, where) {
+  if (!S || !qtOn() || qtHold() || !QT_LENS.includes(+len)) return false;
+  len = +len; where = where === 'house' ? 'house' : 'yard';
+  prefs.qtLen = len; prefs.qtWhere = where; savePrefs();
+  if (!modal.hidden) closeModal(); if (popOpen()) dockIdle();
+  QT.brk = null; qtBreakDraw();
+  if (cur.mode !== 'yard' || S.place !== where) {
+    if (S.sleeping) { S.sleeping = false; showZzz(false); markDirty(); } // a plain nap gives way: the dog walks to the room it will nap in
+    QT.pend = { len, where, t: Date.now() }; travelTo(where); return true;
+  }
+  return qtBegin(len, where);
+}
+function qtBegin(len, where) {
+  QT.pend = null;
+  if (!S || qtHold() || cur.mode !== 'yard' || S.place !== where || !QT_LENS.includes(len)) return false;
+  v235Fields(S);
+  const now = qtNow(), u = prefs.qtFast ? 1000 : 60000;
+  S.qt.run = { id: now, len, end: now + len * u, at: where, pz: 0, left: 0, dr: [], nap: 1, mk: 0 }; if (u === 1000) S.qt.run.u = 1000;
+  markDirty(); saveNow();
+  qtShow(true);
+  return true;
+}
+// the dog and the pack asleep, as startSleep() does (03_yard.js): no Energy check, no nap count yet (the end counts it once)
+function qtTuck(anim) {
+  hideBubble(); try { clearCurl(); } catch (e) { /* nothing curling */ } try { crFree(D()); } catch (e) { /* no furniture */ }
+  busy = false; S.sleeping = true; markDirty();
+  try { dogTo(...napSpot(), 1); } catch (e) { /* the scene is not drawn */ }
+  if (anim) { renderDog('walk'); setTimeout(() => { if (S && S.sleeping && qtHold()) { renderDog('sleep'); showZzz(true); } }, 1000); } else { renderDog('sleep'); showZzz(true); }
+  others().forEach((d) => { if (d.sleeping) return; try { crFree(d); } catch (e) { /* no furniture */ } d.sleeping = true; delete packPose[d.id]; redrawPackDog(d); });
+}
+function qtShow(fresh) {
+  const r = S.qt.run; if (!r) return;
+  QT.shown = true; QT.dim = false; QT.ring = -1; QT.aria = -1; QT.late = 0;
+  if (!modal.hidden) closeModal(); if (popOpen()) dockIdle(); hideBubble();
+  qtTuck(fresh);
+  try { rmPause('qt'); } catch (e) { /* no roaming */ }
+  stage.classList.add('qt-on');
+  let L = $('#qtLayer'); if (L) L.remove();
+  L = document.createElement('div'); L.id = 'qtLayer'; L.setAttribute('role', 'region'); L.setAttribute('aria-label', tt('qt.menu', 'Quiet time'));
+  const phone = isPhone(), hint = phone && !QT.hint;
+  L.innerHTML = `<div class="qt-top"><span class="qt-lbl">${esc(tt('qt.label', 'Quiet time · {n} min', { n: r.len }))}</span><button class="iconbtn qt-dimb" type="button" aria-label="${esc(tt('qt.dim', 'Dim the screen'))}" title="${esc(tt('qt.dim', 'Dim the screen'))}">${qtMoonSVG()}</button></div>`
+    + `<div class="qt-card"><div class="qt-ring" aria-hidden="true"></div><div class="qt-dig" role="timer"></div><div class="qt-pz small"${r.pz ? '' : ' hidden'}>${esc(tt('qt.paused', 'Paused'))}</div></div>`
+    + (hint ? `<p class="qt-hint small">${esc(tt('qt.hint_lock', 'The music stops when the screen locks. The clock keeps going.'))}</p>` : '')
+    + `<div class="qt-bubs" aria-hidden="true"></div>`
+    + `<div class="qt-btns"><button class="btn qt-pause" type="button"></button><button class="btn yes qt-stop" type="button">${esc(tt('yard.wake_up', 'Wake up'))}</button></div>`
+    + `<button class="qt-veil" type="button" aria-label="${esc(tt('qt.undim', 'Tap to brighten'))}" hidden></button>`;
+  stage.appendChild(L);
+  if (hint) QT.hint = true;
+  $('.qt-dimb', L).onclick = () => { SFX.click(); qtDim(true); };
+  $('.qt-veil', L).onclick = () => qtDim(false);
+  $('.qt-pause', L).onclick = () => { SFX.click(); qtPauseToggle(); };
+  $('.qt-stop', L).onclick = () => { SFX.click(); qtAskStop(); };
+  // marks passed while the run was off screen (a reload, a hidden tab): one bubble, the last one
+  const passed = QT_DREAM_AT.filter((m) => qtDoneMs(r) >= m * qtU(r)).length;
+  if (!fresh && passed > r.mk) { r.mk = passed - 1; }
+  audioPlace(); if (!r.pz) qtLockOn();
+  qtDraw(true); qtSched();
+  if (!fresh) setTimeout(() => { if (qtHold()) qtDreamTick(); }, 1500);
+  setTimeout(() => { const b = $('#qtLayer .qt-pause'); if (b && a11yKeys) try { b.focus({ preventScroll: true }); } catch (e) { /* gone */ } }, 60);
+}
+function qtHide() {
+  QT.shown = false; QT.dim = false; clearTimeout(QT.t);
+  const L = $('#qtLayer'); if (L) L.remove();
+  stage.classList.remove('qt-on', 'qt-dim');
+  try { rmResume('qt'); } catch (e) { /* no roaming */ }
+  qtLockOff();
+}
+function qtDraw(force) {
+  const r = S && S.qt && S.qt.run, L = $('#qtLayer'); if (!r || !L) return;
+  const now = qtNow(), left = qtLeft(r, now), u = qtU(r), shown = Math.ceil(left * (60000 / u) / 1000 - 1e-6), mm = Math.floor(shown / 60), ss = shown % 60;
+  const dig = $('.qt-dig', L), txt = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+  if (dig.textContent !== txt) dig.textContent = txt;
+  const minLeft = Math.ceil(left / u - 1e-9);
+  if (force || minLeft !== QT.aria) { QT.aria = minLeft; dig.setAttribute('aria-label', tt('qt.left', '{time} left', { time: qtTime(minLeft) })); } // once a minute, never aria-live
+  const p = qtDoneMs(r, now) / qtLenMs(r), step = Math.floor(qtDoneMs(r, now) / (10000 * u / 60000));
+  if (force || step !== QT.ring) { QT.ring = step; $('.qt-ring', L).innerHTML = qtRingSVG(p, isNight()); } // the ring every 10 seconds
+  const pb = $('.qt-pause', L), pl = r.pz ? tt('qt.go', 'Go on') : tt('qt.pause', 'Pause'); if (pb.textContent !== pl) pb.textContent = pl;
+  const pz = $('.qt-pz', L); if (pz.hidden === !!r.pz) pz.hidden = !r.pz;
+  L.classList.toggle('paused', !!r.pz);
+}
+// one timer lined up to the next second of the digits (no animation loop of its own)
+function qtSched() {
+  clearTimeout(QT.t); if (!qtHold()) return;
+  const r = S.qt.run, left = qtLeft(r), u = qtU(r), tick = 1000 * u / 60000, ms = r.pz ? 1000 : (left % tick) || tick;
+  QT.t = setTimeout(qtStep, Math.max(u === 1000 ? 250 : 30, Math.min(1000, ms + 12)));
+}
+function qtStep() {
+  QT.t = 0; if (!qtHold()) return;
+  const r = S.qt.run, now = qtNow(), u = qtU(r);
+  if (r.pz && now - r.pz >= QT_PAUSE_MAX * u) { qtEnd({ why: 'pause' }); return; } // paused an hour: it ends kindly with the minutes done
+  if (!r.pz && qtLeft(r, now) <= 0) { qtEnd({ why: 'done' }); return; }
+  qtDraw(false); qtDreamTick(); qtSched();
+}
+function qtPauseToggle() {
+  const r = qtHold() && S.qt.run; if (!r) return;
+  const now = qtNow();
+  if (r.pz) { r.end = now + r.left; r.pz = 0; r.left = 0; qtLockOn(); } else { r.left = qtLeft(r, now); r.pz = Math.max(now, r.id); qtLockOff(); }
+  markDirty(); saveNow(); qtDraw(true); qtSched();
+}
+function qtDim(on) {
+  const L = $('#qtLayer'); if (!L) return;
+  QT.dim = !!on; L.classList.toggle('dim', QT.dim); stage.classList.toggle('qt-dim', QT.dim);
+  const v = $('.qt-veil', L); v.hidden = !QT.dim;
+  if (QT.dim) { try { v.focus({ preventScroll: true }); } catch (e) { /* not focusable */ } } else if (a11yKeys) { const b = $('.qt-dimb', L); if (b) try { b.focus({ preventScroll: true }); } catch (e) { /* gone */ } }
+}
+
+/* ---------------- the screen lock (where the browser allows it) ---------------- */
+async function qtLockOn() {
+  if (!qtAwakeOk() || prefs.qtAwake === false || QT.lock || document.hidden || !qtHold()) return;
+  try { const l = await navigator.wakeLock.request('screen'); if (!qtHold() || (S.qt.run && S.qt.run.pz)) { try { l.release(); } catch (e) { /* gone */ } return; } QT.lock = l; l.addEventListener('release', () => { if (QT.lock === l) QT.lock = null; }); }
+  catch (e) { QT.lock = null; QT.lockOff = true; } // refused (the itch.io frame, a browser setting): the switch hides for this load
+}
+function qtLockOff() { const l = QT.lock; QT.lock = null; if (l) try { l.release(); } catch (e) { /* gone */ } }
+document.addEventListener('visibilitychange', () => {
+  if (!qtHold()) return;
+  if (document.hidden) { qtLockOff(); clearTimeout(QT.t); } else { if (!S.qt.run.pz) qtLockOn(); qtStep(); }
+});
+
+/* ---------------- the dreams ---------------- */
+function qtNdToday() { const t = jstISO(); if (S.qt.ndDay !== t) { S.qt.ndDay = t; S.qt.nd = 0; } return S.qt.nd; }
+function qtDreamPick(r) {
+  const book = S.qt.dr, fresh = QT_DREAMS.filter((x) => !book.includes(x));
+  if (!r.dr.length && fresh.length && qtNdToday() < QT_NEW_DAY) return fresh[Math.floor(Math.random() * fresh.length)]; // the run's first bubble: a new dream (2 a Japan day)
+  const pool = book.length ? book : QT_DREAMS; return pool[Math.floor(Math.random() * pool.length)];
+}
+function qtDreamTick() {
+  const r = qtHold() && S.qt.run; if (!r) return;
+  const passed = QT_DREAM_AT.filter((m) => qtDoneMs(r) >= m * qtU(r)).length;
+  if (passed <= r.mk) return;
+  r.mk = passed; const id = qtDreamPick(r);
+  if (r.dr.length < QT_DREAM_AT.length) r.dr.push(id);
+  if (!S.qt.dr.includes(id)) { S.qt.dr.push(id); qtNdToday(); S.qt.nd = Math.min(QT_NEW_DAY, S.qt.nd + 1); }
+  markDirty(); saveNow();
+  qtBubble(id);
+}
+function qtBubble(id) {
+  const L = $('#qtLayer .qt-bubs'); if (!L) return;
+  const phone = isPhone(), w = phone ? 118 : 170, vb = qtBubbleVB(), h = Math.round(w * vb[3] / vb[2]), ib = qtBubbleIn();
+  const lay = $('#qtLayer').getBoundingClientRect(), card = $('#qtLayer .qt-card').getBoundingClientRect(), btns = $('#qtLayer .qt-btns').getBoundingClientRect();
+  let hx = lay.width * 0.55, hy = lay.height * 0.7;
+  try { const svg = $('svg.world', view), hd = rmHead(D()); if (svg && hd) { const p = worldToStage(svg, hd.x, hd.y); const sr = stage.getBoundingClientRect(); hx = p.x - (lay.left - sr.left); hy = p.y - (lay.top - sr.top); } } catch (e) { /* the middle */ }
+  const hint = $('#qtLayer .qt-hint'), below = Math.max(card.bottom, hint ? hint.getBoundingClientRect().bottom : 0);
+  const minTop = below - lay.top + 6, maxTop = btns.top - lay.top - h - 6;
+  const x = clamp(hx + 6, 8, lay.width - w - 8), y = clamp(hy - h - 4, minTop, Math.max(minTop, maxTop));
+  const b = document.createElement('div'); b.className = 'qt-bub'; b.dataset.dream = id;
+  b.style.cssText = `left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;width:${w}px;height:${h}px`;
+  const ix = (ib[0] - vb[0]) / vb[2] * 100, iy = (ib[1] - vb[1]) / vb[3] * 100, iw = ib[2] / vb[2] * 100, ih = ib[3] / vb[3] * 100;
+  b.innerHTML = `<span class="qt-bubart">${qtBubbleSVG(w)}</span><span class="qt-bubin" style="left:${ix.toFixed(1)}%;top:${iy.toFixed(1)}%;width:${iw.toFixed(1)}%;height:${ih.toFixed(1)}%">${qtDreamArt(id)}</span>`;
+  L.querySelectorAll('.qt-bub').forEach((o) => o.remove()); L.appendChild(b);
+  setTimeout(() => b.classList.add('out'), QT_BUB_MS - 1200); setTimeout(() => b.remove(), QT_BUB_MS);
+}
+
+/* ---------------- stopping and the end ---------------- */
+function qtAskStop() {
+  const r = qtHold() && S.qt.run; if (!r) return;
+  if (qtDoneMs(r) < qtU(r)) { qtEnd({ why: 'stop' }); return; } // under a minute: Wake up ends at once
+  if (QT.dim) qtDim(false);
+  const p = openModal(esc(tt('qt.menu', 'Quiet time')), `<p class="qt-q">${esc(tt('qt.stop_q', 'Wake {name} now? That was {n, plural, one {# minute} other {# minutes}} of quiet time.', { name: NAME(), n: qtDoneMin(r) }))}</p>`,
+    { cls: 'qt-ask', foot: `<button class="btn qt-keep" type="button">${esc(tt('qt.keep', 'Keep going'))}</button><button class="btn yes qt-wake" type="button">${esc(tt('yard.wake_up', 'Wake up'))}</button>` });
+  $('.qt-keep', p).onclick = () => { SFX.click(); closeModal(); };
+  $('.qt-wake', p).onclick = () => { SFX.click(); qtEnd({ why: 'stop' }); };
+  return p;
+}
+// the gifts (V235.md 5), once per run.id: Bond inside the Japan day's cap, the minutes, the nap count, the diary, the Dream Jar
+function qtGifts(r, done) {
+  const g = { done, give: 0, steps: Math.floor(done / QT_STEP), full: false, nap: done >= QT_NAP_MIN, dream: r.dr[r.dr.length - 1] || '', dup: false };
+  if (S.qt.last === r.id) { g.dup = true; g.nap = false; return g; }
+  S.qt.last = r.id;
+  const today = jstISO();
+  if (!(S.qt.day && today < S.qt.day)) { // the day only moves forward: a clock turned back gives no Bond (the minutes and dreams still count)
+    if (S.qt.day !== today) { S.qt.day = today; S.qt.b = 0; }
+    g.give = Math.max(0, Math.min(g.steps, QT_BOND_DAY - S.qt.b)); S.qt.b += g.give; g.full = g.give < g.steps;
+  }
+  if (done > 0) {
+    S.qt.min += done; const k = localISO().slice(0, 7); S.qt.mo[k] = (S.qt.mo[k] || 0) + done;
+    const ks = Object.keys(S.qt.mo).sort(); ks.slice(0, Math.max(0, ks.length - QT_MO_KEEP)).forEach((x) => delete S.qt.mo[x]);
+    try { if (typeof ddReady === 'function' && ddReady()) { const p = ddToday(); if (p) { p.qt = Math.min(600, qtCount(p.qt) + done); if (g.dream) p.qd = g.dream; } } } catch (e) { /* no diary */ }
+  }
+  if (g.nap) S.qt.n++;
+  markDirty(); return g;
+}
+function qtEnd(o) {
+  o = o || {};
+  const r = S && S.qt && S.qt.run; if (!r || QT.ending) return null;
+  QT.ending = true;
+  try {
+    if (!modal.hidden) closeModal();
+    const now = qtNow(), done = qtDoneMin(r, now), dogs = [D()].concat(others().filter((d) => d.sleeping));
+    S.qt.run = null; qtHide();
+    // the dogs wake happy and rested (Energy 100), as a nap would leave them
+    dogs.forEach((d) => { d.stats.energy = 100; });
+    S.sleeping = false; showZzz(false);
+    if (cur.mode === 'yard') { try { dogTo(0, 0, 1, 0.9); setTemp('happy', 1500); } catch (e) { /* not drawn */ } }
+    others().forEach((d) => { if (!d.sleeping) return; d.sleeping = false; packPose[d.id] = 'happy'; packNext[d.id] = performance.now() + 1500; if (cur.mode === 'yard') redrawPackDog(d); });
+    try { lastTick = performance.now(); } catch (e) { /* the loop has its own clock */ }
+    dailyCheck();
+    const g = qtGifts(r, done);
+    QT.last = { why: o.why || 'done', done, give: g.give, full: g.full, nap: g.nap, dream: g.dream, dup: g.dup, id: r.id };
+    if (cur.mode === 'yard') dockIdle();
+    audioPlace();
+    try { barkDog(D(), 'yawn', { player: true, volume: 0.7 }); } catch (e) { /* no voice */ }
+    const card = g.dup ? null : qtCard(g);
+    if (g.give > 0) { if (card) jfSrc('bond', $('.qt-end', card) || card); addBond(g.give); }
+    if (g.nap) trackAct('nap', { ids: dogs.map((d) => d.id), dogs: dogs.length, quiet: 1 }); // the nap wish, the Nap time help, the notebook step, the care XP: nothing new
+    qtJar(false);
+    saveNow();
+    try { toastNext(); } catch (e) { /* no toasts */ }
+    setTimeout(maybeLevelUp, 300);
+    return QT.last;
+  } finally { QT.ending = false; }
+}
+function qtCard(g) {
+  const d = D(), dream = g.dream ? qtDreamName(g.dream) : '';
+  const body = `<div class="qt-end"><span class="qt-endart" aria-hidden="true">${g.dream ? qtDreamArt(g.dream) : qtHead()}<span class="qt-endring">${qtRingSVG(1, isNight())}</span></span>`
+    + `<p>${esc(tt('qt.done', '{name} wakes up, stretches, and is glad you are here. {n, plural, one {# minute} other {# minutes}} together.', { name: d.name, n: g.done }))}</p>`
+    + (dream ? `<p class="qt-dline">${esc(tt('qt.done_dream', 'Dream: {dream}', { dream }))}</p>` : '')
+    + (g.full ? `<p class="small qt-full">${esc(tt('qt.bond_full', "Today's quiet-time Bond is all given. The minutes and dreams still count."))}</p>` : '') + `</div>`;
+  const foot = `<button class="btn qt-brkb" type="button">${esc(tt('qt.break', 'Short break (5 min)'))}</button><button class="btn qt-again" type="button">${esc(tt('qt.again', 'Another quiet time'))}</button><button class="btn yes qt-ok" type="button">${esc(tt('home.done', 'Done'))}</button>`;
+  const p = openModal(`<span class="hl">${esc(tt('qt.done_title', 'Quiet time done'))}</span>`, body, { cls: 'celebrate qt-endpop', foot });
+  const last = { len: qtLenPref(), where: qtWherePref() }; // the same length and place
+  $('.qt-ok', p).onclick = () => { SFX.boop(700); closeModal(); };
+  $('.qt-brkb', p).onclick = () => { SFX.click(); closeModal(); qtBreakStart(); };
+  $('.qt-again', p).onclick = () => { SFX.click(); closeModal(); qtStart(last.len, last.where); };
+  return p;
+}
+// the Dream Jar (once, the full book): the Framed Paw Print's way (56_stories.js). Until world Q draws it, the gift waits
+function qtJar(quiet) {
+  if (!S || !S.qt || S.qt.jar || S.qt.dr.length < QT_DREAMS.length || !HM_DECOR[QT_JAR]) return false;
+  if (!artReal('prop', 'qtjar', {})) return false;
+  S.decor = S.decor || {};
+  if (!S.decor[QT_JAR]) { S.decor[QT_JAR] = { got: localISO(), out: true }; if (typeof hoFreeSpot === 'function') try { S.decor[QT_JAR].at = hoFreeSpot(QT_JAR); } catch (e) { /* its catalogue spot */ } }
+  S.qt.jar = jstISO(); markDirty();
+  if (!quiet) setTimeout(() => toast(tt('qt.jar', 'The Dream book is full! {name} gets a Dream Jar for the house.', { name: NAME() }), 'gold'), 900);
+  return true;
+}
+
+/* ---------------- the short break (memory only: a reload forgets it) ---------------- */
+const qtBrkU = () => (prefs.qtFast ? 1000 : 60000);
+function qtBreakStart() {
+  const u = qtBrkU(); QT.brk = { end: Date.now() + QT_BREAK * u, drop: Date.now() + (QT_BREAK + 30) * u, len: qtLenPref(), where: qtWherePref(), done: false };
+  qtBreakDraw();
+}
+function qtBreakDraw() {
+  let el = $('#qtBrk');
+  const b = QT.brk, on = !!b && !b.done && Date.now() < b.end && !qtHold() && ['yard', 'market', 'map'].includes(cur.mode) && titleEl.hidden;
+  if (!on) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'qtBrk'; el.setAttribute('role', 'timer'); stage.appendChild(el); }
+  const s = Math.max(0, Math.ceil((b.end - Date.now()) * (60000 / qtBrkU()) / 1000)), t = tt('qt.break_on', 'Break {time}', { time: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` });
+  if (el.textContent !== t) el.textContent = t;
+  // under the top bar, and below the place pill and the chips when they are in its way (phones: the status pill and the wish chip fill the width)
+  const hb = hud.hidden ? null : hud.getBoundingClientRect(), sb = stage.getBoundingClientRect(), er = el.getBoundingClientRect(), x0 = sb.left + (sb.width - er.width) / 2, x1 = x0 + er.width;
+  let y = (hb && hb.height ? hb.bottom : sb.top) + 8;
+  const box = [...view.children].filter((c) => c.tagName.toLowerCase() !== 'svg' && c.id !== 'placeBtns' && !c.hidden && c.offsetParent).map((c) => c.getBoundingClientRect()).filter((r) => r.width && r.height && r.left < x1 && r.right > x0 && r.top < sb.top + sb.height * 0.45);
+  for (let i = 0; i < 6; i++) { const hit = box.find((r) => r.top < y + er.height + 2 && r.bottom > y - 2); if (!hit) break; y = hit.bottom + 6; }
+  el.style.top = Math.round(y - sb.top) + 'px';
+}
+function qtBreakTick() {
+  const b = QT.brk; if (!b) return;
+  if (Date.now() > b.drop) { QT.brk = null; qtBreakDraw(); return; } // dropped unshown after 30 minutes
+  qtBreakDraw();
+  if (Date.now() < b.end || b.done) return;
+  if (!(typeof nwCalmNow === 'function' ? nwCalmNow() : cur.mode === 'yard' && modal.hidden)) return;
+  b.done = true; QT.brk = null; qtBreakDraw();
+  const p = openModal(esc(tt('qt.menu', 'Quiet time')), `<p class="qt-q">${esc(tt('qt.break_end', 'Break over. Another quiet time?'))}</p>`,
+    { cls: 'qt-brkpop', foot: `<button class="btn qt-later" type="button">${esc(tt('qt.not_now', 'Not now'))}</button><button class="btn yes qt-again" type="button">${esc(tt('qt.start_n', 'Start {n} min', { n: b.len }))}</button>` });
+  $('.qt-later', p).onclick = () => { SFX.click(); closeModal(); };
+  $('.qt-again', p).onclick = () => { firstGesture(); SFX.boop(620); closeModal(); qtStart(b.len, b.where); };
+}
+
+/* ---------------- the Dream book ---------------- */
+function qtBook() {
+  if (!S) return null; v235Fields(S);
+  const tiles = QT_DREAMS.map((id) => { const got = S.qt.dr.includes(id); return `<div class="qt-tile${got ? ' got' : ''}" data-qtdream="${id}"><span class="qt-tart" aria-hidden="true">${got ? qtDreamArt(id) : qtUnknownArt()}</span><span class="qt-tline">${esc(got ? qtDreamName(id) : tt('qt.dream_unknown', 'Not dreamt yet'))}</span></div>`; }).join('');
+  return openModal(esc(tt('qt.dreams', 'Dream book')), `<p class="small qt-bookn">${esc(tt('qt.dreams_n', 'Dream book: {n} of {all}', { n: S.qt.dr.length, all: QT_DREAMS.length }))}</p><div class="qt-book">${tiles}</div>`, { cls: 'qt-dreams' });
+}
+
+/* ---------------- keys (22_input.js leaves them here while a run is on screen) ---------------- */
+window.addEventListener('keydown', (e) => {
+  if (!qtHold() || e.key === 'Tab' || e.altKey || e.ctrlKey || e.metaKey) return;
+  const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+  if (QT.dim) { stop(); qtDim(false); return; } // any key brightens
+  if (!modal.hidden) { if (e.key === 'Escape') { stop(); closeModal(); } return; } // the stop question: Esc keeps going, its buttons take Enter
+  if (e.key === ' ' || e.key === 'Spacebar') { stop(); qtPauseToggle(); return; }
+  if (e.key === 'Escape') { stop(); qtAskStop(); return; }
+  if (e.key === 'Enter' && document.activeElement && document.activeElement.closest && document.activeElement.closest('#qtLayer')) return;
+  e.stopImmediatePropagation(); // every other shortcut waits for the end
+}, true);
+
+/* ---------------- holding time away (applyAway, 21_time_loop.js) ---------------- */
+function qtHeldSec(from, to) {
+  const r = S && S.qt && S.qt.run; if (!r || !qtOn()) return 0;
+  const hi = Math.min(+to || 0, r.pz ? r.pz + QT_PAUSE_MAX * qtU(r) : r.end), lo = Math.max(+from || 0, r.id);
+  return hi > lo ? (hi - lo) / 1000 : 0;
+}
+
+/* ---------------- back on the yard: a run reopens (paused ones paused), an ended one ends once at the next calm moment ---------------- */
+function qtResume() {
+  const r = S && S.qt && S.qt.run; if (!r || QT.shown || QT.ending || !qtOn() || !titleEl.hidden) return;
+  if (cur.mode !== 'yard' && cur.mode !== 'market') return;
+  const now = qtNow(), over = r.pz ? now - r.pz >= QT_PAUSE_MAX * qtU(r) : qtLeft(r, now) <= 0;
+  if (over) { if (modal.hidden && !busy && cur.mode === 'yard' && !(typeof SC === 'object' && SC && SC.on)) qtEnd({ why: 'late' }); return; }
+  if (cur.mode === 'yard' && S.place === r.at) { qtShow(false); return; }
+  if (busy || !modal.hidden || (QT.pend && Date.now() - QT.pend.t < 6000)) return;
+  if (S.sleeping) { S.sleeping = false; showZzz(false); } // a run from another device or another room: the dog walks to its room first
+  QT.pend = { resume: true, where: r.at, t: Date.now() }; travelTo(r.at);
+}
+on('yard:enter', () => {
+  if (!S || !qtOn()) return; v235Fields(S);
+  const P = QT.pend;
+  if (S.qt.run && !QT.shown) { qtResume(); if (QT.shown) QT.pend = null; return; }
+  if (!P || Date.now() - P.t > 8000) { QT.pend = null; return; }
+  if (P.open && S.place === 'yard') { QT.pend = null; setTimeout(() => { if (cur.mode === 'yard' && modal.hidden && !qtHold()) qtOpen(); }, 700); return; }
+  if (P.len && S.place === P.where) setTimeout(() => { if (QT.pend === P && cur.mode === 'yard') qtBegin(P.len, P.where); }, 300);
+});
+on('game:ready', () => { setTimeout(() => { if (S) v235Fields(S); qtExpose(); }, 0); });
+function qtTick() {
+  qtExpose(); qtBtnSync();
+  if (!S || !qtOn()) return;
+  if (QT.shown && !(S.qt && S.qt.run)) { qtHide(); S.sleeping = false; showZzz(false); if (cur.mode === 'yard') dockIdle(); } // the run was finished on another device (a cloud save came in): its gifts were given there
+  if (S.qt && S.qt.run && !QT.shown) qtResume();
+  qtBreakTick();
+  if (QT.shown && !document.hidden && !QT.t) qtSched();
+}
+setInterval(() => { try { qtTick(); } catch (e) { console.warn('qt tick', e); } }, 1000);
+on('act', (a) => { if (a && a.kind === 'nap' && a.quiet) { QT.acts.push(a); if (QT.acts.length > 20) QT.acts.shift(); } }); // the test hook reads them
+
+/* ---- tests: window.__paw.qt ---- */
+function qtExpose() {
+  if (!window.__paw || window.__paw.qt) return;
+  window.__paw.qt = {
+    get on() { return qtOn(); }, test: (v) => { prefs.qtTest = !!v; savePrefs(); return qtOn(); }, fast: (v) => { prefs.qtFast = !!v; savePrefs(); return !!prefs.qtFast; },
+    S: () => S && S.qt, start: (len, where) => qtStart(len, where), pause: () => { if (qtHold() && !S.qt.run.pz) qtPauseToggle(); return !!(S.qt.run && S.qt.run.pz); }, go: () => { if (qtHold() && S.qt.run.pz) qtPauseToggle(); return !!(S.qt.run && !S.qt.run.pz); },
+    stop: () => qtAskStop(), end: () => qtEnd({ why: 'stop' }), now: (ms) => { if (ms != null) QT.off = +ms || 0; if (qtHold()) qtStep(); return qtNow(); }, step: () => { if (qtHold()) qtStep(); }, dreams: () => S.qt.dr.slice(),
+    held: () => qtHold(), place: () => modePlace(), tour: (v) => { prefs.gdTest = !!v; }, open: () => qtOpen(), book: () => qtBook(), migrate: (s) => v235Fields(s), heldSec: (a, b) => qtHeldSec(a, b), left: () => (S.qt.run ? qtLeft(S.qt.run) : null), last: () => QT.last, acts: () => QT.acts.slice(),
+    dim: (v) => qtDim(v), breakStart: () => qtBreakStart(), brk: () => (QT.brk ? Object.assign({}, QT.brk) : null), breakEnd: () => { if (QT.brk) { QT.brk.end = Date.now() - 1; QT.brk.drop = Date.now() + 1800e3; } qtBreakTick(); }, jar: () => qtJar(true),
+    line: (p) => qtDiaryLine(p), name: (id) => qtDreamName(id), ring: (p, n) => qtRingSVG(p, n), bubble: () => qtBubbleSVG(160), art: (id) => qtDreamArt(id), can: () => qtCan(), tile: () => qtTileOn(), hide: () => qtHide(), resume: () => qtResume(),
+    DREAMS: QT_DREAMS.slice(), LENS: QT_LENS.slice(), AT: QT_DREAM_AT.slice(), BOND_DAY: QT_BOND_DAY, NEW_DAY: QT_NEW_DAY, PAUSE_MAX: QT_PAUSE_MAX
+  };
+}
+setTimeout(qtExpose, 0);
