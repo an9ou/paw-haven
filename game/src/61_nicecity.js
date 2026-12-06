@@ -3,7 +3,7 @@
    place on the town map ('nicecity'), open all year, from town level 5 (Bond 2 with levels off). Not a row of FM_MARKETS (V234.md 3): it has
    its own small stall sheet and reuses the market's helpers (fmRow, fmOwned, fmGive, fmSignText, fmCatName, fmCatShort).
    The 25 items live in the game's own tables with fest: 'nicecity' (off every normal shop, stall, level and Bond list; festOn('nicecity') is never
-   set) and nc: true (what this stall reads); the six Kind shop looks (ks: 'nicecity') are in CLOTHES and the Kind shop's (52_kindshop.js).
+   set) and nc: true (what this stall reads); the Kind shop looks (ks: 'nicecity'; six in v2.34, eleven from v2.35.1, V234.md 5b) are in CLOTHES and the Kind shop's (52_kindshop.js).
    Coins only, everything stays forever, no new coin source (the toys play older toy games inside FF_CAPS.toys and the ball-play caps).
    Art (world/pawart_world_n.js, PawArt.prop 'ncscene' | 'ncmapstall' | the six decorations, PawArt.item, PawArt.house, the beds) may not be
    there yet: every call is guarded, with a plain fallback drawing (no words in any drawing: the game writes the only words, V234.md 0.1).

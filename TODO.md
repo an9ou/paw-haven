@@ -236,6 +236,14 @@ Logged by the v2 build agents (Paw Haven Studio). Fixed items say which version 
 - [ ] `v233_helps`: 1 red test row ("arrays are cut to their caps ... gu 0"): the test's guest rows have no `id`; a test fix, not a game fix. `game/test_v233_helps.js`
 - [ ] Australian Shepherd, wet: the drips do not all sit on the coat's outline (art review, 2 Dec). `dogs/pawart_dogs.js`
 
+## More Nice City (v2.35.1, V234.md 5b; review `docs/reviews/V2351_review.md`, 6 Dec 2026)
+- [ ] `OUTFITS=1 node dogs/connect_check.js`: 3 failures on outfits that are on `main` already (frenchie howl in the Tutu "head off the body"; dobie rollover in the Astronaut Helmet "ear0 off the head"); the renders are byte-identical to `main`. Fix in `dogs/pawart_dogs.js`, then the check exits 0 again.
+- [ ] The Crayon Medal (charm) lands on the dog's face in eat, sniff and dig, with every collar (not new): tuck it like the Bond collars (`bcTuck`).
+- [ ] Wardrobe tile names at 360 px with one character alone on the second line or a word split mid-way: zh-Hans / zh-Hant 镜 / 鏡 and 帽, yue 褸 (twice) and 帽, th แจ็กเก็ตบอมเบอร์ and หมวกบักเก็ต, ko 에비에이터; de `Sonnenuntergangsbrille` in the confirm sheet relies on the device's hyphenation. Shorter names or a wrap rule for the tile.
+- [ ] `50_friends.js`: a friend-yard snapshot sent to an older Worker still drops every outfit from number 57 up (`DC.outfitOld = true`); use the stepped limits of `40_dogcards.js` (`DC_OUTFITS_STEPS`). Only matters if a game copy meets an older Worker.
+- [ ] `tools/balance_sim.js` line 102 lists only the Tokyo Street and Cozy Winter looks: add the eleven Nice City Sunset looks.
+- [ ] The Palm Bucket Hat covers the eyes on the dachshund and Great Dane, like the v2.24 Bucket Hat.
+
 ## Quiet time (v2.35, V235.md; test runs of 3 Dec 2026)
 - [ ] `v16`: "show-off combo x3: +0 coins" and "Town notice goal: 3 tricks shown in the Square" are red on `main` too (measured 3 Dec, same two rows). Find out whether it is the day of the week or the December market. `game/test_v16.js`
 - [ ] `v211_dogs`: 62 of 400,328 rows red with no dog art changed since v2.34 (`dogs/` is the same on `main`); the log does not name the rows. Print the failing rows, then judge.

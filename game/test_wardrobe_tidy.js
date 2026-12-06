@@ -82,6 +82,14 @@ run('wardrobe_tidy', async (t) => {
   ok(await ev(() => !document.querySelector('#modal .wd-flag')), 'the next open shows no "new!"');
   ok(await ev(() => document.querySelector('#modal .ward').dataset.tab === 'all'), 'and starts on All again');
   await t.closeX(); await t.modalGone();
+  // v2.35.1 "More Nice City" (V234.md 5b): the five new Kind shop looks land in their own slots with "new!" and a picture (the shop card, or the
+  // dog wearing it until world/pawart_shop.js draws one), the eyes and feet rows included
+  const MORE = { 'Pastel Blazer': 'body', 'Aviator Shades': 'eyes', 'Gold Chain Collar': 'neck', 'Palm Bucket Hat': 'head', 'Palm Bomber Jacket': 'body' };
+  await ev((M) => { const S = window.__paw.S; Object.keys(M).forEach((n) => { if (!S.inv.clothes.includes(n)) S.inv.clothes.push(n); }); window.__paw.saveNow(); }, MORE);
+  await t.p.click('[data-act=wardrobe]'); await t.p.waitForSelector('#modal .ward');
+  const NM = await ev((M) => Object.keys(M).map((n) => { const e = document.querySelector(`#modal .slot[data-slot="${M[n]}"] [data-eq="${n}"]`); return e ? (e.querySelector('.wd-flag') ? '' : n + ' no new!') + (e.querySelector('.wd-art svg') ? '' : n + ' no picture') : n + ' not in ' + M[n]; }).filter(Boolean), MORE);
+  ok(!NM.length, 'v2.35.1: the five new Nice City looks are in their slots (body, eyes, neck, head, body), each with "new!" and a picture' + (NM.length ? ': ' + NM.join(', ') : ''));
+  await t.closeX(); await t.modalGone();
   ok(t.errors.length === 0, 'desktop: no console errors');
   await t.ctx.close();
 

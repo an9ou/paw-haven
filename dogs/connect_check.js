@@ -22,7 +22,10 @@ const OUTFITS = [{ head: 'Party Hat', neck: 'Red Bandana' }, { body: 'Superhero 
   { neck: 'Golden Collar' }, { neck: 'Star Collar' }, { neck: 'Follower Star Bandana' }, { neck: 'Follower Star Bandana', charm: 'Crayon Medal' }, { neck: 'Friendship Bandana' },
   // v2.34 Nice City: the Kind shop pack (day look, night look) and the stall's five
   { body: 'Flamingo Shirt', head: 'Neon Sun Visor', feet: 'Little Pool Slides' }, { body: 'Neon Windbreaker', eyes: 'Sunset Shades', neck: 'Paper Flower Lei' }, { feet: 'Little Pool Slides' },
-  { body: 'Flamingo Suit' }, { head: 'Palm Tree Hat', neck: 'Sunset Bandana' }, { head: 'Neon Sweatband', body: 'Beach Towel Poncho' }]; // the Winter Market 2026 costumes, the v2.24 Kind shop; the Bond collars (v2.29 art fix: they tuck behind a lowered head); the v2.25.5 promo looks; the v2.30 Friendship Bandana
+  { body: 'Flamingo Suit' }, { head: 'Palm Tree Hat', neck: 'Sunset Bandana' }, { head: 'Neon Sweatband', body: 'Beach Towel Poncho' },
+  // v2.35.1 More Nice City: the five looks added to the Nice City Sunset pack (the chain alone too: it tucks behind a lowered head), and the chain under the Crayon Medal
+  { body: 'Pastel Blazer', eyes: 'Aviator Shades', neck: 'Gold Chain Collar' }, { body: 'Palm Bomber Jacket', head: 'Palm Bucket Hat', feet: 'Little Pool Slides' }, { eyes: 'Aviator Shades' },
+  { neck: 'Gold Chain Collar' }, { neck: 'Gold Chain Collar', charm: 'Crayon Medal' }]; // the Winter Market 2026 costumes, the v2.24 Kind shop; the Bond collars (v2.29 art fix: they tuck behind a lowered head); the v2.25.5 promo looks; the v2.30 Friendship Bandana
 const LOOSE = 3, DROP = 40, BIT = 15, TOUCH = 2, NOODLE = 1.35, NOODLE_MIN = 8; // canvas px^2, px^2 (a tear, a drop of drool), px^2 (a costume's own bit: a straw, a star), px^2, ratio, px (a stub this short is never a noodle)
 const MK = [// [anchor in frame(), part that starts there]
   ["  if(body==='Superhero Cape')drawCape(h,s,L,B);", 'outfit'], ['  drawTail(h,s,L,B);\n', 'tail'], ["  if(body==='Tutu'){h._legSkip", 'legs'],

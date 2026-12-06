@@ -1561,13 +1561,15 @@ function bcFront(h,s,L,HT,col,shine,Rk,tag){if(bcTuck(s,L,HT))return;
   if(c[1]+R>GY-16){tag([c0[0],c0[1]+R*.36],R*.76);return}
   h.line([[c0[0],c0[1]+1],[c[0],c[1]-R+1]],1.8,INK,.1);tag(c,R)}
 // head down: a short band across the neck just past the head's outline, square to the neck (the head end to the chest), bowed a little round it
-function bcBehind(h,s,L,HT,col,shine){if(!bcTuck(s,L,HT))return;
+function bcBand(s,L,HT){// the tucked band's five points and the neck's direction u (the Gold Chain Collar lays its links on the same band)
   const b=s.body,hx=s.head.rx,hy=s.head.ry,ht=L.hT,an=-(ht.a||0)*D2R,ca=Math.cos(an),sa=Math.sin(an),
    loc=p=>{const dx=p[0]-ht.x,dy=p[1]-ht.y;return[(dx*ca-dy*sa)/(hx*(ht.sx||1)),(dx*sa+dy*ca)/(hy*(ht.sy||1))]},
    nh=HT([-hx*.2,hy*.35]),nb=T(L.bT)([b.rx*.62,-b.ry*.3]),dx=nb[0]-nh[0],dy=nb[1]-nh[1],ln=Math.hypot(dx,dy)||1,u=[dx/ln,dy/ln],nv=[-u[1],u[0]];
   let t=0;for(;t<1;t+=.04){const q=loc([nh[0]+dx*t,nh[1]+dy*t]);if(q[0]*q[0]+q[1]*q[1]>1)break}
   t=Math.min(t,1);const c=[nh[0]+dx*t+u[0]*4,nh[1]+dy*t+u[1]*4],hl=Math.max(8,Math.min(16,hx*.5)),pts=[];
   for(let i=0;i<=4;i++){const v=i/2-1,bw=(1-v*v)*2.6;pts.push([c[0]+nv[0]*hl*v-u[0]*bw,Math.min(c[1]+nv[1]*hl*v-u[1]*bw,GY-2)])}
+  return[pts,u]}
+function bcBehind(h,s,L,HT,col,shine){if(!bcTuck(s,L,HT))return;const[pts,u]=bcBand(s,L,HT);
   h.line(pts,7.4,INK);h.line(pts,5,col,.4);h.line(pts.slice(1,3).map(q=>[q[0]-u[0]*1.2,q[1]-u[1]*1.2]),1.4,shine,.3)}
 NECK2['Golden Collar']=function(h,s,L,HT){// a shiny gold collar (a gold line in its own ink), a white shine, and a round gold tag with a pink crayon heart under the chin
   bcFront(h,s,L,HT,'#F2B83A','#FFF3B0',[6.5,9,.28],(c,R)=>{h.shape(circ(c[0],c[1],R,R*.96,10),'#F2B83A',{w:2.2,step:30,ox:0,oy:0,sc:1,closed:1,amp:.3});h.heart(c[0],c[1]+.6,R*.62,'#F28FA5')})};
@@ -2285,6 +2287,106 @@ NECK2['Sunset Bandana']=function(h,s,L,HT){
 // the v2.18.1 rule: each draw hands the dog back its random stream
 [HAT2,NECK2,BODY2,EYES2,FEET2,TOP2].forEach(R=>['Flamingo Shirt','Neon Windbreaker','Neon Sun Visor','Sunset Shades','Paper Flower Lei','Little Pool Slides',
   'Flamingo Suit','Palm Tree Hat','Neon Sweatband','Beach Towel Poncho','Sunset Bandana'].forEach(n=>{const fn=R[n];if(fn)R[n]=function(h,...a){const st=h.r.st();fn(h,...a);h.r.st(st)}}));
+
+/* ---------- "Nice City, more" (v2.35.1 "More Nice City", drawn 6 Dec 2026; docs/design/nice-city-more/): five more 80s beach-city looks, our own crayon ----------
+   In the Kind shop pack "Nice City Sunset" from v2.35.1 (V234.md 5b), each also for coins. body 'Pastel Blazer' (an open pink jacket over a white tee,
+   rolled sleeves with mint cuffs), eyes 'Aviator Shades' (EYES2: gold wire teardrops, an orange and a pink band in each lens), neck 'Gold Chain Collar'
+   (chunky gold links and a round medallion with a little bone on it), head 'Palm Bucket Hat' (teal, a pink band, three palm leaves; the v2.24
+   'Bucket Hat' name is taken), body 'Palm Bomber Jacket' (purple satin, teal ribbed hem, collar and cuffs, a palm in front of a setting sun on the side).
+   No lettering, no logo, no brand. Every band, leaf, link and cuff is its own outlined shape inside its garment; the aviators sit over the eyes, the
+   bucket hat's brim comes down over long heads' eyes like the v2.24 Bucket Hat's, and the chain tucks behind a lowered head (below); every draw hands the dog back its random stream (the v2.18.1 rule); under the bucket hat a topknot stays under it (KS_HAT). */
+const NC2={blz:'#FFC2DA',lap:'#EE86B6',blzD:'#DB6FA2',mint:'#A6EBDD',mintD:'#4FB8A6',gold:'#F2C14E',goldD:'#C9962A',goldL:'#FFF0A8',sat:'#B99AE8',sun:'#FFD84A',lime:'#9BD84E'};
+KS_HAT.add('Palm Bucket Hat');
+OUT.head.push('Palm Bucket Hat');OUT.eyes.push('Aviator Shades');OUT.neck.push('Gold Chain Collar');OUT.body.push('Pastel Blazer','Palm Bomber Jacket');
+// a sleeve from the near shoulder down over the top of the near front leg (its hip: legs.f, .42 ry), the cuff its own outlined band at the bottom
+// (rolled: a fold line; ribbed: rib ticks)
+function ncSleeve(h,s,B,col,crease,cuff,cuffD,rib){const b=s.body,cx=Math.min(s.legs.f,b.rx*.7),sw=Math.max(s.legs.w*.95,b.ry*.36),P=q=>hmCl(B([cx+q[0]*sw,b.ry*q[1]]));
+  h.shape([[-1.15,-.3],[.1,-.42],[.95,-.2],[1.08,.4],[1,.86],[-.9,.9],[-1.05,.3]].map(P),col,{w:2.6,step:30,ox:0,oy:0,sc:1,closed:1,amp:.4,famp:.25});
+  h.line([[-.2,-.22],[-.05,.2],[0,.5]].map(P),1.4,crease,.3);
+  h.shape([[-1.08,.54],[1.1,.5],[1.06,.9],[-.95,.94]].map(P),cuff,{w:2.2,step:30,ox:0,oy:0,sc:1,closed:1,amp:.3,famp:.2});
+  if(rib)[-.5,0,.5].forEach(x=>h.line([[x,.6],[x+.02,.84]].map(P),1.2,cuffD,.1));else h.line([[-.9,.72],[.95,.69]].map(P),1.3,cuffD,.2)}
+
+/* 1. Pastel Blazer: a pastel pink jacket worn open over a white tee, a deeper pink lapel, a mint pocket square, sleeves rolled up to mint cuffs */
+BODY2['Pastel Blazer']=function(h,s,L,B,p){const b=s.body,f=s.fluff?1.12:1.08,lp=p.map(q=>[q[0]*1.02,q[1]*1.03]),P=(x,y)=>hmCl(B(hmIn(s,x,y,.84)));
+  h.shape(lp.map(B).map(hmCl),NC2.blz,{w:4.6});h.crayon(b.rx*.6,b.ry*.7,q=>B([q[0]+b.rx*.2,q[1]]),NC2.blz,6);
+  ncBlocks(h,s,B,[[.76,1.4,W,-.05]],f);
+  ncSleeve(h,s,B,NC2.blz,NC2.blzD,NC2.mint,NC2.mintD,0);
+  h.shape([P(.74,-.72),P(.56,-.66),P(.6,-.3),P(.72,.12),P(.8,-.2)],NC2.lap,{w:2.2,step:30,ox:0,oy:0,sc:1,closed:1,amp:.3,famp:.2});
+  h.shape([P(-.12,-.56),P(.14,-.6),P(.04,-.34)],NC2.mint,{w:1.8,step:30,ox:0,oy:0,sc:1,closed:1,amp:.2,famp:.15});h.line([P(-.18,-.38),P(.18,-.42)],1.8,NC2.blzD,.2);
+  h.line([P(-.22,.3),P(.12,.28)],1.6,NC2.blzD,.3);
+  h.line(lp.slice(-5).map(B).map(hmCl),2.4,NC2.blzD,.4)};
+
+/* 2. Aviator Shades (eyes slot): thin gold wire teardrops, the lower corner dropping toward the nose; each lens an orange band over a pink band
+   (each its own outlined shape), a double gold bridge and an arm to the ear */
+function ncClipY(P,y0,below){const o=[],n=P.length,in_=q=>below?q[1]>=y0:q[1]<=y0;
+  for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],ia=in_(a),ib=in_(b);if(ia)o.push(a);if(ia!==ib){const t=(y0-a[1])/(b[1]-a[1]);o.push([a[0]+(b[0]-a[0])*t,y0])}}return o}
+const NC_TEAR=[[-1,-.62],[-.4,-.74],[.4,-.74],[1,-.6],[1.08,-.18],[.98,.3],[.66,.76],[.16,.96],[-.42,.8],[-.88,.4],[-1.08,-.14]];
+EYES2['Aviator Shades']=function(h,s,L,HT){const f=s.face,hx=s.head.rx,hy=s.head.ry,e0=f.e0||[-.1,-.04],e1=f.e1||[.42,-.1],er=s.eyes;
+  const a=HT([hx*e0[0],hy*e0[1]]),b=HT([hx*e1[0],hy*e1[1]]),s0=Math.max(er[0],7)+3,s1=Math.max(er[1],7)+3,dir=b[0]>=a[0]?1:-1;
+  const td=(c,z,d,k)=>NC_TEAR.map(q=>[c[0]+q[0]*z*1.04*k*d,c[1]+q[1]*z*.92*k]);
+  const br=[[a[0]+s0*.92*dir,a[1]-s0*.5],[(a[0]+b[0])/2,Math.min(a[1],b[1])-s0*.72],[b[0]-s1*.92*dir,b[1]-s1*.5]],br2=[[a[0]+s0*1.02*dir,a[1]-s0*.08],[(a[0]+b[0])/2,(a[1]+b[1])/2-s0*.22],[b[0]-s1*1.02*dir,b[1]-s1*.08]],
+   arm=[[a[0]-s0*1.04*dir,a[1]-s0*.42],HT([-hx*.9,-hy*.24])];
+  [arm,br,br2].forEach(q=>{h.line(q,3.6,INK,.25);h.line(q,1.6,NC2.gold,.15)});
+  [[a,s0,dir],[b,s1,-dir]].forEach(([c,z,d])=>{h.shape(td(c,z,d,1),NC2.gold,{w:2.2,step:30,ox:0,oy:0,sc:1,closed:1,amp:.25,famp:.15});
+   const ln=td(c,z,d,.76),cut=c[1]+z*.08;
+   [[ncClipY(ln,cut,0),NC.orange],[ncClipY(ln,cut,1),NC.pink]].forEach(([q,col])=>{if(q.length>2)h.shape(q,col,{w:1.2,step:30,ox:0,oy:0,sc:1,closed:1,amp:.12,famp:.08})});
+   h.line([[c[0]-z*.55*d,c[1]-z*.42],[c[0]-z*.1*d,c[1]-z*.5]],1.5,W,.1)})};
+
+/* 3. Gold Chain Collar: a chunky crayon gold chain (round and edge-on links, each its own outline) and a round gold medallion with a little bone on it.
+   It keeps the Bond collars' rules (bcTuck): head up, the chain hangs under the chin and the medallion below it; a medallion that would hang down among
+   the front paws sits up on the chain, a little smaller; lying down head up (down) it is tucked under the chin; with the Crayon Medal charm the charm
+   hangs in the medallion's place. Head down or resting (eat, sleep, crouch, bow, sniff, dig, play dead, roll over, a chin near the ground), a short stretch
+   of chain goes round the neck behind the head (NECKB, on the Bond collars' tucked band) and the medallion is tucked away, so nothing crosses the face. */
+let NC_MEDAL=0;// frame() sets it round drawNeck: the Crayon Medal charm is worn (only the Gold Chain Collar reads it)
+// one link: round (gold, a dark hole) or edge-on (dark gold), its long side along the chain (a: the chain's angle)
+function ncLink(h,c,r,a,edge){const ca=Math.cos(a),sa=Math.sin(a),o={w:1.5,step:30,ox:0,oy:0,sc:1,closed:1,amp:.2,famp:.12},
+  R=P=>P.map(q=>[c[0]+(q[0]-c[0])*ca-(q[1]-c[1])*sa,c[1]+(q[0]-c[0])*sa+(q[1]-c[1])*ca]);
+  if(edge)h.shape(R(circ(c[0],c[1],r*.52,r*.86,8)),NC2.goldD,o);else{h.shape(R(circ(c[0],c[1],r,r*.72,9)),NC2.gold,o);h.dot(c[0],c[1],r*.36,r*.24,NC2.goldD)}}
+function ncMedallion(h,c,R){h.shape(circ(c[0],c[1],R,R,12),NC2.gold,{w:2.4,step:30,ox:0,oy:0,sc:1,closed:1,amp:.3,famp:.2});
+  const rg=[];for(let i=0;i<=12;i++){const t=i/12*Math.PI*2;rg.push([c[0]+Math.cos(t)*R*.74,c[1]+Math.sin(t)*R*.74])}h.line(rg,1.2,NC2.goldD,.15);
+  h.shape(ksBone(c[0],c[1],R*1.2,R*.56),NC2.goldL,{w:1.4,step:5,ox:0,oy:0,sc:1,closed:1,amp:.15,famp:.1});
+  h.line([[c[0]-R*.62,c[1]-R*.36],[c[0]-R*.3,c[1]-R*.6]],1.4,W,.1)}
+NECK2['Gold Chain Collar']=function(h,s,L,HT){if(bcTuck(s,L,HT))return;
+  const sag=ksSag(s,HT),hx=s.head.rx,r=Math.max(3,Math.min(4.8,hx*.15)),N=Math.max(7,Math.round(hx*.34));
+  for(let i=0;i<=N;i++){const c=sag(i/N),o={w:1.5,step:30,ox:0,oy:0,sc:1,closed:1,amp:.2,famp:.12};
+   if(i%2)h.shape(circ(c[0],c[1],r*.52,r*.86,8),NC2.goldD,o);else{h.shape(circ(c[0],c[1],r,r*.72,9),NC2.gold,o);h.dot(c[0],c[1],r*.36,r*.24,NC2.goldD)}}
+  if(L.pose==='down'||NC_MEDAL)return;
+  const c0=sag(.56),R=Math.max(6.5,Math.min(9,hx*.3)),c=[c0[0],Math.min(c0[1]+R+3.5,GY-R-2)];
+  if(c[1]+R>GY-16){ncMedallion(h,[c0[0],c0[1]+R*.36],R*.76);return}
+  h.shape(circ((c0[0]+c[0])/2,(c0[1]+c[1]-R)/2+1,r*.5,r*.8,8),NC2.goldD,{w:1.4,step:30,ox:0,oy:0,sc:1,closed:1,amp:.15,famp:.1});
+  ncMedallion(h,c,R)};
+NECKB['Gold Chain Collar']=function(h,s,L,HT){if(!bcTuck(s,L,HT))return;const[pts]=bcBand(s,L,HT),r=Math.max(3,Math.min(4.6,s.head.rx*.14)),q=[0];
+  for(let i=1;i<pts.length;i++)q.push(q[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+  const tot=q[q.length-1]||1,n=Math.max(4,Math.round(tot/(r*1.05)));
+  for(let j=0;j<=n;j++){const d=tot*j/n;let i=1;while(i<pts.length-1&&q[i]<d)i++;
+   const p0=pts[i-1],p1=pts[i],t=Math.min(1,Math.max(0,(d-q[i-1])/((q[i]-q[i-1])||1))),c=[p0[0]+(p1[0]-p0[0])*t,Math.min(p0[1]+(p1[1]-p0[1])*t,GY-r)];
+   ncLink(h,c,r,Math.atan2(p1[1]-p0[1],p1[0]-p0[0]),j%2)}};
+
+/* 4. Palm Bucket Hat: a soft teal bucket hat, a pink band, three little palm leaves printed on it (two on the crown, one on the brim) */
+HAT2['Palm Bucket Hat']=function(h,s,L,HT){const hx=s.head.rx,hy=s.head.ry,P=hatP(s,L,HT,.1,-5),W2=hx*.62,H=hy*.46;
+  h.shape([[-W2*1.7,12],[-W2*1.3,-1],[W2*1.3,-1],[W2*1.7,12],[W2*1.15,15],[-W2*1.15,15]].map(P),NC.teal,{w:3.6,step:8});
+  h.line([[-W2*1.4,9],[0,11],[W2*1.4,9]].map(P),1.4,NC.tealD,.5);
+  h.shape([[-W2,1],[-W2*.94,-H*.7],[-W2*.62,-H],[W2*.62,-H],[W2*.94,-H*.7],[W2,1]].map(P),NC.teal,{w:3.8,step:8});
+  h.line([[-W2*.98,-3],[W2*.98,-3]].map(P),4.6,NC.pink,.4);
+  const lf=(a,b,w,bow)=>{h.shape(ncLeaf(a,b,w,bow).map(P),NC2.lime,{w:1.6,step:30,ox:0,oy:0,sc:1,closed:1,amp:.2,famp:.12});h.line([a,[a[0]+(b[0]-a[0])*.85,a[1]+(b[1]-a[1])*.85]].map(P),1,NC.leafD,.1)};
+  const lw=Math.max(3,H*.3);
+  lf([-W2*.66,-H*.34],[-W2*.08,-H*.84],lw,lw*.3);lf([W2*.1,-H*.3],[W2*.7,-H*.66],lw,-lw*.3);lf([-W2*1.52,9.5],[-W2*.92,5],Math.max(3,lw*.85),1)};
+
+/* 5. Palm Bomber Jacket: a short purple satin bomber, a satin shine, teal ribbed hem, collar and cuffs; on the side a palm in front of a setting sun */
+BODY2['Palm Bomber Jacket']=function(h,s,L,B,p){const b=s.body,f=s.fluff?1.12:1.08,P=(x,y)=>hmCl(B(hmIn(s,x,y,.84)));
+  h.shape(p.map(B).map(hmCl),NC.purple,{w:4.6});h.crayon(b.rx*.6,b.ry*.7,q=>B([q[0]+b.rx*.2,q[1]]),NC.purple,6);
+  h.line([[-b.rx*.12,-b.ry*.62],[b.rx*.18,-b.ry*.76],[b.rx*.4,-b.ry*.7]].map(B).map(hmCl),3,NC2.sat,.3);
+  // the side picture, between the back edge and the sleeve: a sun (a yellow top, an orange lower half, each its own outline), a palm in front
+  const x0=-b.rx*.28,x1=Math.min(s.legs.f,b.rx*.7)-Math.max(s.legs.w*.95,b.ry*.36)*1.1,xc=(x0+x1)/2,R=Math.max(5,Math.min(b.ry*.52,(x1-x0)*.56)),
+   sc=hmCl(B([xc,-b.ry*.08])),S=circ(sc[0],sc[1],R,R,14);
+  [[ncClipY(S,sc[1]+R*.2,0),NC2.sun],[ncClipY(S,sc[1]+R*.2,1),NC.orange]].forEach(([q,col])=>{if(q.length>2)h.shape(q.map(hmCl),col,{w:1.8,step:30,ox:0,oy:0,sc:1,closed:1,amp:.2,famp:.12})});
+  const z=Math.max(4.5,R*.82),base=hmCl(B([xc+R*.25,b.ry*.5])),top=hmCl(B([xc-R*.2,-b.ry*.08-R*.45]));ncPalm(h,base,top,z,NC.leaf,NC.trunk);
+  ncSleeve(h,s,B,NC.purple,NC.purpleD,NC.teal,NC.tealD,1);
+  const hem=[];for(let a=104;a>=34;a-=7)hem.push([Math.cos(a*D2R)*b.rx*f*.9,Math.sin(a*D2R)*b.ry*f*.84]);h.line(hem.map(B).map(hmCl),7.6,INK,.5);h.line(hem.map(B).map(hmCl),4.4,NC.teal,.4);
+  for(let i=1;i<hem.length-1;i+=1){const q=hem[i];h.line([[q[0],q[1]-2],[q[0],q[1]+2]].map(B).map(hmCl),1.1,NC.tealD,.1)}
+  const ed=[];for(let a=-64;a<=-6;a+=8)ed.push([Math.cos(a*D2R)*b.rx*f*.88,Math.sin(a*D2R)*b.ry*f*.88]);h.line(ed.map(B).map(hmCl),7,INK,.5);h.line(ed.map(B).map(hmCl),3.8,NC.teal,.4)};
+
+[HAT2,NECK2,BODY2,EYES2].forEach(R=>['Pastel Blazer','Aviator Shades','Gold Chain Collar','Palm Bucket Hat','Palm Bomber Jacket'].forEach(n=>{const fn=R[n];if(fn)R[n]=function(h,...a){const st=h.r.st();fn(h,...a);h.r.st(st)}}));
 function drawEyewear(h,s,L,HT,e){if(EYES2[e])return EYES2[e](h,s,L,HT);(e==='Explorer Goggles'?drawGoggles:drawGlasses)(h,s,L,HT)}
 
 function newbornL(s,L){// eyes shut, ears folded, everything soft and curled
@@ -2613,7 +2715,7 @@ function frame(key,s,pose,outfit,k,seed,ex){
   if(body==='Cozy Hoodie'&&/^(cold|sleep)$/.test(pose))drawHood(h,s,L,HT);
   if(!sheet)drawEars(h,s,L,HT,true);
   if(body==='Ghost Sheet'){drawGhost(h,s,L,B,HT);if(eyes&&pose!=='sleep')drawEyewear(h,s,L,HT,eyes)}
-  if(neck&&top!=='Trick-or-Treat Ghost')drawNeck(h,s,L,HT,neck);
+  if(neck&&top!=='Trick-or-Treat Ghost'){NC_MEDAL=!!(outfit&&outfit.charm==='Crayon Medal'&&!sheet);drawNeck(h,s,L,HT,neck);NC_MEDAL=0}// the Gold Chain Collar's medallion gives way to the charm
   if(hat)drawHat(h,s,L,HT,hat);
   else if(body==='Bumblebee Suit')HAT2.Antennae(h,s,L,HT);
   else if(body==='Pyjamas'&&outfit.sleepwear)HAT2.Nightcap(h,s,L,HT);

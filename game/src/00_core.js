@@ -203,7 +203,13 @@ const CLOTHES = [
   { n: 'Neon Sun Visor', slot: 'head', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: a pink sun visor with a teal brim. The ears go over the top, for air.' },
   { n: 'Sunset Shades', slot: 'eyes', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: square shades with sunset-striped lenses. The dog looks very relaxed and slightly famous.' },
   { n: 'Paper Flower Lei', slot: 'neck', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: a string of paper flowers. Paper, so there is nothing to nibble.' },
-  { n: 'Little Pool Slides', slot: 'feet', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: four tiny pool slides. Flip, flop, flip, flop. They come off for naps.' }
+  { n: 'Little Pool Slides', slot: 'feet', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: four tiny pool slides. Flip, flop, flip, flop. They come off for naps.' },
+  // v2.35.1 "More Nice City" (V234.md 5b): five more looks in the same pack, the same way (ks nicecity, reward, Bond 1; each also for coins in the Kind shop)
+  { n: 'Pastel Blazer', slot: 'body', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: a pink blazer over a white tee, sleeves rolled up to show mint cuffs. Very smart for a dog with no meetings.' },
+  { n: 'Aviator Shades', slot: 'eyes', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: teardrop shades with thin gold rims and sunset lenses. Cool, calm and still on squirrel watch.' },
+  { n: 'Gold Chain Collar', slot: 'neck', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: chunky crayon-gold links with a round medallion and a little bone on it. Light as a biscuit.' },
+  { n: 'Palm Bucket Hat', slot: 'head', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: a teal bucket hat with a pink band and three palm leaves. Shade for the nose, room for the ears.' },
+  { n: 'Palm Bomber Jacket', slot: 'body', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: a purple satin jacket with a palm and a setting sun on the side. It swishes all the way to the park.' }
 ];
 const HOUSES = [
   { n: 'Cardboard Box', price: 0, bond: 1, comfort: 0, hd: 4, note: 'Free. Has a flap. Smells like delivery.' },
@@ -1074,6 +1080,7 @@ function migrate(s) {
   v220Fields(s, false); // v2.20 Missions v2 (V220.md section 1, 24b_missions2.js): additive; an old save's counters are backfilled once, it gets no notebook
   v222Fields(s, false); // v2.22 Town levels (V222.md 5, 51_levels.js): additive; the first load with lvOn() starts an old save once (lvStart), every load syncs the floor (lvSync)
   v224Fields(s); // v2.24 Kind shop (V224.md 5, 52_kindshop.js): additive, S.shop and every dog's outfit.feet
+  ksPackGrow(s); // v2.35.1 More Nice City (V234.md 5b, 52_kindshop.js): additive, an owned looks pack that grew gives its new outfits once
   v225Fields(s, false); // v2.25 Glad you're back (V225.md 2, 53_welcome.js): additive; an old save's days played start from what it already knows
   v226Fields(s); // v2.26 Yard visitors (V226.md 6, 54_visitors.js): additive, S.visitors (seen = now, so no flood on the first load)
   v227Fields(s); // v2.27 Town projects (V227.md 4, 55_projects.js): additive, S.projects
