@@ -90,7 +90,7 @@ const NEW_OUTS=[['body','Very Ugly Sweater'],['head','Reindeer Antlers'],['neck'
   // v2.34 Nice City (the Sunset Shades and the Little Pool Slides are eyes and feet: not in this sweep, see connect_check)
   ['body','Flamingo Shirt'],['body','Neon Windbreaker'],['head','Neon Sun Visor'],['neck','Paper Flower Lei'],
   ['body','Flamingo Suit'],['head','Palm Tree Hat'],['head','Neon Sweatband'],['body','Beach Towel Poncho'],['neck','Sunset Bandana'],
-  // Nice City, more (preview, not in a shop yet; the Aviator Shades are eyes: see connect_check)
+  // v2.35.1 More Nice City, the five looks added to the Nice City Sunset pack (the Aviator Shades are eyes: see connect_check)
   ['body','Pastel Blazer'],['neck','Gold Chain Collar'],['head','Palm Bucket Hat'],['body','Palm Bomber Jacket']];// v2.28 the Star Collar (v2.29 art fix: the Bond collars tuck their band behind a lowered head, NECKB)// v2.11.1 Halloween 2026 costumes: their head pieces (TOP2) are measured against the whole dog
 const ISRC=SRC.replace('PA.dog=dog;','PA.dog=dog;PA._sw={HAT2,BODY2,BACK2,NECK2,TOP2,RUFF2:typeof RUFF2==="object"?RUFF2:{},NECKB:typeof NECKB==="object"?NECKB:{},bodyPts,headPts,T,earList,earPose};');
 if(ISRC.split('PA._sw').length!==2)throw new Error('sweep: the hook point moved, update ISRC');
