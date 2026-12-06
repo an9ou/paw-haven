@@ -380,7 +380,18 @@ async function worker(job) {
       if (!(await ev(() => !!(window.__paw.ks && window.__paw.ks.on())))) return;
       await ev(() => window.__paw.ks.open('supporter')); await modalUp(); await measure('kind shop'); await eachTab('kind shop', '#modal .panel.ks [role=tab]', 6);
       // nicecity (v2.35.1): the longest confirm list, eleven looks
-      for (const id of ['supporter', 'tokyo', 'nicecity']) { await ev((id) => window.__paw.ks.confirm(id), id); await waitSel('.ks-confirm'); await sleep(250); await measure('kind shop: confirm ' + id); await jsClick('.ks-confirm .ks-no'); await sleep(150); }
+      // v2.35.1 fix: a scrolling sheet is allowed, but its Pay and Not now must be on screen without scrolling (every size, 360x640 included)
+      for (const id of ['supporter', 'tokyo', 'nicecity']) {
+        await ev((id) => window.__paw.ks.confirm(id), id); await waitSel('.ks-confirm'); await sleep(250); await measure('kind shop: confirm ' + id);
+        if (want('kind shop: confirm')) {
+          const off = await ev(() => { const bar = document.getElementById('bar'), br = bar && bar.offsetParent && !bar.hidden ? bar.getBoundingClientRect() : null;
+            return [...document.querySelectorAll('.ks-confirm .ks-pay, .ks-confirm .ks-no')].map((b) => { const r = b.getBoundingClientRect(), e = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+              const ok = r.top >= -1 && r.bottom <= innerHeight + 1 && (!br || r.bottom <= br.top + 1) && !!e && (e === b || b.contains(e));
+              return ok ? null : { text: b.textContent.trim(), rect: { x: r.left, y: r.top, w: r.width, h: r.height } }; }).filter(Boolean); });
+          off.forEach((o) => findings.push({ lang, size, screen: 'kind shop: confirm ' + id, kind: 'fold', how: 'button off screen', sel: '.ks-confirm .foot .btn', sev: 9, text: o.text, rect: o.rect, states: 1, screens: ['kind shop: confirm ' + id] }));
+        }
+        await jsClick('.ks-confirm .ks-no'); await sleep(150);
+      }
       await closeAll();
     });
     await step('kind shop refunds', async () => { // refund fix (13 Nov 2026): refunded cards, "Settling" in My purchases, a Delivered! pack that settled a refund

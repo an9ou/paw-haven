@@ -460,6 +460,28 @@ run('v234_nicecity', async (t) => {
     await shot('ks_confirm_phone');
     await t.p.click('.ks-confirm .ks-no'); await t.closeX(); await t.modalGone();
     await t.ctx.close();
+    // v2.35.1 fix: the confirm sheet at 360 x 640 in ja and de (the longest lists): Pay with Stripe and Not now fully on screen without scrolling,
+    // 44 px, on top, above the phone bar; the eleven looks in two columns; the six-look Tokyo Street sheet keeps its one column
+    for (const lang of ['ja', 'de']) {
+      await t.newGame({ prefs: KSP, map215: true, device: 'iPhone 15', lang }, { bond: { level: 8, pts: 1600 }, coins: 50000 });
+      t.p.on('pageerror', (e) => errs.push(e.message));
+      await t.p.setViewportSize({ width: 360, height: 640 }); await t.sleep(600);
+      await t.until(() => !!(window.__paw && window.__paw.ks), null, 8000);
+      await ev(() => window.__paw.ks.open('looks')); await t.until(() => !!document.querySelector('#modal .panel.ks [data-ks="nicecity"]'), null, 4000);
+      const conf = async (id) => { await ev((id) => window.__paw.ks.confirm(id), id); await t.p.waitForSelector('.buyveil .ks-confirm'); await t.sleep(300);
+        return ev(() => { const b = document.querySelector('.ks-confirm'), bar = document.getElementById('bar'), br = bar && bar.offsetParent && !bar.hidden ? bar.getBoundingClientRect() : null;
+          const one = (sel) => { const e = b.querySelector(sel), r = e.getBoundingClientRect(), h = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+            return { y: [Math.round(r.top), Math.round(r.bottom)], h: Math.round(r.height), on: r.top >= 0 && r.bottom <= innerHeight && (!br || r.bottom <= br.top + 1) && !!h && (h === e || e.contains(h)) }; };
+          return { pay: one('.ks-pay'), no: one('.ks-no'), top: b.scrollTop, cols: getComputedStyle(b.querySelector('.ks-gets')).display, lis: b.querySelectorAll('.ks-gets li').length, side: document.documentElement.scrollWidth <= innerWidth + 1 }; }); };
+      const N = await conf('nicecity');
+      ok(N.pay.on && N.no.on && N.pay.h >= 44 && N.no.h >= 44 && N.top === 0 && N.cols === 'grid' && N.lis === 11 && N.side, `phone 360x640 ${lang}: the Nice City Sunset confirm sheet shows Pay with Stripe and Not now fully on screen without scrolling, 44 px, above the phone bar; the eleven in two columns: ` + JSON.stringify(N));
+      await shot('ks_confirm_phone_' + lang);
+      await ev(() => document.querySelector('.ks-confirm .ks-no').click()); await t.until(() => !document.querySelector('.buyveil'), null, 2000);
+      const T6 = await conf('tokyo');
+      ok(T6.pay.on && T6.no.on && T6.cols === 'block' && T6.lis === 6, `phone 360x640 ${lang}: the six-look Tokyo Street sheet keeps one column, its buttons on screen: ` + JSON.stringify(T6));
+      await ev(() => document.querySelector('.ks-confirm .ks-no').click()); await t.closeX(); await t.modalGone();
+      await t.ctx.close();
+    }
   }
 
   /* ---------------- P: phone ---------------- */
@@ -489,6 +511,15 @@ run('v234_nicecity', async (t) => {
     await t.p.click('#modal .confirm .yes'); await t.sleep(300);
     const B = await ev(() => { const P = window.__paw, S = P.S; return { d: S.coins, inv: S.inv.clothes.includes('Aviator Shades'), coin: S.shop.coin.includes('Aviator Shades'), worn: S.dogs.some((d) => d.outfit && d.outfit.eyes === 'Aviator Shades'), pack: P.ks.owned('nicecity'), wardN: S.wardN, at: S.inv.clothes.indexOf('Aviator Shades') }; });
     ok(c0 - B.d === 1500 && B.inv && B.coin && B.worn && !B.pack, 'the Aviator Shades for 1,500 coins (spent ' + (c0 - B.d) + '), in the bag, bought with coins, worn; the pack is not "Yours": ' + JSON.stringify(B));
+    // a second coin buy of the same new look: the coin window says Owned and its Buy is disabled; a tap on it takes no coins and adds no second one
+    await ev(() => { window.__paw.ks.coinBuy('Aviator Shades'); }); await t.p.waitForSelector('.buyveil .bb-yes');
+    const B2a = await ev(() => document.querySelector('.buyveil .bb-yes').disabled);
+    await ev(() => { const y = document.querySelector('.buyveil .bb-yes'); if (y) y.click(); }); await t.sleep(300);
+    if (await ev(() => !!document.querySelector('.buyveil .bb-no'))) await ev(() => document.querySelector('.buyveil .bb-no').click());
+    await t.until(() => !document.querySelector('.buyveil'), null, 2000); await t.sleep(200);
+    if (await ev(() => !!document.querySelector('#modal .confirm .no'))) await t.p.click('#modal .confirm .no');
+    const B2 = await ev(() => { const S = window.__paw.S; return { d: S.coins, n: S.inv.clothes.filter((x) => x === 'Aviator Shades').length, coin: S.shop.coin.filter((x) => x === 'Aviator Shades').length }; });
+    ok(B2a && B2.d === B.d && B2.n === 1 && B2.coin === 1, 'a second coin buy of the Aviator Shades is not possible: the coin window is disabled, no coins move, still one in the bag: ' + JSON.stringify([B2a, B2]));
     await t.closeX(); await t.modalGone();
     await ev(() => window.__paw.shop.wardrobe());
     ok(await t.until(() => { const e = document.querySelector('#modal [data-eq="Aviator Shades"]'); return !!e && e.getAttribute('aria-pressed') === 'true' && !!e.querySelector('.wd-art svg'); }, null, 3000), 'the Wardrobe: the Aviator Shades tile, worn, with a picture');
@@ -506,7 +537,11 @@ run('v234_nicecity', async (t) => {
       // a save without the pack that bought one of the six with coins: nothing new
       const S1 = JSON.parse(JSON.stringify(S0)); S1.shop.owned = []; S1.shop.coin = ['Flamingo Shirt']; S1.inv.clothes = S1.inv.clothes.filter((n) => !NICE.includes(n)).concat(['Flamingo Shirt']); const m1 = P.fw.migrate(JSON.parse(JSON.stringify(S1)));
       return { v: m.v, tail: m.inv.clothes.slice(-5), n: m.inv.clothes.length - S0.inv.clothes.length, twice: twice.inv.clothes.length === m.inv.clothes.length, diff, wardN: m.wardN, keep: m.inv.clothes.slice(0, S0.inv.clothes.length).join() === S0.inv.clothes.join(),
-        none: MORE.filter((n) => m1.inv.clothes.includes(n)).length + m1.inv.clothes.filter((n) => NICE.includes(n)).length, json: JSON.stringify(S0) };
+        none: MORE.filter((n) => m1.inv.clothes.includes(n)).length + m1.inv.clothes.filter((n) => NICE.includes(n)).length, json: JSON.stringify(S0),
+        // json2 (refund after growth): a pack owner's old save (the six, from the purchase cs_test_nice_h1) that also bought the Palm Bucket Hat with coins
+        json2: (() => { const S2 = JSON.parse(JSON.stringify(S0)); S2.inv.clothes = S2.inv.clothes.filter((n) => !NICE.includes(n)).concat(NICE.slice(0, 6), ['Palm Bucket Hat']);
+          S2.shop.owned = ['nicecity']; S2.shop.coin = ['Palm Bucket Hat']; S2.shop.claimed = ['cs_test_nice_h1']; S2.shop.coinGot = { cs_test_nice_h1: { n: 0, a: 0 } }; S2.shop.refunded = []; S2.shop.onceBack = []; S2.wardN = S2.inv.clothes.length;
+          S2.dogs.forEach((d) => { if (d.outfit) Object.keys(d.outfit).forEach((k) => { if (NICE.includes(d.outfit[k])) d.outfit[k] = null; }); }); return JSON.stringify(S2); })() };
     }, [NICE, MORE]);
     ok(M.v === 1 && JSON.stringify(M.tail) === JSON.stringify(MORE) && M.n === 5 && M.twice && M.keep && M.wardN === JSON.parse(M.json).wardN, 'migrate(): a pack owner\'s old save gets the five at the end of its bag, once (a second migrate adds nothing), the old order kept, S.v 1');
     ok(JSON.stringify(M.diff) === '["inv"]', 'nothing else in the save changes: ' + JSON.stringify(M.diff));
@@ -521,6 +556,39 @@ run('v234_nicecity', async (t) => {
     ok(await t.until((A) => { const [NICE, MORE] = A; return NICE.every((n) => !!document.querySelector(`#modal [data-eq="${n}"]`)) && MORE.every((n) => document.querySelector(`#modal [data-eq="${n}"]`).classList.contains('wd-new')) && !document.querySelector('#modal [data-eq="Flamingo Shirt"]').classList.contains('wd-new'); }, [NICE, MORE], 3000), 'the Wardrobe shows all eleven; the five carry the "new!" tape, the six do not');
     await shot('h_wardrobe_desktop');
     await t.closeX(); await t.modalGone();
+    // an export / import round trip (the save code of Settings, clExport then clDecode, then migrate()) keeps the eleven, their order, the "new!" mark and what is worn
+    await t.until(() => !!(window.__paw.fw && window.__paw.fw.migrate), null, 8000); // the First Week hook (migrate) is exposed a moment after load
+    await ev(() => { const d = window.__paw.S.dogs[0]; d.outfit.neck = 'Gold Chain Collar'; d.outfit.head = 'Palm Bucket Hat'; });
+    const RT = await ev(async (NICE) => {
+      const P = window.__paw, C = window.__pawCloud, S = P.S; if (!C || !C.encode) return { err: 'no save code hook' };
+      const code = await C.encode(), back = P.fw.migrate(await C.decode(code)), pick = (s) => ({ nice: s.inv.clothes.filter((n) => NICE.includes(n)), wardN: s.wardN, worn: s.dogs[0].outfit, owned: s.shop.owned.includes('nicecity') });
+      return { code: /^PAWZ?1\./.test(code), a: pick(S), b: pick(back) };
+    }, NICE);
+    ok(RT.code && JSON.stringify(RT.a) === JSON.stringify(RT.b) && RT.b.nice.length === 11 && RT.b.owned && RT.b.worn.neck === 'Gold Chain Collar', 'an export / import round trip keeps all eleven looks, their order, the "new!" mark, the pack and the worn Gold Chain Collar: ' + JSON.stringify(RT.err || RT.b));
+    await t.ctx.close();
+    // a full refund after the growth (V224.md 4.4 and the 13 Nov rule, exactly as for the six in G): the pack goes back, the looks the pack gave go back
+    // (the five it grew included, worn ones to Nothing), the Palm Bucket Hat bought with coins stays and stays worn; no coins move, no letter; the pack is for sale again
+    await t.mk({ prefs: KSP, map215: true, storage: { pawhaven_proto_v1: M.json2 } }); await t.p.goto(URL); await t.p.waitForSelector('#tContinue'); await t.p.click('#tContinue'); await t.untilMode('yard');
+    t.p.on('pageerror', (e) => errs.push(e.message));
+    await t.until(() => !!(window.__paw && window.__paw.ks && window.__paw.shop && window.__paw.fw && window.__paw.fw.migrate), null, 8000);
+    const RG =await ev((NICE) => {
+      const P = window.__paw, S = P.S, d = S.dogs[0], c = S.coins, grown = NICE.filter((n) => S.inv.clothes.includes(n));
+      Object.assign(d.outfit, { head: 'Palm Bucket Hat', neck: 'Gold Chain Collar', eyes: 'Aviator Shades', body: 'Palm Bomber Jacket', feet: 'Little Pool Slides' });
+      const r = P.ks.grant([{ id: 'cs_test_nice_h1', item: 'nicecity', at: Date.now(), coins: 0, refunded: true }]);
+      return { grown: grown.length, refunded: r.refunded.length, letter: !!r.letter, d: S.coins - c, owned: S.shop.owned.includes('nicecity'), outfit: Object.assign({}, d.outfit), inv: NICE.filter((n) => S.inv.clothes.includes(n)), debt: S.shop.coinDebt, log: (S.shop.log.find((e) => e.id === 'cs_test_nice_h1') || {}).r, once: S.shop.onceBack.slice() };
+    }, NICE);
+    ok(RG.grown === 11 && RG.refunded === 1 && !RG.owned && RG.d === 0 && RG.debt === 0 && !RG.letter && RG.log === true && !RG.once.includes('nicecity'), 'a refund after the growth: the grown save had all eleven; the pack is no longer owned, no coins move, no refund letter, My purchases marks it refunded, not "never again": ' + JSON.stringify(RG));
+    ok(JSON.stringify(RG.inv) === '["Palm Bucket Hat"]', 'the ten looks the pack gave are taken back (the four it grew included); the Palm Bucket Hat bought with coins stays: ' + JSON.stringify(RG.inv));
+    ok(RG.outfit.head === 'Palm Bucket Hat' && RG.outfit.neck === null && RG.outfit.eyes === null && RG.outfit.body === null && RG.outfit.feet === null, 'worn pack looks go back to Nothing; the coin one stays on: ' + JSON.stringify(RG.outfit));
+    await ev(() => window.__paw.ks.open('looks')); await t.until(() => !!document.querySelector('#modal .panel.ks [data-ks="nicecity"]'), null, 4000);
+    const RL = await ev((NICE) => { const g = document.querySelector('#modal .panel.ks .ks-grid'), c = g.querySelector('[data-ks="nicecity"]'), cash = c.querySelector('[data-kscash="nicecity"]');
+      return { cash: cash ? cash.textContent.trim() : '', yours: !!c.querySelector('.ks-yours'), refunded: !!c.querySelector('.ks-refunded'), looks: NICE.map((n) => { const e = g.querySelector(`[data-kslookcard="${n}"]`); return e.querySelector('.ks-yours') ? 'Yours' : (e.querySelector('[data-kslook]') || {}).textContent.trim(); }) }; }, NICE);
+    ok(RL.cash === 'US$2.99' && !RL.yours && !RL.refunded && JSON.stringify(RL.looks) === JSON.stringify(NICE.map((n) => (n === 'Palm Bucket Hat' ? 'Yours' : 'or 1,500 coins'))), 'after it the pack is for sale again, each look keeps its coin price, the Palm Bucket Hat "Yours": ' + JSON.stringify(RL));
+    await t.closeX(); await t.modalGone();
+    // a refunded save through migrate(): the refund recorded (the purchase id, and an older build's 'nicecity' entries too), the pack not owned: nothing comes back
+    const RM = await ev((NICE) => { const P = window.__paw, s = JSON.parse(JSON.stringify(P.S)); s.shop.refunded = s.shop.refunded.concat(['nicecity']); s.shop.onceBack = ['nicecity'];
+      const m = P.fw.migrate(JSON.parse(JSON.stringify(s))); return { before: NICE.filter((n) => s.inv.clothes.includes(n)), after: NICE.filter((n) => m.inv.clothes.includes(n)), n: m.inv.clothes.length - s.inv.clothes.length, owned: m.shop.owned.includes('nicecity'), v: m.v }; }, NICE);
+    ok(JSON.stringify(RM.after) === '["Palm Bucket Hat"]' && RM.n === 0 && !RM.owned && RM.v === 1, 'a save with the nicecity refund in S.shop.refunded goes through migrate() and gets nothing: ' + JSON.stringify(RM));
     await t.ctx.close();
   }
 
