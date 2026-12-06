@@ -280,8 +280,11 @@ async function worker(job) {
     }, 60000);
     // v2.18.2 What's new in town (49c_news.js): the news sheet and the list of every update
     await step('nw', async () => {
+      // v2.35.1: with prefs.ncTest (nc.allow) the newest entry is 2.35.1 "More Nice City" and the list has 2.34 too (both read prefs.ncTest under the harness)
+      const nc = await ev(() => { const P = window.__paw; if (!(P.nc && P.nc.allow)) return false; P.nc.allow(true); return true; });
       await ev(() => { const el = document.getElementById('toasts'); if (el) el.innerHTML = ''; window.__paw.nw.open(); }); await modalUp(); await measure("nw: what's new");
       await jsClick('#nwAll'); await waitSel('#modal .nw-all', 3000); await measure('nw: all updates'); await closeAll();
+      if (nc) await ev(() => { const P = window.__paw; P.nc.allow(false); if (P.S.place === 'nicecity') P.S.place = 'yard'; });
     }, 30000);
     // v2.17 Dog Days (V217.md): the wish chip, the Bond track, the diary, the sticker book, a letter, the phone More tray (prefs.ddTest through the test hook)
     await step('dd', async () => {
@@ -376,7 +379,8 @@ async function worker(job) {
     await step('kind shop', async () => { // v2.24 (52_kindshop.js): the four tabs, then the cash confirm sheet of a pack and of the Supporter Pack
       if (!(await ev(() => !!(window.__paw.ks && window.__paw.ks.on())))) return;
       await ev(() => window.__paw.ks.open('supporter')); await modalUp(); await measure('kind shop'); await eachTab('kind shop', '#modal .panel.ks [role=tab]', 6);
-      for (const id of ['supporter', 'tokyo']) { await ev((id) => window.__paw.ks.confirm(id), id); await waitSel('.ks-confirm'); await sleep(250); await measure('kind shop: confirm ' + id); await jsClick('.ks-confirm .ks-no'); await sleep(150); }
+      // nicecity (v2.35.1): the longest confirm list, eleven looks
+      for (const id of ['supporter', 'tokyo', 'nicecity']) { await ev((id) => window.__paw.ks.confirm(id), id); await waitSel('.ks-confirm'); await sleep(250); await measure('kind shop: confirm ' + id); await jsClick('.ks-confirm .ks-no'); await sleep(150); }
       await closeAll();
     });
     await step('kind shop refunds', async () => { // refund fix (13 Nov 2026): refunded cards, "Settling" in My purchases, a Delivered! pack that settled a refund
