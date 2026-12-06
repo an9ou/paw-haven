@@ -307,7 +307,7 @@ const nwV235On = () => !navigator.webdriver || !!(typeof prefs !== 'undefined' &
    until then the dog wearing the look (ksLookArt), and the sheet's picture the Flamingo Shirt card */
 const nwNcLook = (n) => nwSafe(() => artReal('item', n) || (typeof ksLookArt === 'function' ? ksLookArt(n) : ''));
 const NEWS_V2351 = {
-  id: '2.35.1', date: '2026-12-08', // RELEASE: the release day in Japan (set at release; the only place it lives)
+  id: '2.35.1', date: '2026-12-06', // the release day in Japan
   c: '#FDE2E4', d: 'sun', get pic() { return artReal('item', 'Palm Bomber Jacket') ? { item: 'Palm Bomber Jacket' } : { item: 'Flamingo Shirt' }; },
   title: () => tt('nw.v2351.title', 'More Nice City'),
   items: [
