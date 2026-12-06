@@ -10,7 +10,7 @@
    PawArt.prop(id, o)                  the Cozy Winter decor, by the game's HM_DECOR prop ids: ksrug 'Cable-Knit Rug' 240x80 (flat floor rug),
                                        kslamp 'Cocoa Mug Lamp' 100x140 {lit}, ksglobe 'Doggy Snow Globe' 120x140, ksfireplace 'Cardboard Fireplace' 160x160,
                                        ksarmchair 'Woolly Armchair' 160x150; ksrobo: the Robo Scoop rolling in the yard, 60x50, {k: 0..2} (wheels turn, antenna nods)
-   PawArt.item(name)                   64 item cards: the 7 wearables, the 5 decorations, the Tea-Cosy Bed, the Golden Paw Cottage; v2.34: the six Nice City Sunset looks (PawArt.SHOP.NAMES.nicecity)
+   PawArt.item(name)                   64 item cards: the 7 wearables, the 5 decorations, the Tea-Cosy Bed, the Golden Paw Cottage; the Nice City Sunset looks (PawArt.SHOP.NAMES.nicecity): the six of v2.34 and the five of v2.35.1
    PawArt.SHOP.prop(name)    the shop sheet's pictures: 'Golden Name Tag' 120x120, 'Founding Friend Badge' 120x120, 'Thank-You Letter' 140x120,
                              'Robo Scoop' 120x120, 'Garden Sprinkler' 120x120, 'Auto Water Bowl' 120x120, and the decor and bed by name (or by prop id)
                              (PawArt.SHOP.VB[name] holds each viewBox)
@@ -607,7 +607,7 @@ function slideCard(b,x,y,s){const P=(pts)=>pts.map(([u,v])=>[x+u*s,y+v*s]);
   b.sh(P([[-1.05,.08],[1.7,.08],[1.95,.26],[1.75,.5],[-1.1,.5]]),NCK.teal,{k:.2,hatch:0,hl:0,lw:.75,base:NCK.tealL});
   b.sh(P([[-.3,-.6],[.8,-.66],[1.1,.14],[-.48,.14]]),NCK.pink,{k:.15,hatch:0,hl:0,lw:.75,base:NCK.pinkL});b.raw(b.st(`M${R1(x-.05*s)} ${R1(y-.3*s)}h${R1(.7*s)}`,'#FFFFFF',1.2,.8),'top')}
 ITEM['Little Pool Slides']=function(b){slideCard(b,14,24,9);slideCard(b,41,24,9);slideCard(b,12,46,9.4);slideCard(b,40,46,9.4);b.ex('spark',58,10,3.2,'#FFE07A')};
-/* "Nice City, more" (6 Dec 2026, docs/design/nice-city-more/): five more Nice City Sunset looks laid flat, in their wearables' colours (dogs/pawart_dogs.js NC2).
+/* v2.35.1 "More Nice City" (drawn 6 Dec 2026, docs/design/nice-city-more/; V234.md 5b): five more Nice City Sunset looks laid flat, in their wearables' colours (dogs/pawart_dogs.js NC2).
    Every band, lapel, link, leaf and cuff is its own outlined shape. No lettering on any of them */
 const NCM={blz:'#FFC2DA',blzL:'#FFE6F0',lap:'#EE86B6',lapL:'#F9C3DC',blzD:'#DB6FA2',mint:'#A6EBDD',mintL:'#DDF7F1',mintD:'#4FB8A6',gold:'#F2C14E',goldD:'#C9962A',goldL:'#FFF0A8',
   sat:'#C9B3EA',purpleD:'#5B3A92',sun:'#FFD84A',sunL:'#FFF0B0',orangeL:'#FFCFA0',lime:'#9BD84E',limeL:'#D6F2B4',trunk:'#9A6A44'};
@@ -629,7 +629,7 @@ ITEM['Pastel Blazer']=function(b){// worn open: a pastel pink blazer, a white te
   b.sh([[40,29],[46.5,28],[44,23.5]],NCM.mint,{k:0,hatch:0,hl:0,lw:.6,base:NCM.mintL,top:1});b.ln([[39,29.4],[47.5,28.6]],{w:1.1,col:NCM.blzD,top:1});
   b.dot(25.5,38,1.4,NCM.blzD,'top');b.ex('spark',58,8,3.2,'#FFE07A')};
 ITEM['Aviator Shades']=function(b){// thin gold wire teardrops, the lower corner toward the nose; each lens an orange band over a pink band; a double bridge and the arms
-  const wire='M28 22.5Q32 19.5 36 22.5M29.6 28.6Q32 27.4 34.4 28.6M4 23L1 19M60 23L63 19';b.raw(b.st(wire,INK,3.4)+b.st(wire,NCM.gold,1.6));
+  const wire='M28 22.5Q32 19.5 36 22.5M29.6 28.6Q32 27.4 34.4 28.6M5.5 22.5L3.5 19.5M58.5 22.5L60.5 19.5';b.raw(b.st(wire,INK,3.4)+b.st(wire,NCM.gold,1.6));
   [[16,31,1],[48,31,-1]].forEach(([x,y,d])=>{const td=k=>NCM_TEAR.map(q=>[x+q[0]*12.5*k*d,y+q[1]*13*k]),ln=td(.78),cut=y+2;
     b.sh(td(1),NCM.gold,{k:.12,hatch:0,hl:0,lw:.85,base:NCM.goldL});
     [[ncmClipY(ln,cut,0),NCK.orange,NCM.orangeL],[ncmClipY(ln,cut,1),NCK.pink,NCK.pinkL]].forEach(([q,c,l])=>b.sh(q,c,{k:.08,hatch:0,hl:0,lw:.55,base:l,top:1}));
