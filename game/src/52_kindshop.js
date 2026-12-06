@@ -26,8 +26,10 @@ const KS_TOKYO = ['Sukajan Jacket', 'Bucket Hat', 'Little Sneakers', 'Paw Tote',
 const KS_COZY_DECOR = ['Cable-Knit Rug', 'Cocoa Mug Lamp', 'Doggy Snow Globe', 'Cardboard Fireplace', 'Woolly Armchair'];
 const KS_COZY_BED = 'Tea-Cosy Bed', KS_HOUSE = 'Golden Paw Cottage', KS_TAG = 'Golden Name Tag';
 const KS_COZY = KS_COZY_DECOR.concat([KS_COZY_BED]);
-// v2.34 Nice City Sunset (V234.md 5): six outfits, the Tokyo Street pattern (CLOTHES rows ks: 'nicecity', reward: true, in 00_core.js)
-const KS_NICE = ['Flamingo Shirt', 'Neon Windbreaker', 'Neon Sun Visor', 'Sunset Shades', 'Paper Flower Lei', 'Little Pool Slides'];
+// v2.34 Nice City Sunset (V234.md 5): six outfits, the Tokyo Street pattern (CLOTHES rows ks: 'nicecity', reward: true, in 00_core.js);
+// v2.35.1 "More Nice City" (V234.md 5b): five more, appended (the same pack and price; a save that owns the pack gets them from ksPackGrow)
+const KS_NICE = ['Flamingo Shirt', 'Neon Windbreaker', 'Neon Sun Visor', 'Sunset Shades', 'Paper Flower Lei', 'Little Pool Slides',
+  'Pastel Blazer', 'Aviator Shades', 'Gold Chain Collar', 'Palm Bucket Hat', 'Palm Bomber Jacket'];
 const KS_LOOK_COINS = 1500, KS_SUP_COINS = 2000, KS_WALK_K = 0.2, KS_GROW_MUL = 1.25; // grow time x0.8
 const KS_TOOLS = ['robo', 'sprinkler', 'bowl'];
 const KS_ITEMS = {
@@ -151,6 +153,14 @@ function ksSettleNote(d) {
   return n > 0 ? ' ' + tt('ks.settle_note', '({n, plural, one {# coin goes} other {# coins go}} to settling the refund)', { n }) : '';
 }
 function ksSettleHTML() { const n = ksSettleTake(); return n > 0 ? `<p class="small ks-settle">${esc(ksSettleLine(n))}</p>` : ''; }
+// v2.35.1 (V234.md 5b), from migrate(): a looks pack this save owns (S.shop.owned) that has grown since gives its new outfits, additively. Clothes
+// only (every pack that grows is outfits); they go at the end of S.inv.clothes, so the Wardrobe shows them with "new!". A pack a refund took back
+// is no longer in owned, so nothing comes back; a look bought with coins is already there. Nothing else changes and S.v stays 1
+function ksPackGrow(s) {
+  if (!s || !s.shop || !Array.isArray(s.shop.owned) || !s.inv || !Array.isArray(s.inv.clothes)) return s;
+  s.shop.owned.forEach((id) => { const I = KS_ITEMS[id]; if (!I || !I.looks) return; I.looks.forEach((n) => { if (CLOTHES.some((c) => c.n === n && c.ks) && !s.inv.clothes.includes(n)) s.inv.clothes.push(n); }); });
+  return s;
+}
 function ksGiveLook(n) {
   if (ksLookOwned(n)) return false;
   if (n === KS_COZY_BED) { S.beds.push(n); return true; }
@@ -412,7 +422,7 @@ function ksLine(id) {
     case 'supporter': return tt('ks.l_supporter', 'A thank-you pack for helping make the game. Only once, never for coins.');
     case 'tokyo': return tt('ks.l_tokyo', 'Six street outfits, with sneakers for a new Feet slot. Looks only.');
     case 'cozy': return tt('ks.l_cozy', 'Six cosy things for the house, with a tea-cosy bed. Looks only.');
-    case 'nicecity': return tt('ks.l_nicecity', 'Six sunny outfits, with pool slides for the Feet slot. Looks only.');
+    case 'nicecity': return tt('ks.l_nicecity', 'Eleven sunny outfits, with pool slides for the Feet slot. Looks only.'); // v2.35.1: was "Six" (the translations were cleared and done again, the V220.md way)
     case 'robo': return tt('ks.l_robo', 'Tidies one pee or poop at home once a game hour. Never in town.');
     case 'sprinkler': return tt('ks.l_sprinkler', 'Waters a dry veggie plot back to full.');
     case 'bowl': return tt('ks.l_bowl', 'Fills the water bowl and your dog drinks when it is ready.');
@@ -455,7 +465,7 @@ const ksPausedLine = () => tt('ks.paused', 'Paid items are paused for this accou
 const ksRefundedTag = () => `<span class="small ks-refunded">${esc(tt('ks.refunded_card', 'Refunded, not for sale again'))}</span>`;
 function ksCardHTML(id) {
   const I = KS_ITEMS[id], own = ksOwnedId(id), back = ksRefundedId(id);
-  const list = id === 'supporter' || I.looks || I.tools ? `<ul class="ks-gets">${ksGets(id).map((g) => `<li>${esc(g)}</li>`).join('')}</ul>` : '';
+  const gets = id === 'supporter' || I.looks || I.tools ? ksGets(id) : null, list = gets ? `<ul class="ks-gets${I.looks && gets.length > 6 ? ' ks-long' : ''}">${gets.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>` : ''; // ks-long (v2.35.1): two columns on a desktop card
   const or = I.looks ? `<span class="small ks-or">${esc(tt('ks.or_each', 'or {n} coins each', { n: tnum(KS_LOOK_COINS) }))}</span>` : '';
   const off = ksCashMode() === 'off', act = own ? ksYours() : `${back ? ksRefundedTag() : off ? (I.coins ? '' : `<span class="small ks-nopay-note">${esc(tt('ks.not_here', 'Not open here'))}</span>`) : ksPaused() ? (I.coins ? '' : `<span class="small ks-nopay-note ks-paused-tag">${esc(tt('ks.paused_card', 'Paused for now'))}</span>`) : `<button class="btn yes ks-cash" type="button" data-kscash="${id}">${esc(ksUSD(id))}</button>`}${I.coins ? `<button class="btn ks-coin" type="button" data-kscoin="${id}">${esc(tt('ks.or_coins', 'or {n} coins', { n: tnum(I.coins) }))}</button>` : ''}${or}`;
   return `<div class="sitem ks-card ks-${I.tab}${list ? ' ks-wide' : ''}" data-ks="${id}"><span class="art">${ksArt(id)}</span><b>${esc(ksName(id))}</b><span class="desc">${esc(ksLine(id))}</span>${list}<span class="ks-acts">${act}</span></div>`;

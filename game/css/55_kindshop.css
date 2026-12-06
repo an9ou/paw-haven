@@ -9,6 +9,8 @@ html[data-layout="phone"] #modal .panel.ks .ks-card{padding-left:16px;padding-ri
 .panel.ks .ks-wide .art{width:150px;height:126px}
 .ks-gets{margin:4px auto 2px;padding:0 14px 0 36px;text-align:left;font-size:17px;line-height:1.35;align-self:center;max-width:100%;box-sizing:border-box}
 .ks-gets li{margin:1px 0}
+/* v2.35.1: a long pack list (Nice City Sunset, eleven looks) reads in two columns on a desktop pack card; phones and the confirm sheet keep one */
+html:not([data-layout="phone"]) .panel.ks .ks-wide .ks-gets.ks-long{display:grid;grid-template-rows:repeat(6,auto);grid-auto-flow:column;column-gap:44px;justify-content:center}
 .ks-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:4px}
 .ks-acts .btn{min-height:44px}
 .ks-or{flex-basis:100%;opacity:.8}

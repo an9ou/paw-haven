@@ -39,6 +39,9 @@ const DC_OUTFITS = ['Red Bandana', 'Party Hat', 'Bow Tie', 'Flower Crown', 'Hear
   'Friendship Bandana', // v2.30: the friend invite gift (V230.md 3; the Worker's DC_LIM.outfit 59). DC_OUTFITS_OLD stays 57: an older Worker gets both bandanas dropped
   'Flamingo Shirt', 'Neon Windbreaker', 'Neon Sun Visor', 'Sunset Shades', 'Paper Flower Lei', 'Little Pool Slides', // v2.34 Nice City (V234.md 5): the Kind shop pack, then
   'Flamingo Suit', 'Palm Tree Hat', 'Neon Sweatband', 'Beach Towel Poncho', 'Sunset Bandana']; // the five coin wearables (the Worker's DC_LIM.outfit 70, deployed before the game)
+// v2.35.1 "More Nice City" (V234.md 5b): the five new pack looks (Pastel Blazer, Aviator Shades, Gold Chain Collar, Palm Bucket Hat, Palm Bomber Jacket)
+// are NOT appended yet: the live Worker's DC_LIM.outfit is 70 and would refuse them. They join here (70 -> 75) in the same release as a Worker with
+// DC_LIM.outfit 75, deployed first. Until then a dog wearing one shows its other wearable on its card (dcOutfitIdx), or none
 // v2.25.5 gift codes (PROMO.md 5): the length of DC_OUTFITS that a Worker from before the gift codes takes (its DC_LIM.outfit 57). It refuses a card with
 // a newer outfit index (400 bad_card), so dcPublish sends it once more with those dogs in no outfit (DC.outfitOld) until the next load
 const DC_OUTFITS_OLD = 57;

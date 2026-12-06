@@ -6,7 +6,8 @@
 //   D  buying: each coin item once, treats stack, not enough coins, Bond locks, trackAct shop 'nicecity', S.nc.bought
 //   E  toys: the flamingo and the pineapple play their base games inside FF_CAPS.toys, the beach ball is ball play at 2 a return, the nap +10% once
 //   F  letters and words: Gerald's letter once, the welcome toast once, the NEWS entry (part E)
-//   G  the Kind shop pack (part D)
+//   G  the Kind shop pack (part D); eleven looks since v2.35.1
+//   H  v2.35.1 "More Nice City" (V234.md 5b): the five new looks in the Looks tab, a coin buy, the Wardrobe and the dog; a pack owner's old save gets them
 //   P  phone (iPhone 15 at 360 x 640): the place, every stall sheet and the confirm sheet: nothing under the phone bar, 44 px taps, the sign on its board
 // Rows marked [art] are only meaningful once world/pawart_world_n.js (part C) and the dog drawings (part B) are in; before that they check the fallbacks.
 // NC_SHOTS=<dir> writes desktop and phone screenshots there (never into the repo).
@@ -22,7 +23,10 @@ const COIN = { // V234.md 2: name -> [kind, price, Bond, slot]
   'Sunset Bungalow': ['houses', 4000, 3], 'Surfboard Bed': ['beds', 2000, 1], 'Flamingo Float Bed': ['beds', 2500, 2],
   'Frozen Mango Pops': ['food', 12, 1], 'Banana Palm Biscuits': ['food', 10, 1]
 };
-const PACK = { 'Flamingo Shirt': 'body', 'Neon Windbreaker': 'body', 'Neon Sun Visor': 'head', 'Sunset Shades': 'eyes', 'Paper Flower Lei': 'neck', 'Little Pool Slides': 'feet' };
+const PACK = { 'Flamingo Shirt': 'body', 'Neon Windbreaker': 'body', 'Neon Sun Visor': 'head', 'Sunset Shades': 'eyes', 'Paper Flower Lei': 'neck', 'Little Pool Slides': 'feet',
+  // v2.35.1 "More Nice City" (V234.md 5b): five more in the same pack, eleven in all
+  'Pastel Blazer': 'body', 'Aviator Shades': 'eyes', 'Gold Chain Collar': 'neck', 'Palm Bucket Hat': 'head', 'Palm Bomber Jacket': 'body' };
+const MORE = ['Pastel Blazer', 'Aviator Shades', 'Gold Chain Collar', 'Palm Bucket Hat', 'Palm Bomber Jacket'];
 const WORDS = /\bvice\b|ocean drive|ocean beach|washington beach|starfish island|little havana|little haiti|prawn island|leaf links|escobar|malibu|flash fm|wave 103|emotion 98|v-rock|fever 105|wildstyle|lucia|jason|tommy|wanted|heist|\bgun|pistol|rifle|weapon|crime|criminal|police|\bcops?\b|robbery|\brob\b|steal|stolen|chase|\bgangs?\b|cash|money bag|casino|\bbet\b|gambl|cocktail|beer|wine|\brum\b|tequila|margarita|mojito|cigar|cigarette|smok/i;
 const TOXIC = /chocolate|cocoa|grape|raisin|onion|garlic|xylitol|alcohol|coffee|macadamia|avocado|nutmeg/i;
 // a tip says the thing is left out: no, not, never in English, and the same words in the other Latin-script tables (fr sans / pas, id tanpa / tidak, de ohne / nicht / kein, es sin, pt sem / não)
@@ -53,7 +57,7 @@ function wordsNode() {
     let J = {}; try { J = JSON.parse(fs.readFileSync(path.join(I, f), 'utf8')); } catch (e) { out.fails.push(f + ' does not parse'); return; }
     Object.keys(J).forEach((k) => {
       const dm = /^data\.[a-z_]+\.([a-z0-9_]+)\.(n|perk|note|story|tip)$/.exec(k);
-      if (/^nc\.|^ks\.[a-z_]*nicecity|^nw\.v234\.|^mod\.toys\.nc_/.test(k) || (dm && ids.has(dm[1]))) texts.push([f + ' ' + k, String(J[k]), !!(dm && dm[2] === 'tip')]);
+      if (/^nc\.|^ks\.[a-z_]*nicecity|^nw\.v234\.|^nw\.v2351\.|^mod\.toys\.nc_/.test(k) || (dm && ids.has(dm[1]))) texts.push([f + ' ' + k, String(J[k]), !!(dm && dm[2] === 'tip')]);
     });
   });
   texts.forEach(([w, s, tip]) => {
@@ -141,7 +145,7 @@ run('v234_nicecity', async (t) => {
   }
 
   /* ---------------- B ---------------- */
-  sec('B. the tables: 19 coin rows (fest nicecity, nc) and 6 pack rows (ks nicecity, reward) as in V234.md 2');
+  sec('B. the tables: 19 coin rows (fest nicecity, nc) and 11 pack rows (ks nicecity, reward) as in V234.md 2 and 5b');
   await fresh({ prefs: Object.assign({ fmTest: true, fmDate: '2026-12-05' }, LV), ground: true });
   {
     const T = await ev(() => window.__paw.nc.tables());
@@ -150,7 +154,7 @@ run('v234_nicecity', async (t) => {
     const bad = Object.keys(COIN).filter((n) => { const r = coin.find((x) => x.n === n), [k, pr, b, sl] = COIN[n]; if (!r || r.fest !== 'nicecity' || r.price !== pr || (r.bond || 1) !== b) return true; if (k === 'clothes' && r.slot !== sl) return true; if (k === 'decor' && (r.zone !== sl || r.room !== 'yard' || r.kind !== 'decor' || r.at[0] < 140 || r.at[0] + r.at[2] > 912)) return true; return false; });
     ok(coin.length === 19 && !bad.length, `the 19 coin rows with their prices, Bond and slots (${coin.length})` + (bad.length ? ': ' + bad.join(', ') : ''));
     const pb = Object.keys(PACK).filter((n) => { const r = pack.find((x) => x.n === n); return !r || r.slot !== PACK[n] || r.price !== 0 || r.bond !== 1 || !r.reward || r.fest || r.nc; });
-    ok(pack.length === 6 && !pb.length, 'the six Nice City Sunset looks: ks nicecity, reward, price 0, Bond 1, one per slot and a second body piece' + (pb.length ? ': ' + pb.join(', ') : ''));
+    ok(pack.length === 11 && !pb.length, 'the eleven Nice City Sunset looks (v2.35.1: six + five): ks nicecity, reward, price 0, Bond 1, in their slots' + (pb.length ? ': ' + pb.join(', ') : ''));
     ok(all.filter((x) => x.perk || x.note || x.story).every((x) => /^[A-Z+]/.test(x.perk || x.note || x.story)) && T.food.every((f) => (f.tip.match(/\. /g) || []).length === 1 && /\.$/.test(f.tip)), 'every row has its text; the two treats a two-sentence tip');
     ok(T.decor.find((x) => x.n === 'Neon Palm Sign').lit && T.houses[0].hd === 3 && T.houses[0].comfort === 0.3 && T.beds.every((b) => b.bonus === 0.1) && T.food.find((f) => f.n === 'Frozen Mango Pops').cold, 'the sign glows, the bungalow has hd 3 and comfort 0.30, the beds +10%, the pops are cold');
     const HC = await ev(() => { const P = window.__paw, S = P.S, d0 = S.dogs, h0 = S.house, inv = S.inv.houses.slice(); if (!S.inv.houses.includes('Sunset Bungalow')) S.inv.houses.push('Sunset Bungalow'); S.dogs = [d0[0], d0[0]]; S.house = 'Cardboard Box'; const two = P.nc.move('Sunset Bungalow'); S.dogs = [d0[0], d0[0], d0[0]]; S.house = 'Cardboard Box'; const three = P.nc.move('Sunset Bungalow'); S.dogs = d0; S.house = h0; S.inv.houses = inv; return { cap: P.nc.cap('Sunset Bungalow'), two, three }; });
@@ -336,8 +340,8 @@ run('v234_nicecity', async (t) => {
     await clearToasts(); await t.home('nicecity'); await t.sleep(1300);
     ok(!(await ev(() => window.__toasts.some((x) => /Welcome to the Nice City Boardwalk/.test(x)))), 'the welcome toast came once (S.nc.seen)');
     const nw = await ev(() => { const N = window.__paw.nw, L = N && N.list ? N.list() : null; return Array.isArray(L) && L.length ? L[0] : null; });
-    if (nw === '2.34') ok(true, 'the NEWS entry 2.34 is first');
-    else console.log('  note: the NEWS entry 2.34 is part E (49c_news.js): not there yet (first is ' + nw + ')');
+    const nwL = await ev(() => { const N = window.__paw.nw; return N && N.list ? N.list() : []; });
+    ok(nw === '2.35.1' && nwL.indexOf('2.34') > 0, 'the NEWS entry 2.35.1 (More Nice City, a normal entry) is first, 2.34 is in the list: ' + nwL.slice(0, 4).join(', '));
   }
   await t.ctx.close();
 
@@ -362,7 +366,7 @@ run('v234_nicecity', async (t) => {
     const lookTab = () => ev((NICE) => {
       const g = document.querySelector('#modal .panel.ks .ks-grid'), cards = g ? [...g.children] : [], i = cards.findIndex((c) => c.dataset.ks === 'nicecity'), c = cards[i];
       const tab = document.querySelector('#modal [data-kstab="looks"]'), txt = (e) => (e ? e.textContent.trim() : '');
-      return { packs: cards.filter((x) => x.dataset.ks).map((x) => x.dataset.ks), after: cards.slice(i + 1, i + 7).map((x) => x.dataset.kslookcard), sel: !!tab && tab.getAttribute('aria-selected') === 'true',
+      return { packs: cards.filter((x) => x.dataset.ks).map((x) => x.dataset.ks), after: cards.slice(i + 1, i + 1 + NICE.length).map((x) => x.dataset.kslookcard), sel: !!tab && tab.getAttribute('aria-selected') === 'true',
         name: c ? txt(c.querySelector('b')) : '', line: c ? txt(c.querySelector('.desc')) : '', gets: c ? [...c.querySelectorAll('.ks-gets li')].map(txt) : [],
         cash: c ? txt(c.querySelector('[data-kscash="nicecity"]')) : '', yours: !!(c && c.querySelector('.ks-yours')), refunded: !!(c && c.querySelector('.ks-refunded')), or: c ? txt(c.querySelector('.ks-or')) : '',
         art: !!(c && c.querySelector('.art svg')),
@@ -376,8 +380,8 @@ run('v234_nicecity', async (t) => {
     await ev(() => window.__paw.ks.open('looks')); await t.until(() => !!document.querySelector('#modal .panel.ks [data-ks="nicecity"]'), null, 4000);
     let L = await lookTab();
     ok(L.sel && JSON.stringify(L.packs) === '["tokyo","cozy","nicecity"]', 'the Looks tab lists Tokyo Street, Cozy Winter, then Nice City Sunset: ' + JSON.stringify(L.packs));
-    ok(L.name === 'Nice City Sunset' && L.line === 'Six sunny outfits, with pool slides for the Feet slot. Looks only.' && JSON.stringify(L.gets) === JSON.stringify(NICE) && L.cash === 'US$2.99' && /1,500 coins each/.test(L.or) && L.art, 'the pack card: its name, line, the six looks, US$2.99, "or 1,500 coins each", and a picture (a fallback until the part C card): ' + JSON.stringify([L.name, L.line, L.gets, L.cash, L.or, L.art]));
-    ok(JSON.stringify(L.after) === JSON.stringify(NICE) && L.looks.every((x) => x === 'or 1,500 coins'), 'six look cards follow it, each "or 1,500 coins" with a picture: ' + JSON.stringify(L.looks));
+    ok(L.name === 'Nice City Sunset' && L.line === 'Eleven sunny outfits, with pool slides for the Feet slot. Looks only.' && JSON.stringify(L.gets) === JSON.stringify(NICE) && L.cash === 'US$2.99' && /1,500 coins each/.test(L.or) && L.art, 'the pack card: its name, line, the six looks, US$2.99, "or 1,500 coins each", and a picture (a fallback until the part C card): ' + JSON.stringify([L.name, L.line, L.gets, L.cash, L.or, L.art]));
+    ok(JSON.stringify(L.after) === JSON.stringify(NICE) && L.looks.every((x) => x === 'or 1,500 coins'), 'eleven look cards follow it, each "or 1,500 coins" with a picture: ' + JSON.stringify(L.looks));
     await ev(() => document.querySelector('#modal [data-ks="nicecity"]').scrollIntoView({ block: 'start' }));
     await shot('ks_looks_desktop');
     // the confirm sheet
@@ -403,18 +407,18 @@ run('v234_nicecity', async (t) => {
       K.grantToast(r); return o;
     }, NICE);
     ok(G1.granted === 1 && G1.items === 'nicecity' && G1.d === 0 && G1.owned && G1.packYours && G1.count.every((k) => k === 1) && G1.log, 'ksGrant of a nicecity purchase: the six looks (the two coin ones not twice), no coins, owned, in My purchases: ' + JSON.stringify(G1));
-    ok(/^Nice City Sunset: Flamingo Shirt, Neon Windbreaker, Neon Sun Visor, Sunset Shades, Paper Flower Lei,? and Little Pool Slides$/.test(G1.line), 'the delivery line: ' + G1.line);
-    ok(await t.until(() => { const r = document.querySelector('#modal .ks-got-row[data-ks="nicecity"]'); return !!r && /Find them in the Wardrobe\./.test(r.querySelector('.ks-where').textContent) && r.querySelectorAll('.ks-gets li').length === 6; }, null, 3000), 'the Delivered! card: Nice City Sunset, its six looks, "Find them in the Wardrobe."');
+    ok(/^Nice City Sunset: Flamingo Shirt, Neon Windbreaker, Neon Sun Visor, Sunset Shades, Paper Flower Lei, Little Pool Slides, Pastel Blazer, Aviator Shades, Gold Chain Collar, Palm Bucket Hat,? and Palm Bomber Jacket$/.test(G1.line), 'the delivery line: ' + G1.line);
+    ok(await t.until(() => { const r = document.querySelector('#modal .ks-got-row[data-ks="nicecity"]'); return !!r && /Find them in the Wardrobe\./.test(r.querySelector('.ks-where').textContent) && r.querySelectorAll('.ks-gets li').length === 11; }, null, 3000), 'the Delivered! card: Nice City Sunset, its six looks, "Find them in the Wardrobe."');
     ok(await ev(() => (window.__paw.S.mail || []).some((m) => m.id === 'ks_got_cs_test_nice_g1' && /Nice City Sunset: Flamingo Shirt/.test(m.text))), "Gerald's delivery letter names the pack and its looks");
     await t.p.click('#ksGotOk'); await t.modalGone();
     const G2 = await ev(() => { const P = window.__paw, S = P.S, n = S.inv.clothes.length, r = P.ks.grant([{ id: 'cs_test_nice_g1', item: 'nicecity', at: Date.now(), coins: 0, refunded: false }]); return { n: r.granted.length, same: S.inv.clothes.length === n }; });
     ok(G2.n === 0 && G2.same, 'the same purchase again (a second poll, a synced save) grants nothing');
     await ev(() => window.__paw.ks.open('looks')); await t.until(() => !!document.querySelector('#modal .panel.ks [data-ks="nicecity"]'), null, 4000);
     L = await lookTab();
-    ok(L.yours && !L.cash && L.looks.every((x) => x === 'Yours'), 'the pack card and its six look cards say "Yours": ' + JSON.stringify(L.looks));
+    ok(L.yours && !L.cash && L.looks.every((x) => x === 'Yours'), 'the pack card and its eleven look cards say "Yours": ' + JSON.stringify(L.looks));
     await t.closeX(); await t.modalGone();
     await ev(() => window.__paw.shop.wardrobe());
-    ok(await t.until((NICE) => NICE.every((n) => !!document.querySelector(`#modal [data-eq="${n}"]`)), NICE, 3000), 'the six are in the Wardrobe');
+    ok(await t.until((NICE) => NICE.every((n) => !!document.querySelector(`#modal [data-eq="${n}"]`)), NICE, 3000), 'the eleven are in the Wardrobe');
     await t.closeX(); await t.modalGone();
     // a full refund takes the six back, worn ones go to Nothing; the two bought with coins stay (and stay worn)
     const R = await ev((NICE) => {
@@ -424,11 +428,11 @@ run('v234_nicecity', async (t) => {
       return { refunded: r.refunded.length, letter: !!r.letter, d: S.coins - c, owned: S.shop.owned.includes('nicecity'), outfit: Object.assign({}, d.outfit), inv: NICE.filter((n) => S.inv.clothes.includes(n)), debt: S.shop.coinDebt, log: (S.shop.log.find((e) => e.id === 'cs_test_nice_g1') || {}).r };
     }, NICE);
     ok(R.refunded === 1 && !R.owned && R.d === 0 && R.debt === 0 && !R.letter && R.log === true, 'a full refund: the pack is no longer owned, no coins move (it carried none), no refund letter, My purchases marks it refunded: ' + JSON.stringify(R));
-    ok(JSON.stringify(R.inv) === '["Flamingo Shirt","Little Pool Slides"]', 'the four pack-only looks are taken back; the two bought with coins stay: ' + JSON.stringify(R.inv));
+    ok(JSON.stringify(R.inv) === '["Flamingo Shirt","Little Pool Slides"]', 'the nine pack-only looks are taken back; the two bought with coins stay: ' + JSON.stringify(R.inv));
     ok(R.outfit.head === null && R.outfit.eyes === null && R.outfit.neck === null && R.outfit.body === 'Flamingo Shirt' && R.outfit.feet === 'Little Pool Slides', 'worn pack looks go back to Nothing; the coin ones stay on: ' + JSON.stringify(R.outfit));
     await ev(() => window.__paw.ks.open('looks')); await t.until(() => !!document.querySelector('#modal .panel.ks [data-ks="nicecity"]'), null, 4000);
     L = await lookTab();
-    ok(L.cash === 'US$2.99' && !L.refunded && !L.yours && JSON.stringify(L.looks) === JSON.stringify(['Yours', 'or 1,500 coins', 'or 1,500 coins', 'or 1,500 coins', 'or 1,500 coins', 'Yours']), 'after the refund the pack is for sale again (only the Supporter Pack is never for sale again), each look keeps its coin price, the coin ones "Yours": ' + JSON.stringify(L.looks));
+    ok(L.cash === 'US$2.99' && !L.refunded && !L.yours && JSON.stringify(L.looks) === JSON.stringify(['Yours', 'or 1,500 coins', 'or 1,500 coins', 'or 1,500 coins', 'or 1,500 coins', 'Yours'].concat(MORE.map(() => 'or 1,500 coins'))), 'after the refund the pack is for sale again (only the Supporter Pack is never for sale again), each look keeps its coin price, the coin ones "Yours": ' + JSON.stringify(L.looks));
     await t.closeX(); await t.modalGone();
     // the Nice City clothes stall's "Kind shop" button opens the Looks tab with the pack in view
     await ev(() => window.__paw.nc.sheet('clothes')); await t.until(() => !!document.querySelector('#modal .nc-pop [data-ncks]'), null, 4000);
@@ -452,13 +456,74 @@ run('v234_nicecity', async (t) => {
     await shot('ks_looks_phone');
     await ev(() => window.__paw.ks.confirm('nicecity')); await t.p.waitForSelector('.buyveil .ks-confirm');
     const PC = await ev(() => { const bx = document.querySelector('.ks-confirm').getBoundingClientRect(), y = document.querySelector('.ks-confirm .ks-pay').getBoundingClientRect(), n = document.querySelector('.ks-confirm .ks-no').getBoundingClientRect(); const top = (r) => { const e = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return !!e && !!e.closest('.ks-confirm'); }; return { fit: bx.left >= -1 && bx.right <= innerWidth + 1 && bx.top >= -1 && bx.bottom <= innerHeight + 1, pay: [y.width, y.height], no: [n.width, n.height], on: top(y) && top(n), lis: document.querySelectorAll('.ks-confirm .ks-gets li').length }; });
-    ok(PC.fit && PC.pay[1] >= 44 && PC.no[1] >= 44 && PC.on && PC.lis === 6, 'phone: the confirm sheet fits the screen, Pay with Stripe and Not now are 44 px and on top, the six looks listed: ' + JSON.stringify(PC));
+    ok(PC.fit && PC.pay[1] >= 44 && PC.no[1] >= 44 && PC.on && PC.lis === 11, 'phone: the confirm sheet fits the screen, Pay with Stripe and Not now are 44 px and on top, the eleven looks listed: ' + JSON.stringify(PC));
     await shot('ks_confirm_phone');
     await t.p.click('.ks-confirm .ks-no'); await t.closeX(); await t.modalGone();
     await t.ctx.close();
   }
 
   /* ---------------- P: phone ---------------- */
+  /* ---------------- H (v2.35.1): More Nice City ---------------- */
+  sec('H. v2.35.1 "More Nice City": the five new looks in the Looks tab, a coin buy, the Wardrobe and the dog; a pack owner gets them');
+  {
+    const KSP = { ncTest: true, shopTest: true, shopCash: 'ok' }, NICE = Object.keys(PACK);
+    await t.newGame({ prefs: KSP, map215: true }, { bond: { level: 8, pts: 1600 }, coins: 50000 });
+    t.p.on('pageerror', (e) => errs.push(e.message));
+    await t.until(() => !!(window.__paw && window.__paw.ks && window.__paw.nc), null, 8000);
+    ok(JSON.stringify(NICE.slice(6)) === JSON.stringify(MORE) && JSON.stringify(await ev(() => window.__paw.ks.items.nicecity.looks.slice(6))) === JSON.stringify(MORE), 'KS_NICE ends with the five, in order: ' + MORE.join(', '));
+    // the Looks tab: each of the five has a look card right after the six, "or 1,500 coins", a picture (the shop card, or the dog wearing it until world/pawart_shop.js draws it)
+    await ev(() => window.__paw.ks.open('looks')); await t.until(() => !!document.querySelector('#modal .panel.ks [data-ks="nicecity"]'), null, 4000);
+    const LT = await ev((MORE) => {
+      const g = document.querySelector('#modal .panel.ks .ks-grid'), cards = g ? [...g.children] : [], i = cards.findIndex((c) => c.dataset.ks === 'nicecity');
+      return { order: cards.slice(i + 7, i + 12).map((c) => c.dataset.kslookcard), cards: MORE.map((n) => { const e = g.querySelector(`[data-kslookcard="${n}"]`), b = e && e.querySelector('[data-kslook]'), r = e ? e.getBoundingClientRect() : null;
+        return e ? { btn: b ? b.textContent.trim() : '', art: !!e.querySelector('.art svg'), name: e.querySelector('b').textContent.trim(), desc: e.querySelector('.desc').textContent.trim(), w: Math.round(r.width) } : null; }),
+        gets: [...cards[i].querySelectorAll('.ks-gets li')].map((x) => x.textContent.trim()), side: document.documentElement.scrollWidth <= innerWidth + 1 };
+    }, MORE);
+    ok(JSON.stringify(LT.order) === JSON.stringify(MORE) && LT.cards.every((c, k) => c && c.btn === 'or 1,500 coins' && c.art && c.name === MORE[k] && /^[A-Z][a-z]+\. Nice City Sunset: /.test(c.desc) && c.w > 100), 'the five look cards follow the six: their name, slot and perk, "or 1,500 coins", a picture: ' + JSON.stringify(LT.cards.map((c) => c && [c.name, c.btn, c.art, c.w])));
+    ok(LT.gets.length === 11 && MORE.every((n) => LT.gets.includes(n)) && LT.side, 'the pack card lists all eleven, no sideways scroll on the Looks tab');
+    await shot('h_looks_desktop');
+    // a coin buy of one of the five: 1,500 coins, Wear it, in the Wardrobe with "new!", on the dog
+    const c0 = await ev(() => window.__paw.S.coins);
+    await ev(() => { window.__paw.ks.coinBuy('Aviator Shades'); }); await t.win();
+    ok(await t.until(() => !!document.querySelector('#modal .confirm .yes'), null, 2500), 'after the buy: "Put the Aviator Shades on ... now?"');
+    await t.p.click('#modal .confirm .yes'); await t.sleep(300);
+    const B = await ev(() => { const P = window.__paw, S = P.S; return { d: S.coins, inv: S.inv.clothes.includes('Aviator Shades'), coin: S.shop.coin.includes('Aviator Shades'), worn: S.dogs.some((d) => d.outfit && d.outfit.eyes === 'Aviator Shades'), pack: P.ks.owned('nicecity'), wardN: S.wardN, at: S.inv.clothes.indexOf('Aviator Shades') }; });
+    ok(c0 - B.d === 1500 && B.inv && B.coin && B.worn && !B.pack, 'the Aviator Shades for 1,500 coins (spent ' + (c0 - B.d) + '), in the bag, bought with coins, worn; the pack is not "Yours": ' + JSON.stringify(B));
+    await t.closeX(); await t.modalGone();
+    await ev(() => window.__paw.shop.wardrobe());
+    ok(await t.until(() => { const e = document.querySelector('#modal [data-eq="Aviator Shades"]'); return !!e && e.getAttribute('aria-pressed') === 'true' && !!e.querySelector('.wd-art svg'); }, null, 3000), 'the Wardrobe: the Aviator Shades tile, worn, with a picture');
+    await t.closeX(); await t.modalGone();
+    // each of the five draws on a dog (the art is in dogs/pawart_dogs.js): a different drawing from the same dog without it, in a stand and a sit, no throw
+    const DR = await ev((MORE) => { const A = window.PawArt, slot = { 'Pastel Blazer': 'body', 'Aviator Shades': 'eyes', 'Gold Chain Collar': 'neck', 'Palm Bucket Hat': 'head', 'Palm Bomber Jacket': 'body' };
+      return MORE.map((n) => { try { return ['stand', 'sit'].every((pose) => { const a = A.dog('shiba', { pose, outfit: {} }), b = A.dog('shiba', { pose, outfit: { [slot[n]]: n } }); return typeof b === 'string' && b.includes('<svg') && a !== b; }) ? 'ok' : n; } catch (e) { return n + ': ' + e.message; } }); }, MORE);
+    ok(DR.every((x) => x === 'ok'), 'each of the five draws on the dog in a stand and a sit: ' + DR.join(', '));
+    // an old save that owns the pack (bought before v2.35.1: the six only) gets the five, at the end of the bag, once; nothing else changes; S.v 1
+    const M = await ev((A) => {
+      const [NICE, MORE] = A, P = window.__paw, S0 = JSON.parse(JSON.stringify(P.S));
+      S0.inv.clothes = S0.inv.clothes.filter((n) => !NICE.includes(n)).concat(NICE.slice(0, 6)); S0.shop.owned = ['nicecity']; S0.shop.coin = []; S0.wardN = S0.inv.clothes.length;
+      const before = JSON.stringify(Object.assign({}, S0, { lastReal: 0 })), m = P.fw.migrate(JSON.parse(JSON.stringify(S0))), twice = P.fw.migrate(JSON.parse(JSON.stringify(m)));
+      const A1 = JSON.parse(before), B1 = JSON.parse(JSON.stringify(Object.assign({}, m, { lastReal: 0 }))), diff = Object.keys(Object.assign({}, A1, B1)).filter((k) => JSON.stringify(A1[k]) !== JSON.stringify(B1[k]));
+      // a save without the pack that bought one of the six with coins: nothing new
+      const S1 = JSON.parse(JSON.stringify(S0)); S1.shop.owned = []; S1.shop.coin = ['Flamingo Shirt']; S1.inv.clothes = S1.inv.clothes.filter((n) => !NICE.includes(n)).concat(['Flamingo Shirt']); const m1 = P.fw.migrate(JSON.parse(JSON.stringify(S1)));
+      return { v: m.v, tail: m.inv.clothes.slice(-5), n: m.inv.clothes.length - S0.inv.clothes.length, twice: twice.inv.clothes.length === m.inv.clothes.length, diff, wardN: m.wardN, keep: m.inv.clothes.slice(0, S0.inv.clothes.length).join() === S0.inv.clothes.join(),
+        none: MORE.filter((n) => m1.inv.clothes.includes(n)).length + m1.inv.clothes.filter((n) => NICE.includes(n)).length, json: JSON.stringify(S0) };
+    }, [NICE, MORE]);
+    ok(M.v === 1 && JSON.stringify(M.tail) === JSON.stringify(MORE) && M.n === 5 && M.twice && M.keep && M.wardN === JSON.parse(M.json).wardN, 'migrate(): a pack owner\'s old save gets the five at the end of its bag, once (a second migrate adds nothing), the old order kept, S.v 1');
+    ok(JSON.stringify(M.diff) === '["inv"]', 'nothing else in the save changes: ' + JSON.stringify(M.diff));
+    ok(M.none === 1, 'a save without the pack (one look bought with coins) gets nothing new');
+    // that old save loads: Continue, all eleven in the Wardrobe, the five taped "new!", the pack "Yours"
+    await t.ctx.close(); await t.mk({ prefs: KSP, map215: true, storage: { pawhaven_proto_v1: M.json } }); await t.p.goto(URL); await t.p.waitForSelector('#tContinue'); await t.p.click('#tContinue'); await t.untilMode('yard');
+    t.p.on('pageerror', (e) => errs.push(e.message));
+    await t.until(() => !!(window.__paw && window.__paw.ks && window.__paw.shop), null, 8000);
+    const OL = await ev((NICE) => { const P = window.__paw, S = P.S; return { v: S.v, all: NICE.every((n) => S.inv.clothes.includes(n)), pack: P.ks.owned('nicecity') }; }, NICE);
+    ok(OL.v === 1 && OL.all && OL.pack, 'the old save loads: S.v 1, all eleven in the bag, the pack "Yours": ' + JSON.stringify(OL));
+    await ev(() => window.__paw.shop.wardrobe());
+    ok(await t.until((A) => { const [NICE, MORE] = A; return NICE.every((n) => !!document.querySelector(`#modal [data-eq="${n}"]`)) && MORE.every((n) => document.querySelector(`#modal [data-eq="${n}"]`).classList.contains('wd-new')) && !document.querySelector('#modal [data-eq="Flamingo Shirt"]').classList.contains('wd-new'); }, [NICE, MORE], 3000), 'the Wardrobe shows all eleven; the five carry the "new!" tape, the six do not');
+    await shot('h_wardrobe_desktop');
+    await t.closeX(); await t.modalGone();
+    await t.ctx.close();
+  }
+
   sec('P. phone (iPhone 15 at 360 x 640): the place, every stall sheet and the confirm sheet');
   await t.newGame({ prefs: Object.assign({ fmTest: true, fmDate: '2026-12-05' }, LV), map215: true, device: 'iPhone 15' }, { bond: { level: 8, pts: 1600 }, coins: 50000 });
   t.p.on('pageerror', (e) => errs.push(e.message));
