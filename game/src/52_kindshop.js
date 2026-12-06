@@ -532,9 +532,10 @@ function ksConfirm(panel, id) {
     const old = panel.querySelector('.buyveil'); if (old) old.remove();
     const have = I.looks ? I.looks.filter(ksLookOwned) : I.tools ? I.tools.filter(ksTool) : [];
     const v = document.createElement('div'); v.className = 'buyveil ks-veil';
+    const gets = ksGets(id); // ks-long (v2.35.1 fix): a long list (Nice City Sunset, eleven looks) reads in two columns on a phone, so Pay and Not now stay on screen at 360x640
     v.innerHTML = `<div class="buybox pop ks-confirm" role="dialog" aria-modal="true" aria-label="${esc(ksName(id))}">
       <div class="bb-top"><span class="bb-art">${ksArt(id)}</span><div><h3>${esc(ksName(id))}</h3><p class="bb-unit ks-price"><b>${esc(ksUSD(id))}</b></p></div></div>
-      <p class="small ks-youget"><b>${esc(tt('ks.you_get', 'You get exactly this:'))}</b></p><ul class="ks-gets">${ksGets(id).map((g) => `<li>${esc(g)}</li>`).join('')}</ul>
+      <p class="small ks-youget"><b>${esc(tt('ks.you_get', 'You get exactly this:'))}</b></p><ul class="ks-gets${gets.length > 6 ? ' ks-long' : ''}">${gets.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>
       ${have.length ? `<p class="small ks-have">${esc(tt('ks.have_some', 'You have these already: {list}. The price stays the same.', { list: tlist(have.map((n) => (KS_TOOLS.includes(n) ? ksName(n) : homeName(n)))) }))}</p>` : ''}
       <p class="small ks-stripe">${esc(tt('ks.stripe', "You'll pay on Stripe's secure page in a new tab."))}</p>
       <div class="foot"><button class="btn no ks-no" type="button">${esc(tt('ks.not_now', 'Not now'))}</button><button class="btn yes big ks-pay" type="button">${esc(tt('ks.pay', 'Pay with Stripe'))}</button></div></div>`;
