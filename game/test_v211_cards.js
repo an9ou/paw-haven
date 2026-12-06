@@ -45,7 +45,8 @@ run('v211_cards', async (t) => {
     + 'Dobie,Corso,Pittie,Pinscher,Lab,Malamute,Chow,Big Poodle,Schnauzer,Westie,Yorkie,Bichon,Maltese,Shih Tzu,Dalmatian,Berner,Aussie,Cavalier,Jack Russell', '80 pet names, then the 40 breed name words (the v2.12 fourteen, then the v2.21 five appended)');
   { const w = await ev(() => { const l = window.__paw.dc.lists, on = window.__paw.v221.on(); return { on, ok: on ? l.live.length === 40 && l.nameN === 120 : l.live.length === 35 && l.nameN === 115 }; }); // since the 7 Nov launch (MS2_LIVE) the five v2.21 breeds are live
     ok(w.ok, w.on ? 'v2.21 live (v221On): a card carries all 40 breeds and 120 dog names' : 'v2.21 off (v221On): a card carries only the 35 older breeds and 115 dog names'); }
-  ok(L.outfit === 70 && L.outfits.slice(44, 50).join() === 'Shibuya Bandana,Asakusa Bandana,Tokyo Tower Bandana,Pumpkin Patch Suit,Trick-or-Treat Ghost,Little Bat Costume' && L.outfits.slice(50, 59).join() === 'Golden Name Tag,Sukajan Jacket,Bucket Hat,Little Sneakers,Paw Tote,Round Shades,Lucky Cat Charm,Follower Star Bandana,Friendship Bandana' && L.outfits.slice(59).join() === 'Flamingo Shirt,Neon Windbreaker,Neon Sun Visor,Sunset Shades,Paper Flower Lei,Little Pool Slides,Flamingo Suit,Palm Tree Hat,Neon Sweatband,Beach Towel Poncho,Sunset Bandana', 'DC_OUTFITS: the Tokyo bandanas and the three v2.11.1 costumes, then the seven v2.24 kind shop wearables, the gift-code bandana and the v2.30 invite bandana, then the v2.34 Nice City Sunset six and the five Nice City coin wearables (appended)');
+  ok(L.outfit === 75 && L.outfits.slice(70).join() === 'Pastel Blazer,Aviator Shades,Gold Chain Collar,Palm Bucket Hat,Palm Bomber Jacket', 'v2.35.1 More Nice City: the five new pack looks are appended at 70-74 (DC_LIM.outfit 75)');
+  ok(L.outfits.slice(44, 50).join() === 'Shibuya Bandana,Asakusa Bandana,Tokyo Tower Bandana,Pumpkin Patch Suit,Trick-or-Treat Ghost,Little Bat Costume' && L.outfits.slice(50, 59).join() === 'Golden Name Tag,Sukajan Jacket,Bucket Hat,Little Sneakers,Paw Tote,Round Shades,Lucky Cat Charm,Follower Star Bandana,Friendship Bandana' && L.outfits.slice(59, 70).join() === 'Flamingo Shirt,Neon Windbreaker,Neon Sun Visor,Sunset Shades,Paper Flower Lei,Little Pool Slides,Flamingo Suit,Palm Tree Hat,Neon Sweatband,Beach Towel Poncho,Sunset Bandana','DC_OUTFITS: the Tokyo bandanas and the three v2.11.1 costumes, then the seven v2.24 kind shop wearables, the gift-code bandana and the v2.30 invite bandana, then the v2.34 Nice City Sunset six and the five Nice City coin wearables (appended)');
   ok(L.outfits.length === new Set(L.outfits).size, 'no outfit is listed twice');
   ok(await ev(() => window.__paw.dc.lists.outfits.slice(0, 44).every((n) => typeof n === 'string' && /Bandana|Hat|Tie|Crown|Sunglasses|Raincoat|Beanie|Sweater|Cape|Collar|Tutu|Pyjamas|Suit|Coat|Hoodie|Scarf|Beret|Sheet|Rosette|Wings|Antlers|Snood|Hood|Helmet|Cap|Goggles|Necklace|Poncho/.test(n))), 'DC_OUTFITS are the game\'s wearables');
   const F = await ev(() => window.__paw.dc.fake.map((c) => ({ id: c.id, n: c.dogs.length, b: c.dogs.map((d) => d.b), ok: c.dogs.every((d) => d.n >= 0 && d.o >= -1) })));
@@ -222,6 +223,25 @@ run('v211_cards', async (t) => {
   await t.patch({ dc: { dogs: null } }); await t.patch({ dc: { dogs: keepDogs } }); await ev(() => window.__paw.dc.sync());
   ok(!!raw.prepare('select * from cards where user_id = ?').get(uidA), 'the dogs are back: shared again');
   const cardId2 = raw.prepare('select id from cards where user_id = ?').get(uidA).id;
+  // v2.35.1 More Nice City (V234.md 5b): a dog in the Palm Bomber Jacket carries it on its card; old numbers still read as the same outfits
+  { const cardDogs = () => JSON.parse(raw.prepare('select dogs from cards where user_id = ?').get(uidA).dogs).map((d) => d.o);
+    const keepOut = await ev(() => { const S = window.__paw.S, d = S.dogs.find((x) => x.id === S.dc.dogs[0].id); const o = Object.assign({}, d.outfit); d.outfit = { head: null, eyes: null, neck: null, body: 'Palm Bomber Jacket', feet: null }; return { id: d.id, o }; });
+    await ev(() => window.__paw.dc.sync());
+    ok(cardDogs().includes(74), 'a dog in the Palm Bomber Jacket: the card carries outfit 74 and the Worker takes it: ' + JSON.stringify(cardDogs()));
+    const looks = await ev(() => [74, 69, 58, 0].map((o) => window.__paw.dc.look(o)));
+    ok(looks[0].body === 'Palm Bomber Jacket' && looks[1].neck === 'Sunset Bandana' && looks[2].neck === 'Friendship Bandana' && looks[3].neck === 'Red Bandana', 'card outfit 74 reads as the Palm Bomber Jacket, and 69, 58 and 0 still read as the Sunset Bandana, the Friendship Bandana and the Red Bandana: ' + JSON.stringify(looks));
+    // a v2.34 Worker (DC_LIM.outfit 70) refuses 74: the card goes again without it, and keeps the v2.34 outfits
+    await ev((id) => { const S = window.__paw.S, d = S.dogs.find((x) => x.id === id); d.outfit = { head: null, eyes: null, neck: null, body: null, feet: null }; }, keepOut.id);
+    await ev(() => window.__paw.dc.sync()); ok(!cardDogs().includes(74), 'taken off again: the card follows');
+    const h0 = srv.handle; let refused = 0, sent = null;
+    srv.handle = async (page, m, u, b, a) => { if (m === 'PUT' && u === '/card') { const x = JSON.parse(b || '{}'); if ((x.dogs || []).some((d) => d.o >= 70)) { refused++; return { status: 400, text: '{"error":"bad_card"}' }; } sent = x; } return h0(page, m, u, b, a); };
+    await ev((id) => { const S = window.__paw.S, d = S.dogs.find((x) => x.id === id); d.outfit.body = 'Palm Bomber Jacket'; d.outfit.neck = 'Sunset Bandana'; window.__paw.dc.outfitOld(false); }, keepOut.id);
+    await ev(() => window.__paw.dc.sync());
+    const cap = await ev(() => window.__paw.dc.outfitCap());
+    ok(refused === 1 && sent && sent.dogs.some((d) => d.o === 69) && !sent.dogs.some((d) => d.o >= 70) && cap === 70, 'an older Worker (70): refused once, then shared with the Sunset Bandana (69) in place of the jacket: ' + JSON.stringify({ refused, sent: sent && sent.dogs.map((d) => d.o), cap }));
+    srv.handle = h0;
+    await ev((k) => { const S = window.__paw.S, d = S.dogs.find((x) => x.id === k.id); d.outfit = k.o; window.__paw.dc.outfitOld(false); }, keepOut);
+    await ev(() => window.__paw.dc.sync()); }
   // opt out
   await ev(() => window.__pawCloud.open()); await A.waitForSelector('#dcBox [data-dcs="open"]');
   ok(/shared\. 0 paws/.test(await ev(() => document.getElementById('dcBox').textContent)), 'the account panel: shared, 0 paws so far (the card was made again)');
