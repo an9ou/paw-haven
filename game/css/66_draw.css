@@ -69,7 +69,7 @@
 .dw-tic svg{width:100%;height:100%;display:block}
 .dw-tl{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dw-mirnote{margin:0;color:var(--muted)}
-.dw-mirnote[hidden]{display:none}
+.dw-mirnote.dw-off{visibility:hidden}
 #modal .panel.dw-drawpop .foot .btn{min-height:48px}
 
 /* ---- the code sheet ---- */

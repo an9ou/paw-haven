@@ -343,7 +343,7 @@ function dwDraw(i, o) {
     + `<div class="dw-try" id="dwTry" hidden></div></div>`
     + `<div class="dw-side"><div class="dw-pal" id="dwPal"></div>`
     + `<div class="dw-tools" role="group" aria-label="${esc(tt('dw.tools', 'Crayon tools'))}">${[['crayon', tt('dw.t_crayon', 'Crayon')], ['fill', tt('dw.t_fill', 'Fill')], ['mirror', tt('dw.t_mirror', 'Mirror')], ['stamp', tt('dw.t_stamp', 'Stamp')], ['undo', tt('dw.t_undo', 'Undo')]].map(([k, l]) => `<button class="btn dw-tool" type="button" data-dwtool="${k}"><span class="dw-tic">${DW_IC[k]}</span><span class="dw-tl">${esc(l)}</span></button>`).join('')}</div>`
-    + `<p class="small dw-mirnote" id="dwMirNote" aria-live="polite"${mir ? '' : ' hidden'}>${esc(tt('dw.mirror_on', 'Mirror is on: one side draws both.'))}</p></div></div>`;
+    + `<p class="small dw-mirnote${mir ? '' : ' dw-off'}" id="dwMirNote" aria-live="polite">${esc(tt('dw.mirror_on', 'Mirror is on: one side draws both.'))}</p></div></div>`;
   const foot = `<button class="btn dw-tryb" type="button" id="dwTryBtn">${esc(tt('dw.try_on', 'Try on {name}', { name: NAME() }))}</button><button class="btn yes dw-done" type="button" id="dwDone">${esc(tt('dw.done', 'Done'))}</button>`;
   const p = openModal(esc(tt('dw.page_n', 'Page {n} of {all}', { n: i + 1, all: DW_PAGES })), body, { cls: 'dw-pop dw-drawpop', foot });
   dwStageSync(); dwEdBind(p); dwEdSync(p); dwFit(p);
@@ -366,13 +366,13 @@ function dwEdSync(p, cellsToo) {
   pal.querySelectorAll('[data-dwstamp]').forEach((b) => { b.onclick = () => { SFX.click(); E.stamp = b.dataset.dwstamp; dwEdSync(p); }; });
   pal.querySelectorAll('[data-dwtool]').forEach((b) => { b.onclick = () => dwTool(b.dataset.dwtool); });
   p.querySelectorAll('.dw-tools [data-dwtool]').forEach((b) => { const k = b.dataset.dwtool; if (k === 'undo') { b.disabled = !E.undo.length; b.setAttribute('aria-disabled', String(!E.undo.length)); } else b.setAttribute('aria-pressed', String(k === 'mirror' ? !!prefs.dwMir : E.tool === k)); });
-  const mn = $('#dwMirNote', p); if (mn) mn.hidden = !prefs.dwMir;
+  const mn = $('#dwMirNote', p); if (mn) mn.classList.toggle('dw-off', !prefs.dwMir);
 }
 function dwPick(k) { const E = DRW.ed; if (!E || k < 0 || k > 7) return; SFX.click(); E.crayon = k; prefs.dwLast = k; savePrefs(); if (E.tool !== 'fill' && E.tool !== 'stamp') E.tool = 'crayon'; dwEdSync(); }
 function dwTool(k) {
   const E = DRW.ed; if (!E) return; SFX.click();
   if (k === 'undo') { dwUndo(); return; }
-  if (k === 'mirror') { prefs.dwMir = !prefs.dwMir; savePrefs(); dwEdSync(); dwFit(); return; }
+  if (k === 'mirror') { prefs.dwMir = !prefs.dwMir; savePrefs(); dwEdSync(); return; } // the note's line is always kept, so the canvas never jumps
   if (k === 'stamp') { E.tool = E.tool === 'stamp' ? 'crayon' : 'stamp'; if (E.tool === 'stamp' && !E.stamp) E.stamp = 'heart'; }
   else E.tool = k;
   dwEdSync();
@@ -652,7 +652,7 @@ function dwExpose() {
     ed: () => (DRW.ed ? { i: DRW.ed.i, cells: DRW.ed.cells, item: DRW.ed.item, tool: DRW.ed.tool, stamp: DRW.ed.stamp, crayon: DRW.ed.crayon, undo: DRW.ed.undo.length, guide: DRW.ed.guide, tryOn: DRW.ed.tryOn } : null),
     done: () => dwDone(), undo: () => dwUndo(), tool: (k) => dwTool(k), pick: (k) => dwPick(k), stampKey: (k) => { if (DRW.ed) { DRW.ed.tool = 'stamp'; DRW.ed.stamp = k; dwEdSync(); } },
     cellsOf: (id) => { const d = S && dogById(id); return d ? dwDogCells(d) : null; }, key: (id) => { const d = S && dogById(id); return d ? dwKey(d) : ''; }, flagCells: () => dwFlagCells(), tryHTML: (c, it) => dwTryHTML(c, it),
-    shareText: (i) => { const pg = S && S.dw.pg[i]; return pg ? dwShareText(dwEnc(pg.c, pg.k)) : ''; }, promo: (t) => dwPromoCatch(t), dogArt: () => dwDogArt(), canOpen: () => dwCanOpen(),
+    shareText: (i) => { const pg = S && S.dw.pg[i]; return pg ? dwShareText(dwEnc(pg.c, pg.k)) : ''; }, promo: (t) => dwPromoCatch(t), dogArt: () => dwDogArt(), canOpen: () => dwCanOpen(), optsDw: (d) => dogOpts(d, { outfit: d.outfit }).dw || null, frFlag: () => (typeof frDecorArt === 'function' ? frDecorArt('Doodle Flag') : ''), tour: (v) => { prefs.gdTest = !!v; }, mail: (id) => openMailbox(id),
     consts: { PAL: DW_HEX.slice(), ALPH: DW_ALPH, LENS: DW_LENS.slice(), BAND: DW_BAND, FLAG: DW_FLAG, LINK: DW_LINK, STAMPS: Object.assign({}, DW_STAMPS), UNDO: DW_UNDO }
   };
 }
