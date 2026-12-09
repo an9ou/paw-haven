@@ -9,6 +9,7 @@
   - All moving footage on the frozen clock (`brand/instagram/launch/frozen_clock.js`) + `checkFrames`.
   - Never mention itch.io; never paste captions in chat (files in `docs/marketing/captions/`); give times in JST.
   - Never compare the Christmas tune to any song.
+- **Who does what (owner, 9 Dec 2026):** the Marketing session runs on Fable and plans the Reel ideas (idea, hook options, beats, facts to check); Opus agents (`model: opus`) render the Reels (capture, build, checks). Fable reviews the contact sheet before anything goes to the owner.
 - **Week plan:** `docs/marketing/WEEK_PLAN_30NOV.md` (30 Nov to 6 Dec).
   - Still to make: Sat 5 Dec "Noodle wrote you a letter" (weekly dog letter) and Sun 6 Dec the 30-min Christmas lo-fi for YouTube (preview approved: `brand/youtube/lofi/christmas_lofi.js`, `CHRISTMAS_LOFI.md`).
 - **Ready and approved (captions in `captions/`):**
@@ -169,3 +170,4 @@ Branch `marketing/launch` (main merged at v2.18.3). The owner installed Instagra
 89. GM release briefing (3 Dec 2026, from session_01D6KLY2D5zBwkwdVHwsCoY3, now the current GM): v2.34 "Nice City" LIVE (itch build #2577779, doodledoggo.app/play/, main 01efc17). Details in START HERE above. The GM noted this Marketing session is far over the hand-over size, so the owner should start a fresh Marketing session from this file.
 90. GM briefing (4 Dec 2026): v2.35 "Quiet time" shipped; details in START HERE. Good Reel idea: a calm "study with my dog" loop (a 25-min focus session with Noodle napping and dreaming, the ring clock and lo-fi).
 91. GM briefing (Sun 6 Dec 2026): v2.35.1 "More Nice City" live (doodledoggo.app, itch build #2612950, main 9ea34215). Five more looks in the Kind shop pack "Nice City Sunset" (eleven in all): Pastel Blazer, Aviator Shades, Gold Chain Collar (round medallion with a little bone), Palm Bucket Hat, Palm Bomber Jacket. Each also earnable alone for 1,500 coins; pack owners find the five in the Wardrobe; they show on Dog Cards. Preview sheet: docs/design/nice-city-more/preview.png on main. Wording: our own look only, never name or hint at any other game, company, character or place; until the owner sets up the paid product say "in the Kind shop, each look also for coins" and don't quote the price. No ads, nothing unreleased, "12 languages", "no chat, no messages".
+92. Owner (9 Dec 2026): "Use fable for planning reels idea, use opus as agents for you to render reels". Recorded in START HERE and README.
