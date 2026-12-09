@@ -213,3 +213,11 @@ Every drawing has a code: share it, or type a friend's and your dog tries it on.
 
 Release: this is the January reach update, so it waits for your go-ahead and date like other big updates; Marketing hears about it
 once the date is set.
+
+## Decided (owner, 9 Dec 2026, choice window)
+
+1. Build it, after the Quiet time changes: the Doodle Bandana and the Doodle Flag (no blanket in the first version).
+2. The grid: 8 x 8.
+3. Coins: all free.
+4. The code on the share picture: the recommendation stands (on by default, with a switch).
+5. The launch date: the owner's, not set yet. Nothing paid in v1.
