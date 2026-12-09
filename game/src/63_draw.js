@@ -335,7 +335,7 @@ function dwDraw(i, o) {
   DRW.ed = { i, cells: pg ? pg.c : DW_BLANK, item: pg ? pg.k : o.item === 1 ? 1 : 0, tool: 'crayon', stamp: null, crayon: Number.isInteger(prefs.dwLast) && prefs.dwLast >= 0 && prefs.dwLast < 8 ? prefs.dwLast : 2, undo: [], guide: !pg && !S.dw.n, tryOn: false, drag: null };
   if (DRW.ed.crayon === 0 && !pg) DRW.ed.crayon = 2; // a new page is all Cream: start with a colour that shows
   const E = DRW.ed, mir = !!prefs.dwMir;
-  const body = `<div class="dw-ed" data-item="${E.item}">`
+  const body = `<div class="dw-ed" data-item="${E.item === 1 ? 1 : 0}">`
     + `<div class="dw-chips" role="group" aria-label="${esc(tt('dw.item_for', 'Made for'))}"><button class="btn dw-chip" type="button" data-dwitem="0" aria-pressed="${E.item === 0}"><span class="dw-bic">${DW_IC.band}</span>${esc(tt('dw.item_band', 'Bandana'))}</button><button class="btn dw-chip" type="button" data-dwitem="1" aria-pressed="${E.item === 1}"><span class="dw-bic">${DW_IC.flag}</span>${esc(tt('dw.item_flag', 'Flag'))}</button></div>`
     + `<div class="dw-canbox"><div class="dw-can" id="dwCan" data-noswipe="1" role="img" aria-label="${esc(tt('dw.canvas', 'The drawing: 8 by 8 crayon squares'))}"><svg viewBox="-3 -3 326 326" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="0" y="0" width="320" height="320" fill="#fff"/><g id="dwCells">${dwCellsSVG(E.cells, { live: true })}</g>`
     + `<g class="dw-band"><path d="M0 0L160 320L0 320Z M320 0L320 320L160 320Z" fill="#FFFBF3" fill-opacity=".58"/><path d="M2 2L318 2L160 318Z" fill="none" stroke="#5B3D32" stroke-width="2.4" stroke-dasharray="7 6" stroke-linejoin="round"/></g>`
