@@ -41,6 +41,24 @@ const QT_PARTS = () => {
   o.apart = !o.btns.some((b) => hit(b, o.card) || hit(b, o.lbl));
   return o;
 };
+// N: the pack during a run. Each dog's drawing (its ink, without the sleep pose's "z Z", screen px), in the order drawn (later = on top). A dog's
+// face: the QT_FACE_T of its drawing on the side it faces. No dog drawn over the face of a dog under it, or over more than QT_MOST of the smaller one
+const QT_PACK = () => {
+  const P = window.__paw, S = P.S, L = document.getElementById('qtLayer'); if (!L) return { dogs: 0 };
+  const ink = (g) => { let q = null; if (!g) return q; g.querySelectorAll('path, ellipse, circle, polygon, polyline, line, rect').forEach((e) => { if (e.closest('text, defs, clipPath, mask, pattern')) return; const r = e.getBoundingClientRect(); if (!r.width || !r.height) return; q = q ? [Math.min(q[0], r.left), Math.min(q[1], r.top), Math.max(q[2], r.right), Math.max(q[3], r.bottom)] : [r.left, r.top, r.right, r.bottom]; }); return q; };
+  const els = [...document.querySelectorAll('#pack > .rmdog')], dogs = els.map((g, i) => { const d = S.dogs.find((x) => x.id === g.dataset.dog), lead = d && d.id === S.activeId; return { id: g.dataset.dog, name: d && d.name, lead, z: i, sl: lead ? S.sleeping : !!(d && d.sleeping), face: lead ? 'right' : P.rm.pos(g.dataset.dog).face, b: ink(lead ? document.getElementById('dogArt') : g.querySelector('.rm-art')) }; }).filter((o) => o.b);
+  const parts = [...L.querySelectorAll('.qt-card, .qt-hint, .qt-lbl, .qt-dimb, .qt-btns .btn')].filter((e) => !e.hidden && e.getClientRects().length && getComputedStyle(e).display !== 'none').map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
+  const cut = (a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])], area = (r) => Math.max(0, r[2] - r[0]) * Math.max(0, r[3] - r[1]);
+  const faceOf = (o) => { const w = (o.b[2] - o.b[0]) * 0.38; return o.face === 'left' ? [o.b[0], o.b[1], o.b[0] + w, o.b[3]] : [o.b[2] - w, o.b[1], o.b[2], o.b[3]]; };
+  const pairs = [], hits = [], gaps = [];
+  dogs.forEach((a) => dogs.forEach((b) => { if (b.z <= a.z) return; const o = cut(a.b, b.b); if (!area(o)) return; pairs.push({ under: a.name, over: b.name, face: Math.round(100 * area(cut(o, faceOf(a))) / area(faceOf(a))), body: Math.round(100 * area(o) / Math.min(area(a.b), area(b.b))) }); }));
+  dogs.filter((o) => !o.lead).forEach((o) => parts.forEach((p) => { if (area(cut(o.b, p)) > 0) hits.push([o.name, p.map(Math.round)]); }));
+  const gap = (a, b) => Math.max(0, b.b[0] - a.b[2], a.b[0] - b.b[2], b.b[1] - a.b[3], a.b[1] - b.b[3]);
+  dogs.filter((o) => !o.lead).forEach((o) => gaps.push([o.name, Math.round(Math.min(...dogs.filter((x) => x !== o).map((x) => gap(o, x))))]));
+  const grp = P.qt.grp(), reach = 26;
+  return { dogs: dogs.length, asleep: dogs.every((o) => o.sl) && !!grp && Object.keys(grp.at).length === dogs.length - 1, grp: grp && { n: Object.keys(grp.at).length, cam: grp.cam }, inView: dogs.every((o) => o.b[0] >= -1 && o.b[1] >= -1 && o.b[2] <= innerWidth + 1 && o.b[3] <= innerHeight + 1),
+    clear: !hits.length, hits, faces: pairs.every((p) => p.face <= 6), most: pairs.every((p) => p.body <= 35), pairs, near: gaps.every((g) => g[1] <= reach), reach, gaps, boxes: dogs.map((o) => [o.name].concat(o.b.map(Math.round))) };
+};
 // the end card: the dream (or the head) and the small ring side by side, never one over the other, both inside the sheet
 const QT_ENDART = () => {
   const a = document.querySelector('#modal .qt-endpop .qt-endart > svg'), r = document.querySelector('#modal .qt-endpop .qt-endring'), p = document.querySelector('#modal .qt-endpop');
@@ -648,6 +666,42 @@ run('v235_quiet', async (t) => {
     ok(!After.inert.length && /running|none/.test(After.boil), 'after the run: nothing inert, the crayon line boil runs again ' + JSON.stringify(After));
     const Dw = await ev(() => window.__paw.qt.DREAMS.filter((id) => /<title|aria-label=/.test(window.__paw.qt.art(id))));
     ok(!Dw.length, 'no dream drawing carries an English <title> or aria-label: ' + JSON.stringify(Dw));
+  }
+
+  /* ---------------- N ---------------- */
+  // the owner, 9 Dec 2026: "can the dogs sleep together". On the v2.15 ground as players have it (map215, ground), the dogs awake before the run
+  for (const [w, h, where, n] of [[360, 640, 'yard', 2], [360, 640, 'yard', 3], [360, 640, 'yard', 4], [1280, 720, 'yard', 2], [1280, 720, 'yard', 3], [1280, 720, 'yard', 4], [360, 640, 'house', 4], [1280, 720, 'house', 4]]) {
+    sec(`N. the pack naps together: ${n} dogs ${where === 'house' ? 'inside' : 'in the yard'} at ${w} x ${h}: all asleep in view, clear of the clock and the buttons, no face covered, no dog sound; their places back after`);
+    await t.newGame(Object.assign({ prefs: PREFS, map215: true, ground: true }, w < 800 ? { device: 'iPhone 15' } : {}), { bond: { level: 10, pts: 6000 }, coins: 500 });
+    t.p.on('pageerror', (e) => errs.push(e.message)); await hook();
+    if (w < 800) { await t.p.setViewportSize({ width: w, height: h }); await t.sleep(500); }
+    await ev(([n, where]) => {
+      const P = window.__paw, S = P.S; S.glowUntil = -1; S.pupUntil = -1; ['dane', 'pug', 'golden'].slice(0, n - 1).forEach((k, i) => P.addDog({ key: k, sex: i % 2 ? 'female' : 'male', months: 30 }, 'Pk' + k));
+      S.dogs.forEach((d) => { d.stats = { hunger: 80, happy: 80, energy: 60, clean: 90 }; d.sleeping = false; }); S.place = where; P.go('yard');
+    }, [n, where]);
+    await t.sleep(1500); await t.lu(); await t.calm();
+    const before = await ev(() => { const P = window.__paw, S = P.S; return S.dogs.filter((d) => d.id !== S.activeId).map((d) => { const i = P.rm.info(d.id); return [d.id, Math.round(i.x), Math.round(i.y)]; }); });
+    await clock0(); ok(await startRun(15, where), `a 15-minute run ${where === 'house' ? 'inside' : 'in the yard'} with ${n} dogs`);
+    await t.sleep(1800);
+    const G = await ev(QT_PACK);
+    ok(G.asleep && G.dogs === n, `every dog naps (${G.dogs} of ${n}), the pack in the group ${JSON.stringify(G.grp)}`);
+    ok(G.inView, 'every dog drawn wholly on screen ' + JSON.stringify(G.boxes));
+    ok(G.clear, 'no dog under the clock, the hint, the label, the moon or the buttons ' + JSON.stringify(G.hits));
+    ok(G.faces && G.most, 'no dog over another dog\'s face or most of its body ' + JSON.stringify(G.pairs));
+    ok(G.near, 'one snug group: every pack dog lies within ' + G.reach + ' px of another dog ' + JSON.stringify(G.gaps));
+    await shot(`pack_${where}_${n}_${w}`);
+    const snd = await ev(async () => {
+      const P = window.__paw, A = window.PawAudio, n0 = window.__barkLog.length; let calls = 0; const was = A && A.bark;
+      if (A) A.bark = function () { calls++; return was && was.apply(this, arguments); };
+      P.voice.reset(); for (let i = 0; i < 8; i++) P.voice.tick(); P.S.dogs.forEach((d) => { P.voice.bark(d.id, 'alert', { player: true }); P.voice.bark(d.id, 'snore', { player: true }); }); P.voice.ambient();
+      await new Promise((r) => setTimeout(r, 2500)); if (A) A.bark = was;
+      return { calls, log: window.__barkLog.length - n0, pose: [...document.querySelectorAll('#pack .packdog')].map((g) => P.rm.info(g.dataset.dog).walk) };
+    });
+    ok(snd.calls === 0 && snd.log === 0 && !snd.pose.some(Boolean), 'quiet: no bark, snore or other dog sound starts during the run, and nobody walks ' + JSON.stringify(snd));
+    await ev(() => window.__paw.qt.end()); await endCard(); await closeEnd(); await t.sleep(900);
+    const after = await ev((b) => { const P = window.__paw, S = P.S; return { awake: S.dogs.every((d) => !d.sleeping), grp: P.qt.grp(), back: b.map(([id, x, y]) => { const i = P.rm.info(id); return [id, Math.round(i.x), Math.round(i.y), !i.fix, Math.hypot(i.x - x, i.y - y) < 3]; }) }; }, before);
+    ok(after.awake && !after.grp && after.back.every((r) => r[3] && r[4]), 'after Wake up: everyone awake, each pack dog back on its own place ' + JSON.stringify({ before, after }));
+    await t.ctx.close();
   }
   ok(!errs.length, 'no page errors ' + errs.slice(0, 3).join(' | '));
 }, { timeout: 900000 });

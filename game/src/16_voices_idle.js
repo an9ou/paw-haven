@@ -21,6 +21,7 @@ const barkCD = {}; window.__barkLog = window.__barkLog || [];
 const barkMode = () => prefs.bark || 'normal';
 function voiceOf(d) { const v = { breed: d.key, pitch: +(0.85 + (hashId(d.id) % 1000) / 1000 * 0.3).toFixed(3), size: DOG_SIZE[d.key] || 'medium' }; if (lifeStage(ageMonths(d)) === 'puppy') v.age = 'puppy'; /* v2: AUDIO adds puppy voices */ return v; }
 function playBark(voice, kind, opts) {
+  if (typeof qtHold === 'function' && qtHold()) return; // v2.35: a quiet-time run is quiet: no bark, snore or other dog sound (62_quiet.js; the yawn at its end comes after)
   const A = window.PawAudio;
   if (A && typeof A.bark === 'function') { try { A.bark(voice, kind, opts || {}); } catch (e) { /* never throws */ } return; }
   if (BODY_SOUNDS.includes(kind) || kind === 'whine' || kind === 'growl-play') return; // the old synth has no such sounds
@@ -28,7 +29,7 @@ function playBark(voice, kind, opts) {
 }
 /* opts: { player: true (no cooldown), ambient: true (off in Fewer mode), volume, distance, contagion } */
 function barkDog(d, kind, opts = {}) {
-  if (!d || barkMode() === 'off') return false;
+  if (!d || barkMode() === 'off' || (typeof qtHold === 'function' && qtHold())) return false; // v2.35: none during a quiet-time run
   if (opts.ambient && barkMode() === 'fewer') return false;
   const body = BODY_SOUNDS.includes(kind), now = performance.now(), key = d.id + (body ? '|b' : '|v');
   const cd = (body ? 6000 : 25000) * (barkMode() === 'fewer' ? 2 : 1);
