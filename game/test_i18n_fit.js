@@ -282,9 +282,11 @@ async function worker(job) {
     await step('nw', async () => {
       // v2.35.1: with prefs.ncTest (nc.allow) the newest entry is 2.35.1 "More Nice City" and the list has 2.34 too (both read prefs.ncTest under the harness)
       const nc = await ev(() => { const P = window.__paw; if (!(P.nc && P.nc.allow)) return false; P.nc.allow(true); return true; });
+      const dw = await ev(() => { const P = window.__paw; if (!(P.dw && P.dw.test)) return false; P.dw.test(true); return true; }); // v2.36: the 2.36 entry (Draw your own) leads, with its button
       await ev(() => { const el = document.getElementById('toasts'); if (el) el.innerHTML = ''; window.__paw.nw.open(); }); await modalUp(); await measure("nw: what's new");
       await jsClick('#nwAll'); await waitSel('#modal .nw-all', 3000); await measure('nw: all updates'); await closeAll();
       if (nc) await ev(() => { const P = window.__paw; P.nc.allow(false); if (P.S.place === 'nicecity') P.S.place = 'yard'; });
+      if (dw) await ev(() => window.__paw.dw.test(false));
     }, 30000);
     // v2.17 Dog Days (V217.md): the wish chip, the Bond track, the diary, the sticker book, a letter, the phone More tray (prefs.ddTest through the test hook)
     await step('dd', async () => {
@@ -358,6 +360,21 @@ async function worker(job) {
       await closeAll(); await ev(() => { window.__paw.qt.breakStart(); window.__paw.qt.breakEnd(); }); await modalUp(); await sleep(300); await measure('qt: break card');
       await closeAll(); await ev(() => window.__paw.qt.book()); await modalUp(); await sleep(300); await measure('qt: dream book');
       await closeAll(); await ev(() => { const P = window.__paw; P.qt.now(0); P.qt.test(false); }); await t.home('yard');
+    }, 60000);
+    // v2.36 Draw your own (V236.md 11, 63_draw.js): the Sketchbook, the page menu, the drawing screen (and Mirror on), Try on, the code sheet (a good code and a
+    // kind line), the share sheet with Show the code; prefs.dwTest through the test hook, off again afterwards
+    await step('dw', async () => {
+      if (!(await ev(() => !!(window.__paw.dw && window.__paw.dw.test)))) return;
+      await ev(() => { const P = window.__paw, S = P.S, H = '5555555552255225522222255222222555222255555225555555555555555555'; P.dw.test(true); P.dw.give(); S.dw.pg[0] = { c: H, k: 0, f: 0 }; S.dw.pg[2] = { c: H.replace(/5/g, '6'), k: 1, f: 1 }; }); await t.home('yard');
+      await ev(() => window.__paw.dw.book()); await modalUp(); await sleep(300); await measure('dw: sketchbook');
+      await ev(() => window.__paw.dw.page(0)); await modalUp(); await sleep(300); await measure('dw: page menu');
+      await ev(() => window.__paw.dw.draw(0)); await modalUp(); await sleep(300); await measure('dw: drawing screen');
+      await ev(() => window.__paw.dw.tool('mirror')); await sleep(200); await measure('dw: drawing screen, mirror on'); await ev(() => window.__paw.dw.tool('mirror'));
+      await ev(() => { const b = document.getElementById('dwTryBtn'); if (b) b.click(); }); await sleep(500); await measure('dw: try on');
+      await closeAll(); await ev(() => { const P = window.__paw; P.dw.open(P.dw.enc(P.S.dw.pg[0].c, 0)); }); await modalUp(); await sleep(400); await measure('dw: code sheet');
+      await closeAll(); await ev(() => window.__paw.dw.open('DRAW-23RW-SJMR-Z4I')); await modalUp(); await sleep(200); await measure('dw: code sheet, a kind line');
+      await closeAll(); await ev(() => window.__paw.dw.share(0)); await t.until(() => !!document.querySelector('#modal .sh-img'), null, 12000); await sleep(300); await measure('dw: share sheet');
+      await closeAll(); await ev(() => window.__paw.dw.test(false)); await t.home('yard');
     }, 60000);
     if (phone) await step('yard HUD expanded', async () => { await jsClick('#meters'); await sleep(300); await measure('yard: HUD meters expanded'); await jsClick('#view').catch(() => {}); await ev(() => document.getElementById('hud').classList.remove('hexp')); });
     for (const a of ['feed', 'play', 'care']) await step(a + ' tray', async () => { await jsClick(`[data-act=${a}]`); if (!(await t.waitPop(true))) throw new Error('no tray'); await measure(a + ' tray'); await jsClick(`[data-act=${a}]`); await t.waitPop(false); });

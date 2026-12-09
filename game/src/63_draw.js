@@ -645,7 +645,7 @@ function dwDevAdd() {
 function dwExpose() {
   if (!window.__paw || window.__paw.dw) return;
   window.__paw.dw = {
-    on: () => dwOn(), S: () => S && S.dw, enc: (c, it) => dwEnc(c, it), dec: (c) => dwDec(c), norm: (t) => dwNorm(t), read: (t) => dwRead(t), show: (c) => dwShow(c), line: (w) => dwKindLine(w),
+    on: () => dwOn(), test: (v) => { prefs.dwTest = !!v; return dwOn(); }, S: () => S && S.dw, enc: (c, it) => dwEnc(c, it), dec: (c) => dwDec(c), norm: (t) => dwNorm(t), read: (t) => dwRead(t), show: (c) => dwShow(c), line: (w) => dwKindLine(w),
     open: (code, o) => dwCode(code || '', o), book: () => dwBook(), page: (i, o) => dwPage(i, o), draw: (i, o) => dwDraw(i, o), keep: (code, item, at) => dwKeep(code, item, at), wear: (id, i) => dwWear(id, i), fly: (i) => dwFly(i), share: (i, o) => dwShare(i, o),
     svg: (c, size, o) => dwSVG(c, size, o), clean: (s) => dwClean(s), fields: (s) => v236Fields(s), migrate: (s) => migrate(s), fresh: () => { const st = freshState('shiba', 'Test', 'male'); return JSON.parse(JSON.stringify(st.dw)); },
     letter: (f) => dwLetter(f), get letters() { return DRW.letters; }, tick: () => dwTick(), calm: () => !!S && dwCalm(), link: () => dwLinkRead(), wait: () => dwWaitGet(), give: () => dwGiveBlanks(), clear: (i) => dwClear(i), copy: (c) => dwCopy(c),

@@ -110,8 +110,8 @@ run('v219_friends', async (t) => {
   const order = await ev(() => window.__paw.fr.orderOk());
   const lim = await ev(() => window.__paw.fr.lim());
   ok(order.gifts && order.decor && order.houses && order.notes, 'FR_GIFTS, FR_DECOR, FR_HOUSES and FR_NOTES match the game tables: ' + JSON.stringify(order.n));
-  ok(lim.notes === 13 && lim.gifts === 49 && lim.decor === 42 && lim.houses === 16, 'lengths are notes 13 (v2.33: + note 12, Say thanks), gifts 49, decor 42, houses 16 (v2.24: + the Golden Paw Cottage; v2.26: + the four yard toys; v2.25.5: + the Paw-Print Pennant after them; v2.34: + the two Nice City treats, six decorations and the Sunset Bungalow): ' + JSON.stringify(lim));
-  ok(workerLim === 'notes:13,gifts:49,decor:42,houses:16' && lim.notes === 13 && lim.gifts === 49 && lim.decor === 42 && lim.houses === 16, 'client lengths match FR_LIM in cloudflare/worker.js (' + workerLim + ')');
+  ok(lim.notes === 13 && lim.gifts === 49 && lim.decor === 43 && lim.houses === 16, 'lengths are notes 13 (v2.33: + note 12, Say thanks), gifts 49, decor 43, houses 16 (v2.24: + the Golden Paw Cottage; v2.26: + the four yard toys; v2.25.5: + the Paw-Print Pennant after them; v2.34: + the two Nice City treats, six decorations and the Sunset Bungalow; v2.36: + the Doodle Flag): ' + JSON.stringify(lim));
+  ok(workerLim === 'notes:13,gifts:49,decor:43,houses:16' && lim.notes === 13 && lim.gifts === 49 && lim.decor === 43 && lim.houses === 16, /* v2.36: the Worker's FR_LIM.decor 43 comes with part C (V236.md 6) */ 'client lengths match FR_LIM in cloudflare/worker.js (' + workerLim + ')');
   ok(await ev(() => !window.__paw.fr.lists().gifts.includes('Golden Bone') && !window.__paw.fr.lists().gifts.includes('Fresh Water') && window.__paw.fr.lists().gifts[33] === 'Wild Berries' && window.__paw.fr.lists().gifts[34] === "Duck's Picnic Sandwich"), 'Wild Berries and the sandwich follow the foods. No Golden Bone, no Fresh Water');
 
   // owner, 2 Nov 2026: Friends on by default on the GitHub Pages test copy only (tools/pages.js), never itch.io or /play/ (tools/itch.js passes --itch)
