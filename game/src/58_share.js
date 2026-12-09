@@ -71,7 +71,7 @@ const SH_DOG = { x: 268, y: 246, w: 422, h: 352 }, SH_SPAN = [300, 870]; // SH_S
 // the other side); without a page to measure in, the widest of all breeds (pal 0.012-1.0, mine 0.039-0.957)
 const SH_SPANS = {};
 function shSpanOf(d, ex, w, h) {
-  const k = [d.key, ex.pose, ex.facing, JSON.stringify(ex.outfit || null), ex.wet ? 1 : 0, d.coat ? JSON.stringify(d.coat) : ''].join('|');
+  const k = [d.key, ex.pose, ex.facing, JSON.stringify(ex.outfit || null), ex.wet ? 1 : 0, d.coat ? JSON.stringify(d.coat) : '', ex.dw || ''].join('|'); // v2.36: the Doodle Bandana's page
   if (k in SH_SPANS) return SH_SPANS[k];
   let f = null;
   try {
@@ -114,9 +114,10 @@ function shChip(x, y, k, anchor) {
 }
 function shSVG(o) {
   o = o || {}; const d = shDog(o); if (!d) return '';
-  const size = SH_SIZES[o.size === 'story' ? 'story' : 'feed'], L = SH_LAY[o.size === 'story' ? 'story' : 'feed'], W = size.w, H = size.h, win = L.win, pal = o.pal && o.pal.key ? o.pal : null;
+  const size = SH_SIZES[o.size === 'story' ? 'story' : 'feed'], L = SH_LAY[o.size === 'story' ? 'story' : 'feed'], W = size.w, H = size.h, pal = o.pal && o.pal.key ? o.pal : null;
+  const DP = o.dw && !pal && typeof dwShareParts === 'function' ? dwShareParts(o, d, W) : null, win = (DP && DP.win) || L.win; // v2.36: a sketchbook page (63_draw.js): the card, its own words
   const pose = o.pose || 'happy', pex = pal ? { pose: 'sit', outfit: pal.outfit, facing: 'right', anim: false } : null; // with a pal: mine turns to it
-  let ex = null; try { ex = { pose, outfit: shOutfit(d, o), facing: pal ? 'left' : 'right', anim: false }; if (shWet(d, o)) ex.wet = true; } catch (e) { ex = null; } // a throw here loses the dog, never the picture
+  let ex = null; try { ex = { pose, outfit: shOutfit(d, o), facing: pal ? 'left' : 'right', anim: false }; if (shWet(d, o)) ex.wet = true; if (DP) ex.dw = DP.ex; } catch (e) { ex = null; } // a throw here loses the dog, never the picture
   const PL = pal && ex ? shPalLay(win, pal, pex, d, ex) : null, PR = PL && PL.PR, vb = PL ? PL.vb : shCrop(win);
   let dog = '';
   if (PR) { // v2.33: the friend's dog, left of mine and behind it (its art's label never goes in the file)
@@ -130,22 +131,22 @@ function shSVG(o) {
   const scene = `<svg x="${win[0]}" y="${win[1]}" width="${win[2]}" height="${win[3]}" viewBox="${vb.join(' ')}" preserveAspectRatio="xMidYMax slice" overflow="hidden"><rect x="${vb[0]}" y="0" width="${vb[2]}" height="600" fill="#D3E9F6"/>${own || shYardInner()}${dog}${own ? '' : shWash(vb)}</svg>`;
   const hand = FR_FONT, cx = W / 2, name = o.name && d.name ? String(d.name) : '';
   const frame = shWob(win[0], win[1], win[2], win[3], 14, 31, 5);
-  const txt = [
+  const txt = DP ? frPosterLine([[DP.pic, hand]], cx, DP.lineY, 60, W - 140, { rot: -1.5 }) + frPosterLine([[shLine(d, o), hand]], cx, DP.wearY, 38, W - 160, { col: '#6B5046' }) + DP.card : [
     name ? frPosterLine([[name, hand]], cx, L.name, 76, W - 160, { rot: -1.5 }) : '',
     frPosterLine([[shLine(d, o), hand]], cx, name ? L.line : L.lineNo, name ? 42 : 50, W - 140, { col: '#6B5046' })
   ].join('');
-  const chip = shChip(cx, L.chip, 1, 'c');
+  const chip = shChip(cx, DP ? DP.chipY : L.chip, 1, 'c');
   const dots = `<defs><pattern id="sh-dots" width="36" height="36" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.6" fill="#E3D6C6"/></pattern></defs><rect width="${W}" height="${H}" fill="url(#sh-dots)"/>`;
   const deco = [doodle('heart', W - 92, H - 58, 1.5, 12), doodle('spark', 80, H - 62, 1.4), doodle('spark', W - 150, H - 96, 0.9), o.size === 'story' ? doodle('heart', 120, 120, 1.4, -10) + doodle('spark', W - 120, 110, 1.3) + doodle('spark', W / 2, 96, 0.9) : ''].join('');
   const tapes = shTape(win[0] + 70, win[1] + 8, -32, '#F7B2C4') + shTape(win[0] + win[2] - 70, win[1] + 8, 32, '#BDE7D2');
-  const style = `<style>${typeof PH_FONT_CSS === 'string' ? PH_FONT_CSS : ''}${tfontCSS()}.pa-d-f1,.pa-d-f2{opacity:0}*{animation:none!important;transition:none!important}</style>`;
+  const style = `<style>${typeof PH_FONT_CSS === 'string' ? PH_FONT_CSS : ''}${tfontCSS()}${DP && typeof FR_CODE_FONT_CSS === 'string' ? FR_CODE_FONT_CSS : ''}.pa-d-f1,.pa-d-f2{opacity:0}*{animation:none!important;transition:none!important}</style>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${style}<rect width="${W}" height="${H}" fill="#FFFBF3"/>${dots}`
     + `<path d="${frame}" fill="none" stroke="#F7B2C4" stroke-width="26" stroke-linejoin="round" transform="translate(5 7)" opacity=".85"/>${scene}<path d="${frame}" fill="none" stroke="${INKG}" stroke-width="5" stroke-linejoin="round"/>`
     + `${tapes}${deco}${txt}${chip}</svg>`;
 }
 async function shDraw(o) {
   const fw = typeof phFonts === 'function' ? phFonts() : null; if (fw) await fw;
-  try { if (document.fonts && document.fonts.load) await Promise.race([Promise.all(['700 30px Caveat', '400 15px "Patrick Hand"'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 1500))]); } catch (e) { /* measure with what is there */ }
+  try { if (document.fonts && document.fonts.load) await Promise.race([Promise.all(['700 30px Caveat', '400 15px "Patrick Hand"'].concat(o.dw ? ["700 29px 'DD Code'"] : []).map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 1500))]); } catch (e) { /* measure with what is there */ }
   const svg = shSVG(o); if (!svg) return null;
   const sz = SH_SIZES[o.size === 'story' ? 'story' : 'feed'], im = await phLoad(phDataURL(svg));
   const cv = document.createElement('canvas'); cv.width = sz.w; cv.height = sz.h;
@@ -156,10 +157,10 @@ async function shDraw(o) {
 /* ---------------- sharing ---------------- */
 function shFileName(d) { return `doodle-doggo-${String((d && d.key) || 'dog').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${jstISO()}.png`; }
 const shDownloadOK = () => SH.force !== 'nodownload' && !(typeof clArtifact === 'function' && clArtifact());
-async function shDeliver(blob, d) {
+async function shDeliver(blob, d, text) {
   const file = new File([blob], shFileName(d), { type: 'image/png' });
   if (SH.force !== 'none' && navigator.share && navigator.canShare) {
-    const full = { files: [file], text: tt('sh.share_text', 'My dog in Doodle Doggo!'), url: SH_SITE };
+    const full = text ? { files: [file], text } : { files: [file], text: tt('sh.share_text', 'My dog in Doodle Doggo!'), url: SH_SITE }; // v2.36: a page's own words and link (63_draw.js dwShareText)
     let data = null; try { data = navigator.canShare(full) ? full : navigator.canShare({ files: [file] }) ? { files: [file] } : null; } catch (e) { data = null; }
     if (data) { try { await navigator.share(data); return 'share'; } catch (e) { if (e && e.name === 'AbortError') return null; } } // closed the share sheet: nothing more. Blocked (an iframe): the download
   }
@@ -175,16 +176,16 @@ async function shDeliver(blob, d) {
 function shIcon() {
   return '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 13.5 Q6 26.5 7.5 27 Q16 28 24.5 27 Q26 26 25 13.5" fill="#FFF3B8" stroke="#5B3D32" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M16 20 L16 4.5 M10.5 9.5 L16 4 L21.5 9.5" fill="none" stroke="#5B3D32" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.6 22.5 q4.4 2.6 8.8 0" fill="none" stroke="#F28FA5" stroke-width="2" stroke-linecap="round"/></svg>';
 }
-function shOptsHTML() {
+function shOptsHTML(dw) {
   const sz = shSize(), nm = !!prefs.shName;
   return `<div class="sh-opts"><div class="sh-sizes" role="group" aria-label="${esc(tt('sh.size', 'Picture size'))}">`
     + `<button type="button" class="btn sh-size" data-shsize="feed" aria-pressed="${sz === 'feed'}">${esc(tt('sh.size_post', 'Post'))}</button>`
     + `<button type="button" class="btn sh-size" data-shsize="story" aria-pressed="${sz === 'story'}">${esc(tt('sh.size_story', 'Story'))}</button></div>`
-    + `<button type="button" class="btn sh-name" role="switch" aria-checked="${nm}" id="shName"><span class="sh-tog" aria-hidden="true"></span>${esc(tt('sh.show_name', 'Show name'))}</button></div>`;
+    + `<button type="button" class="btn sh-name" role="switch" aria-checked="${nm}" id="shName"><span class="sh-tog" aria-hidden="true"></span>${esc(tt('sh.show_name', 'Show name'))}</button>${dw && typeof dwShareSwitch === 'function' ? dwShareSwitch() : ''}</div>`; // v2.36: Show the code (63_draw.js)
 }
 function shRedraw(p) {
   const rec = SH.rec; if (!rec || !p || !p.isConnected) return;
-  const tok = ++SH.tok, box = $('.sh-prev', p), go = $('#shGo', p), o = Object.assign({}, rec.o, { size: shSize(), name: !!prefs.shName });
+  const tok = ++SH.tok, box = $('.sh-prev', p), go = $('#shGo', p), o = Object.assign({}, rec.o, { size: shSize(), name: !!prefs.shName }, rec.o.dw ? { dw: Object.assign({}, rec.o.dw, { code: prefs.dwCode !== false }) } : {});
   rec.blob = null; if (go) go.setAttribute('aria-disabled', 'true');
   if (box) { box.dataset.size = o.size; box.setAttribute('aria-busy', 'true'); box.classList.add('sh-busy'); }
   shDraw(o).then((b) => {
@@ -194,6 +195,7 @@ function shRedraw(p) {
     rec.blob = b; rec.size = o.size; rec.name = o.name; if (rec.url) URL.revokeObjectURL(rec.url); rec.url = URL.createObjectURL(b); box.removeAttribute('aria-busy');
     box.innerHTML = `<img class="sh-img" alt="${esc(tt('sh.alt', 'A picture of your dog in your yard, ready to share'))}" src="${rec.url}">`;
     if (go) go.removeAttribute('aria-disabled');
+    if (rec.o.dw && !rec.dwSh && typeof dwShareCount === 'function') { rec.dwSh = true; dwShareCount(); } // v2.36: S.dw.sh, once a sheet has made its picture
   }).catch((e) => { SH.err = String((e && e.message) || e); if (box) box.classList.remove('sh-busy'); });
 }
 function shareDog(opts) {
@@ -203,19 +205,20 @@ function shareDog(opts) {
   try { SFX.click(); } catch (e) { /* no sound */ }
   const back = typeof o.back === 'function' ? o.back : null;
   const p = openModal(esc(tt('sh.title', 'Share my dog')), `<div class="sh"><div class="sh-prev" data-size="${shSize()}" aria-busy="true"><span class="sh-wait">${esc(tt('sh.drawing', 'Drawing your picture...'))}</span></div>`
-    + `<div class="sh-side">${shOptsHTML()}<p class="small sh-note">${esc(tt('sh.note', 'The picture is made on your device. Your dog\'s name is on it only if you turn it on.'))}</p></div></div>`,
+    + `<div class="sh-side">${shOptsHTML(!!o.dw)}<p class="small sh-note">${esc(tt('sh.note', 'The picture is made on your device. Your dog\'s name is on it only if you turn it on.'))}</p></div></div>`,
   { cls: 'sh-pop', foot: `${back ? `<button class="btn" type="button" id="shBack">${esc(tt('sh.back', 'Back'))}</button>` : ''}<button class="btn yes big" type="button" id="shGo" aria-disabled="true"><span class="sh-ic">${shIcon()}</span>${esc(tt('sh.share', 'Share'))}</button>` });
   p.dataset.shFrom = o.from;
   const rec = { o, blob: null, url: '', size: '', name: false }; SH.rec = rec;
   const bk = $('#shBack', p); if (bk) bk.onclick = () => { SFX.click(); closeModal(); setTimeout(back, 40); };
   p.querySelectorAll('[data-shsize]').forEach((b) => { b.onclick = () => { if (shSize() === b.dataset.shsize) return; SFX.click(); prefs.shSize = b.dataset.shsize; savePrefs(); p.querySelectorAll('[data-shsize]').forEach((x) => x.setAttribute('aria-pressed', x === b)); shRedraw(p); }; });
   const nb = $('#shName', p); nb.onclick = () => { SFX.click(); prefs.shName = !prefs.shName; savePrefs(); nb.setAttribute('aria-checked', !!prefs.shName); shRedraw(p); };
+  const cb = $('#dwCodeSw', p); if (cb) cb.onclick = () => { SFX.click(); prefs.dwCode = prefs.dwCode === false; savePrefs(); cb.setAttribute('aria-checked', String(prefs.dwCode !== false)); shRedraw(p); }; // v2.36: Show the code
   const go = $('#shGo', p);
   go.onclick = async () => {
     if (go.getAttribute('aria-disabled') === 'true' || !rec.blob || SH.busy) return;
     SH.busy = true;
     try {
-      const how = await shDeliver(rec.blob, d); SH.how = how || '';
+      const how = await shDeliver(rec.blob, d, o.dw && typeof dwShareText === 'function' && S.dw && S.dw.pg[o.dw.page] ? dwShareText(dwEnc(S.dw.pg[o.dw.page].c, S.dw.pg[o.dw.page].k)) : ''); SH.how = how || '';
       if ((how === 'share' || how === 'download') && S.st) { S.st.pc = (S.st.pc || 0) + 1; markDirty(); } // the v2.28 postcard count (S.st.pc) counts the shared pictures too
       if (how === 'download') toast(tt('sh.saved', 'Picture saved. Look in your downloads.'), 'good');
       else if (how === 'share') SFX.boop(760);
@@ -270,7 +273,7 @@ function sdExpose() {
   if (!window.__paw || window.__paw.sh) return;
   window.__paw.sh = {
     open: (o) => shareDog(o), svg: (o) => shSVG(Object.assign({ size: shSize(), name: !!prefs.shName }, o || {})), draw: (o) => shDraw(Object.assign({ size: shSize() }, o || {})),
-    rec: () => (SH.rec ? { from: SH.rec.o.from, blob: !!SH.rec.blob, bytes: SH.rec.blob ? SH.rec.blob.size : 0, size: SH.rec.size, name: SH.rec.name, wet: SH.rec.o.wet, pose: SH.rec.o.pose || 'happy', pal: !!SH.rec.o.pal, yard: typeof SH.rec.o.yard === 'string' } : null),
+    rec: () => (SH.rec ? { dw: SH.rec.o.dw ? SH.rec.o.dw.page : null, from: SH.rec.o.from, blob: !!SH.rec.blob, bytes: SH.rec.blob ? SH.rec.blob.size : 0, size: SH.rec.size, name: SH.rec.name, wet: SH.rec.o.wet, pose: SH.rec.o.pose || 'happy', pal: !!SH.rec.o.pal, yard: typeof SH.rec.o.yard === 'string' } : null),
     line: (o) => { const d = shDog(o); return d ? shLine(d, o) : ''; }, how: () => SH.how, force: (f) => { SH.force = f || ''; }, chip: () => showMomentChip(), sizes: SH_SIZES, yard: () => shYardInner(), pick: (key, i) => (typeof starterPick === 'function' ? starterPick(key, i || 0, 0) : null)
   };
 }

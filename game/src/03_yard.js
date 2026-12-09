@@ -39,7 +39,7 @@ function renderDog(pose, facing = 'right', force, artOnly) {
   const g = $('#dogArt'); if (!g) return;
   const o = shSleepOutfit(D(), pose), ex = exNow(D(), pose), wet = wetDog(D()); // v2.4: the Pyjamas at nap time. v2.13: the face (41_expressions.js)
   dogArtKeys++;
-  const k = pose + '|' + facing + '|' + outfitStamp(o) + '|' + S.dog.key + (ex ? '|' + ex : '') + (wet ? '|wet' : '');
+  const k = pose + '|' + facing + '|' + outfitStamp(o) + '|' + S.dog.key + (ex ? '|' + ex : '') + (wet ? '|wet' : '') + (typeof dwKey === 'function' ? dwKey(D(), o) : ''); // v2.36: the Doodle Bandana's page
   dogPoseDrawn = pose; dogFaceDrawn = facing;
   if (k === dogKey && !force) return; dogKey = k;
   g.innerHTML = place(dogSVG(D(), Object.assign(ex ? { pose, outfit: o, facing, expr: ex } : { pose, outfit: o, facing }, wet ? { wet } : {})), DX, DY, DW, DH); // rainy days: wet in the rain (13_more_dogs.js wetDog)
@@ -1037,7 +1037,7 @@ function hmPhotoHeads() {
 // v2.7: indoor takes the house's (and the playroom's) softer indoor recolour, for the house items, beds and furniture
 function propTint(svg, lit, indoor) { const P = window.PawArt; return P && typeof P.tint === 'function' ? P.tint(svg, indoor ? { time: timePhase(), lit: !!lit, indoor: true } : { time: timePhase(), lit: !!lit }) : svg; }
 function hmDecorArt(name) {
-  const D = HM_DECOR[name], glows = D.lit || D.prop === 'hwlanterns', lit = glows && isNight(), a = glows ? art('prop', D.prop, { lit }) : D.prop === 'trophyshelf' ? art('prop', D.prop, { cups: typeof msCups === 'function' ? msCups() : [] }) : art('prop', D.prop); // v2.20: the trophy shelf shows the gold badge cups // v2.6: the lantern trio glows after dark (v2.7: and every lit decoration)
+  const D = HM_DECOR[name], glows = D.lit || D.prop === 'hwlanterns', lit = glows && isNight(), a = D.dw ? (typeof dwFlagArt === 'function' && !(DRW.flagOver && DRW.flagOver.hide) ? dwFlagArt(dwFlagCells()) : '') : glows ? art('prop', D.prop, { lit }) : D.prop === 'trophyshelf' ? art('prop', D.prop, { cups: typeof msCups === 'function' ? msCups() : [] }) : art('prop', D.prop); // v2.20: the trophy shelf shows the gold badge cups // v2.6: the lantern trio glows after dark (v2.7: and every lit decoration)
   let sv = place(propTint(a, lit, (D.room || 'yard') !== 'yard'), 0, 0, D.vb[0], D.vb[1]); // v2.6.1: yard decor takes the scene's time tint (v2.7: house things the indoor one)
   if (D.prop === 'photoframe') sv += `<g data-photo-heads="">${hmPhotoHeads()}</g>`; // v2.34: a value, so the share picture (an svg image, strict XML) draws with the frame out
   return `<svg viewBox="0 0 ${D.vb[0]} ${D.vb[1]}" xmlns="http://www.w3.org/2000/svg">${sv}</svg>`;
@@ -1063,7 +1063,9 @@ function hmDecorBind() {
 function hmDecorRedraw() { hoRoomRedraw(); }
 function hmDecorPop(name) {
   const D = HM_DECOR[name]; if (!D) return;
-  const p = openModal(esc(homeName(name)) + hwTag(name), `<div class="hm-pop"><span class="art hm-art">${art('item', name)}</span><p>${esc(tdata('hm_decor.' + tid(name) + '.story', D.story))}</p></div>`, { cls: 'hm-decor-pop', foot: '<button class="btn" id="hoMove">' + tt('yard.move', 'Move') + '</button><button class="btn yes" id="hmAway">' + tt('yard.put_away', 'Put away') + '</button>' });
+  const dwB = D.dw && typeof dwOn === 'function' && dwOn() ? `<button class="btn dw-chg" id="hmDw"><span class="dw-bic">${DW_IC.draw}</span>${esc(tt('dw.change', 'Change drawing'))}</button>` : ''; // v2.36: the Doodle Flag's card opens the Sketchbook
+  const p = openModal(esc(homeName(name)) + hwTag(name), `<div class="hm-pop"><span class="art hm-art">${D.dw ? (dwFlagCells() ? dwSVG(dwFlagCells(), 96) : dwItemArt(name)) : art('item', name)}</span><p>${esc(tdata('hm_decor.' + tid(name) + '.story', D.story))}</p></div>`, { cls: 'hm-decor-pop', foot: dwB + '<button class="btn" id="hoMove">' + tt('yard.move', 'Move') + '</button><button class="btn yes" id="hmAway">' + tt('yard.put_away', 'Put away') + '</button>' });
+  { const b = $('#hmDw', p); if (b) b.onclick = () => { SFX.click(); closeModal(); setTimeout(() => dwBook(), 60); }; }
   $('#hoMove', p).onclick = () => { SFX.click(); closeModal(); hoPlaceStart(name); };
   $('#hmAway', p).onclick = () => { SFX.click(); if (S.decor[name]) S.decor[name].out = false; Object.keys(HO.uses).forEach((id) => { if (HO.uses[id].name === name) hoFree(dogById(id) || { id }); }); markDirty(); closeModal(); hmDecorRedraw(); toast(tt('yard.is_tucked_away_it_will', '{name} is tucked away. It will keep.', { name: homeName(name) })); };
 }
@@ -1078,7 +1080,7 @@ function hmDecorCard() {
 function hmOpenDecor(room) {
   hmDecorFields(); room = room === 'house' || room === 'yard' ? room : S.place === 'house' ? 'house' : 'yard';
   const got = hoOwned(room), out = got.filter(hmDecorOut), away = got.filter((n) => !hmDecorOut(n)), where = room === 'yard' ? 'yard' : 'house';
-  const card = (n, btns) => `<div class="sitem"><span class="art">${art('item', n)}</span><b>${esc(homeName(n))}${hwTag(n)}</b>${btns}</div>`;
+  const card = (n, btns) => `<div class="sitem"><span class="art">${HM_DECOR[n] && HM_DECOR[n].dw ? dwItemArt(n) : art('item', n)}</span><b>${esc(homeName(n))}${hwTag(n)}</b>${btns}${HM_DECOR[n] && HM_DECOR[n].dw && dwOn() ? `<button class="btn dw-chg" data-dwchg="1"><span class="dw-bic">${DW_IC.draw}</span>${esc(tt('dw.change', 'Change drawing'))}</button>` : ''}</div>`; // v2.36: the Doodle Flag's card gains Change drawing
   const body = `<p class="small">${esc(got.length ? tt('yard.move_things_around_the_or', '{where, select, yard {Move things around the yard, or tuck them away for later.} other {Move things around the house, or tuck them away for later.}}', { where }) : room === 'yard' ? (mpOn() ? tt('map215.nothing_yard', 'Nothing for the yard yet. Barkitecture sells yard decorations.') : tt('yard.nothing_for_the_yard_yet', 'Nothing for the yard yet. Barkitecture on Market Street sells yard decorations.')) : (mpOn() ? tt('map215.nothing_house', 'Nothing for the house yet. Barkitecture sells house things and furniture. The beds can move about already.') : tt('yard.nothing_for_the_house_yet', 'Nothing for the house yet. Barkitecture on Market Street sells house things and furniture. The beds can move about already.')))}</p>
     <button class="btn yes ho-arrange" id="hoArrange"><span class="art">${iconOr('arrange', '<path d="M-12 0h24M0 -12v24" stroke="#5B3D32" stroke-width="3"/>')}</span>${esc(tt('yard.arrange_the', '{where, select, yard {Arrange the yard} other {Arrange the house}}', { where }))}</button>
     ${out.length ? `<h4 class="ho-h">${tt('yard.out', 'Out')}</h4><div class="shopgrid">${out.map((n) => card(n, `<div class="ho-btns"><button class="btn" data-homove="${esc(n)}">${tt('yard.move', 'Move')}</button><button class="btn" data-hoaway="${esc(n)}">${tt('yard.put_away', 'Put away')}</button></div>`)).join('')}</div>` : ''}
@@ -1086,6 +1088,7 @@ function hmOpenDecor(room) {
   const p = openModal(room === 'yard' ? tt('yard.yard_decor', 'Yard decor') : tt('yard.house_things', 'House things'), body, { cls: 'shop ho-decor' });
   const atRoom = () => cur.mode === 'yard' && S.place === room;
   $('#hoArrange', p).onclick = () => { SFX.click(); closeModal(); hoPlaceStart(undefined, room); };
+  p.querySelectorAll('[data-dwchg]').forEach((b) => { b.onclick = () => { SFX.click(); closeModal(); setTimeout(() => dwBook(), 60); }; }); // v2.36 (63_draw.js)
   p.querySelectorAll('[data-homove]').forEach((b) => { b.onclick = () => { SFX.click(); closeModal(); hoPlaceStart(b.dataset.homove); }; });
   p.querySelectorAll('[data-hoaway]').forEach((b) => { b.onclick = () => { SFX.click(); if (hoAway(b.dataset.hoaway)) { if (atRoom()) hoRoomRedraw(); hmOpenDecor(room); } }; });
   p.querySelectorAll('[data-back]').forEach((b) => {

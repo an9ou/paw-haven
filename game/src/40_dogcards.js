@@ -39,13 +39,14 @@ const DC_OUTFITS = ['Red Bandana', 'Party Hat', 'Bow Tie', 'Flower Crown', 'Hear
   'Friendship Bandana', // v2.30: the friend invite gift (V230.md 3; the Worker's DC_LIM.outfit 59). DC_OUTFITS_OLD stays 57: an older Worker gets both bandanas dropped
   'Flamingo Shirt', 'Neon Windbreaker', 'Neon Sun Visor', 'Sunset Shades', 'Paper Flower Lei', 'Little Pool Slides', // v2.34 Nice City (V234.md 5): the Kind shop pack, then
   'Flamingo Suit', 'Palm Tree Hat', 'Neon Sweatband', 'Beach Towel Poncho', 'Sunset Bandana', // the five coin wearables (the Worker's DC_LIM.outfit 70)
-  'Pastel Blazer', 'Aviator Shades', 'Gold Chain Collar', 'Palm Bucket Hat', 'Palm Bomber Jacket']; // v2.35.1 More Nice City (V234.md 5b): the five new pack looks (the Worker's DC_LIM.outfit 75, deployed before the game)
+  'Pastel Blazer', 'Aviator Shades', 'Gold Chain Collar', 'Palm Bucket Hat', 'Palm Bomber Jacket', // v2.35.1 More Nice City (V234.md 5b): the five new pack looks (the Worker's DC_LIM.outfit 75, deployed before the game)
+  'Doodle Bandana']; // v2.36 Draw your own (V236.md 6; 63_draw.js): 75, the index only, a card always shows the plain bandana (the Worker's DC_LIM.outfit 76)
 // v2.25.5 gift codes (PROMO.md 5): the length of DC_OUTFITS that a Worker from before the gift codes takes (its DC_LIM.outfit 57). It refuses a card with
 // a newer outfit index (400 bad_card), so dcPublish sends it once more with those dogs in no outfit (DC.outfitOld) until the next load
 const DC_OUTFITS_OLD = 57;
-// v2.35.1: the outfit limits of older Workers, newest first. On a 400, dcPublish steps down one limit at a time (DC.outfitOld = that limit; true means
+// v2.35.1: the outfit limits of older Workers, newest first (v2.36: 75 at the front). On a 400, dcPublish steps down one limit at a time (DC.outfitOld = that limit; true means
 // DC_OUTFITS_OLD), so a v2.34 Worker (70) still gets the Nice City eleven and only the v2.35.1 five are left off the card
-const DC_OUTFITS_STEPS = [70, DC_OUTFITS_OLD];
+const DC_OUTFITS_STEPS = [75, 70, DC_OUTFITS_OLD]; // v2.36: a v2.35.1 Worker (75) still gets every look but the Doodle Bandana
 const dcOutfitCap = () => (DC.outfitOld === true ? DC_OUTFITS_OLD : (DC.outfitOld | 0) || DC_OUTFITS.length);
 const DC_LOCI = { B: ['B', 'b'], D: ['D', 'd'], E: ['E', 'e'], S: ['S', 'sp'], M: ['M', 'm'], Bl: ['Bl', 'bl'] }; // the Worker's DC_COAT
 /* v2.23 (review fix): a card dog's eyes and its coat pattern. phenotype() rolls Bl/bl and merle eyes from the dog's id and the art places merle smudges,

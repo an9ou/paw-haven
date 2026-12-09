@@ -209,7 +209,9 @@ const CLOTHES = [
   { n: 'Aviator Shades', slot: 'eyes', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: teardrop shades with thin gold rims and sunset lenses. Cool, calm and still on squirrel watch.' },
   { n: 'Gold Chain Collar', slot: 'neck', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: chunky crayon-gold links with a round medallion and a little bone on it. Light as a biscuit.' },
   { n: 'Palm Bucket Hat', slot: 'head', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: a teal bucket hat with a pink band and three palm leaves. Shade for the nose, room for the ears.' },
-  { n: 'Palm Bomber Jacket', slot: 'body', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: a purple satin jacket with a palm and a setting sun on the side. It swishes all the way to the park.' }
+  { n: 'Palm Bomber Jacket', slot: 'body', price: 0, bond: 1, ks: 'nicecity', reward: true, perk: 'Nice City Sunset: a purple satin jacket with a palm and a setting sun on the side. It swishes all the way to the park.' },
+  // v2.36 "Draw your own" (V236.md 7, 63_draw.js): the blank bandana from Gerald's crayon letter, free, never sold (reward). Each dog wears its own sketchbook page on it (S.dw.band)
+  { n: 'Doodle Bandana', slot: 'neck', price: 0, bond: 1, reward: true, dw: true, perk: 'A blank bandana for your own crayon drawing. Each dog can wear a different page of your sketchbook.' }
 ];
 const HOUSES = [
   { n: 'Cardboard Box', price: 0, bond: 1, comfort: 0, hd: 4, note: 'Free. Has a flap. Smells like delivery.' },
@@ -937,6 +939,7 @@ function freshState(key, name, sex, pick) { // v2.23: pick = the chosen colour (
   if (typeof v233Fields === 'function') v233Fields(st); // v2.33 Helping paws (V233.md 5, 60_helps.js): S.hp
   if (typeof v234Fields === 'function') v234Fields(st); // v2.34 Nice City (V234.md 8, 61_nicecity.js): S.nc
   if (typeof v235Fields === 'function') v235Fields(st); // v2.35 Quiet time (V235.md 7, 62_quiet.js): S.qt
+  if (typeof v236Fields === 'function') v236Fields(st); // v2.36 Draw your own (V236.md 7, 63_draw.js): S.dw
   return linkDogs(st);
 }
 let S = null;
@@ -1044,6 +1047,7 @@ function saveTextSafe(o, node, depth) {
 function migrate(s) {
   if (!s || typeof s !== 'object') return s;
   saveTextSafe(s, SAVE_FREE_T, 0); dogIdsSafe(s); saveNumsSafe(s); // security round: before linkDogs, on the plain save
+  if (typeof dwClean === 'function') dwClean(s); // v2.36 Draw your own (V236.md 7, 63_draw.js): S.dw checked field by field before anything reads it
   if (!s.inv) return s;
   linkDogs(s); // v1.5: S.dogs + live aliases (S.dog, S.stats, ...) of the active dog
   pupStartFields(s); // v2.19.3 Puppy start (V2193.md 3): once, the starters get their puppy months back (before the no-birthday fix below, so a dog with no born is left as it is)
@@ -1092,6 +1096,7 @@ function migrate(s) {
   if (typeof v233Fields === 'function') v233Fields(s); // v2.33 Helping paws (V233.md 5, 60_helps.js): additive, S.hp (wrong types get defaults, arrays cut to their caps)
   if (typeof v234Fields === 'function') v234Fields(s); // v2.34 Nice City (V234.md 8, 61_nicecity.js): additive, S.nc = { seen, letter, bought }
   if (typeof v235Fields === 'function') v235Fields(s); // v2.35 Quiet time (V235.md 7, 62_quiet.js): additive, S.qt (a bad run becomes null)
+  if (typeof v236Fields === 'function') v236Fields(s); // v2.36 Draw your own (V236.md 7, 63_draw.js): additive, S.dw (the pages, who wears which, the flag, three counts)
   return s;
 }
 /* v2.19.3 Puppy start (owner, 5 Nov 2026; V2193.md 3). Additive only: S.v stays 1, nothing is dropped; S.pupStart = 1 marks it done (a new save

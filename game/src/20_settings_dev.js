@@ -100,6 +100,7 @@ function renderDev() {
   if (typeof lvDevBind === 'function') lvDevBind(); // v2.22: the Town level buttons (51_levels.js), while ms2On()
   const a2B = $('#dvA2'); if (a2B) a2B.onclick = () => { devPanel.hidden = true; if (S && typeof a2Open === 'function') a2Open(a2Kind() || (a2Plat() === 'android' ? 'android' : 'ios'), false); }; // Home screen tip (59_a2hs.js): a preview, it changes nothing the tip remembers
   const qtF = $('#dvQtFast'); if (qtF) qtF.onclick = () => { prefs.qtFast = !prefs.qtFast; savePrefs(); qtF.textContent = 'Quiet time: 1 minute = 1 second: ' + (prefs.qtFast ? 'ON' : 'off'); }; // v2.35 (62_quiet.js): new runs only, for the playtest and the screenshots
+  if (typeof dwDevAdd === 'function') dwDevAdd(); // v2.36: Draw: Gerald's crayon letter now (63_draw.js)
   const msT = $('#dvMs2Test'); if (msT) msT.onclick = () => { prefs.ms2Test = !prefs.ms2Test; savePrefs(); try { saveNow(); } catch (e) { /* save later */ } location.reload(); };
 }
 

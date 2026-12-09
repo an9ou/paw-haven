@@ -82,5 +82,6 @@
 63_helps.css
 64_nicecity.css
 65_quiet.css
+66_draw.css
 50_i18n.css
 51_i18n_room.css

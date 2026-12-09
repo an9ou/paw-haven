@@ -316,11 +316,26 @@ const NEWS_V2351 = {
     { ic: () => nwNcLook('Pastel Blazer'), tx: () => tt('nw.v2351.owners', 'Already have the pack? The five new looks are waiting in your Wardrobe') }
   ]
 };
+/* v2.36 "Draw your own" (V236.md 10; 63_draw.js): a full entry that leads the sheet, with a button to the Sketchbook (go). A special update on the owner's
+   date: under the test harness only with prefs.dwTest, like dwOn(). Its picture is the Doodle Bandana card once the art draws it, else the Red Bandana */
+const NEWS_V236 = {
+  id: '2.36', date: '2027-01-08', // RELEASE: the release day in Japan, set when the owner gives the date (the only place it lives)
+  c: '#FFE3A1', d: 'star', get pic() { return artReal('item', 'Doodle Bandana') ? { item: 'Doodle Bandana' } : { item: 'Red Bandana' }; },
+  title: () => tt('nw.v236.title', 'Draw your own'),
+  items: [
+    { ic: () => nwSafe(() => dwSVG('5555555552255225522222255222222555222255555225555555555555555555', 40)), tx: () => tt('nw.v236.draw', 'Draw a crayon picture and your dog wears it on a Doodle Bandana') },
+    { ic: () => nwSafe(() => itemArt('Doodle Flag')), tx: () => tt('nw.v236.flag', 'Fly it on a Doodle Flag in your yard') },
+    { ic: () => nwSafe(() => DW_IC.code), tx: () => tt('nw.v236.code', 'Every drawing has a code: share it, or type a friend\'s and your dog tries it on') },
+    { ic: () => nwSafe(() => mailIcon()), tx: () => tt('nw.v236.mail', 'Gerald has left crayons in your mailbox') }
+  ],
+  go: { label: () => tt('nw.v236.go', 'Open the Sketchbook'), run: () => { if (typeof dwBook === 'function') dwBook(); } }
+};
+const nwV236On = () => !navigator.webdriver || !!(typeof prefs !== 'undefined' && prefs && prefs.dwTest);
 // v2.30: both parts (58_invite.js, 58b_goal.js) open on NEWS_V230.date; tests turn them on with prefs.btTest. Never under webdriver otherwise
 function btOn() { return (!navigator.webdriver && nwV230Due()) || !!(typeof prefs !== 'undefined' && prefs && prefs.btTest); }
 // Daily rhythm: NEWS is read newest first by date (a later version first on the same date), so an entry put in front at load time (50_friends.js unshifts NEWS_V219 when FR_LIVE is on) still lands in its place
 const nwVer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
-function nwSort() { if (nwV220Due() && !NEWS.includes(NEWS_V220)) NEWS.unshift(NEWS_V220); if (nwV221Due() && !NEWS.includes(NEWS_V221)) NEWS.unshift(NEWS_V221); if (nwV222Due() && !NEWS.includes(NEWS_V222)) NEWS.unshift(NEWS_V222); if (nwV223Due() && !NEWS.includes(NEWS_V223)) NEWS.unshift(NEWS_V223); if (nwV2232Due() && !NEWS.includes(NEWS_V2232)) NEWS.unshift(NEWS_V2232); if (nwV224Due() && !NEWS.includes(NEWS_V224)) NEWS.unshift(NEWS_V224); if (nwV2241Due() && !NEWS.includes(NEWS_V2241)) NEWS.unshift(NEWS_V2241); if (nwV225Due() && !NEWS.includes(NEWS_V225)) NEWS.unshift(NEWS_V225); [NEWS_V226, NEWS_V227, NEWS_V228, NEWS_V229, NEWS_V2291, NEWS_V231, NEWS_V232, NEWS_V2321, NEWS_V2332].forEach((e) => { if (nwDue(e) && !NEWS.includes(e)) NEWS.unshift(e); }); if (NW.no2332) { const j = NEWS.indexOf(NEWS_V2332); if (j >= 0) NEWS.splice(j, 1); } if (nwV230Due() && !NEWS.includes(NEWS_V230)) NEWS.unshift(NEWS_V230); { const i = NEWS.indexOf(NEWS_V233); if (nwV233Due()) { if (i < 0) NEWS.unshift(NEWS_V233); } else if (i >= 0) NEWS.splice(i, 1); } { const i = NEWS.indexOf(NEWS_V234); if (nwV234On()) { if (i < 0) NEWS.unshift(NEWS_V234); } else if (i >= 0) NEWS.splice(i, 1); } { const i = NEWS.indexOf(NEWS_V235); if (nwV235On()) { if (i < 0) NEWS.unshift(NEWS_V235); } else if (i >= 0) NEWS.splice(i, 1); } { const i = NEWS.indexOf(NEWS_V2351); if (nwV234On()) { if (i < 0) NEWS.unshift(NEWS_V2351); } else if (i >= 0) NEWS.splice(i, 1); } NEWS.sort((a, b) => (a.date === b.date ? nwVer(b.id, a.id) : a.date < b.date ? 1 : -1)); return NEWS; }
+function nwSort() { if (nwV220Due() && !NEWS.includes(NEWS_V220)) NEWS.unshift(NEWS_V220); if (nwV221Due() && !NEWS.includes(NEWS_V221)) NEWS.unshift(NEWS_V221); if (nwV222Due() && !NEWS.includes(NEWS_V222)) NEWS.unshift(NEWS_V222); if (nwV223Due() && !NEWS.includes(NEWS_V223)) NEWS.unshift(NEWS_V223); if (nwV2232Due() && !NEWS.includes(NEWS_V2232)) NEWS.unshift(NEWS_V2232); if (nwV224Due() && !NEWS.includes(NEWS_V224)) NEWS.unshift(NEWS_V224); if (nwV2241Due() && !NEWS.includes(NEWS_V2241)) NEWS.unshift(NEWS_V2241); if (nwV225Due() && !NEWS.includes(NEWS_V225)) NEWS.unshift(NEWS_V225); [NEWS_V226, NEWS_V227, NEWS_V228, NEWS_V229, NEWS_V2291, NEWS_V231, NEWS_V232, NEWS_V2321, NEWS_V2332].forEach((e) => { if (nwDue(e) && !NEWS.includes(e)) NEWS.unshift(e); }); if (NW.no2332) { const j = NEWS.indexOf(NEWS_V2332); if (j >= 0) NEWS.splice(j, 1); } if (nwV230Due() && !NEWS.includes(NEWS_V230)) NEWS.unshift(NEWS_V230); { const i = NEWS.indexOf(NEWS_V233); if (nwV233Due()) { if (i < 0) NEWS.unshift(NEWS_V233); } else if (i >= 0) NEWS.splice(i, 1); } { const i = NEWS.indexOf(NEWS_V234); if (nwV234On()) { if (i < 0) NEWS.unshift(NEWS_V234); } else if (i >= 0) NEWS.splice(i, 1); } { const i = NEWS.indexOf(NEWS_V235); if (nwV235On()) { if (i < 0) NEWS.unshift(NEWS_V235); } else if (i >= 0) NEWS.splice(i, 1); } { const i = NEWS.indexOf(NEWS_V2351); if (nwV234On()) { if (i < 0) NEWS.unshift(NEWS_V2351); } else if (i >= 0) NEWS.splice(i, 1); } { const i = NEWS.indexOf(NEWS_V236); if (nwV236On()) { if (i < 0) NEWS.unshift(NEWS_V236); } else if (i >= 0) NEWS.splice(i, 1); } NEWS.sort((a, b) => (a.date === b.date ? nwVer(b.id, a.id) : a.date < b.date ? 1 : -1)); return NEWS; }
 const nwLatest = () => nwSort()[0].id;
 const nwSafe = (f) => { try { return f(); } catch (e) { return ''; } };
 function v2182Fields(s) { if (s && typeof s.newsSeen !== 'string') s.newsSeen = ''; return s; } // additive: '' = an old save, it sees the newest entry once
@@ -332,7 +347,7 @@ function nwPic(e) {
 function nwEntryHTML(e, big) {
   const border = `<svg class="fw-border nw-border" viewBox="0 0 300 40" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${[24, 84, 150, 216, 276].map((x, i) => fwDoodle(i === 2 ? 'paw' : e.d || 'paw', x, 20, i === 2 ? 0.8 : 1, i % 2 ? 12 : -10)).join('')}</svg>`;
   const li = e.items.map((x) => `<li><span class="nw-ic" aria-hidden="true">${nwSafe(x.ic)}</span><span class="nw-tx">${esc(x.tx())}</span></li>`).join('');
-  return `<section class="fw-page nw-page${big ? ' big' : ''}" style="--fwc:${e.c || 'var(--paper)'}" aria-label="${esc(e.title())}">${big ? border : ''}<div class="nw-head">${big ? nwPic(e) : ''}<div><h3>${esc(e.title())}</h3><p class="small nw-ver">${esc(tt('nw.version', 'Version {v} · {date}', { v: e.id, date: nwDate(e.date) }))}</p></div></div><ul class="nw-list">${li}</ul></section>`;
+  return `<section class="fw-page nw-page${big ? ' big' : ''}" style="--fwc:${e.c || 'var(--paper)'}" aria-label="${esc(e.title())}">${big ? border : ''}<div class="nw-head">${big ? nwPic(e) : ''}<div><h3>${esc(e.title())}</h3><p class="small nw-ver">${esc(tt('nw.version', 'Version {v} · {date}', { v: e.id, date: nwDate(e.date) }))}</p></div></div><ul class="nw-list">${li}</ul>${big && e.go ? `<p class="nw-gorow"><button class="btn yes nw-go" type="button" data-nwgo="${esc(e.id)}">${esc(e.go.label())}</button></p>` : ''}</section>`; // v2.36: an entry's button (go)
 }
 // the sheet: the newest entry; "See all updates" swaps in every entry, newest first
 // the first page: the newest entry and every entry sharing its date (16 Nov: v2.26-v2.29 open together on 18 Nov, so all four are seen, newest first)
@@ -352,6 +367,7 @@ function nwOpen(auto) {
     const p = openModal(esc(tt('nw.title', "What's new in town")), body, { cls: 'fw-calpop nw-pop', foot: `<button class="btn yes big nw-ok" id="nwOk">${esc(tt('nw.ok', 'OK!'))}</button>` });
     $('#nwOk', p).onclick = () => { SFX.click(); closeModal(); };
     const a = $('#nwAll', p); if (a) a.onclick = () => { SFX.click(); draw(true); };
+    p.querySelectorAll('[data-nwgo]').forEach((b) => { b.onclick = () => { const e = NEWS.find((x) => x.id === b.dataset.nwgo); SFX.click(); closeModal(); if (e && e.go) setTimeout(() => e.go.run(), 60); }; });
   };
   draw(false); return true;
 }

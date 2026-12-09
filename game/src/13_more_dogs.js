@@ -62,8 +62,12 @@ function dogLook(d) {
   const L = { age: m < 1 ? 'newborn' : m < 6 ? 'puppy' : null, mixHead: d.mix && d.mix.head && d.mix.head !== d.key ? d.mix.head : null, sparkle: !!d.sparkle, expecting: !!(d.preg && d.preg.due) };
   return L.age || L.mixHead || L.sparkle || L.expecting ? L : null;
 }
-function lookOpts(d, c) { const L = dogLook(d), o = {}; if (c) { o.coat = L ? Object.assign({}, c.coat, { look: L }) : c.coat; o.seed = d.artSeed != null ? d.artSeed : hashId(d.id); /* v2.23: a Dog Card dog draws its pattern as at home (40_dogcards.js) */ } if (L) { if (L.age) o.age = L.age; if (L.mixHead) o.mix = { head: L.mixHead }; if (L.sparkle) o.sparkle = true; if (L.expecting) o.expecting = true; } return o; }
-function dogOpts(d, o) { return Object.assign({}, o || {}, lookOpts(d, coatInfo(d))); }
+function lookOpts(d, c, outfit) { const L = dogLook(d), o = {}; if (c) { o.coat = L ? Object.assign({}, c.coat, { look: L }) : c.coat; o.seed = d.artSeed != null ? d.artSeed : hashId(d.id); /* v2.23: a Dog Card dog draws its pattern as at home (40_dogcards.js) */ } if (L) { if (L.age) o.age = L.age; if (L.mixHead) o.mix = { head: L.mixHead }; if (L.sparkle) o.sparkle = true; if (L.expecting) o.expecting = true; } const dw = typeof dwDogCells === 'function' ? dwDogCells(d, outfit) : null; if (dw) o.dw = dw; /* v2.36: my own dog in the Doodle Bandana wears its sketchbook page (63_draw.js; outfit: what it is drawn in) */ return o; }
+function dogOpts(d, o) {
+  const r = Object.assign({}, o || {}, lookOpts(d, coatInfo(d), o && o.outfit));
+  if (o && 'dw' in o) { if (o.dw) r.dw = o.dw; else delete r.dw; } // v2.36: a caller's own page (Try on, the share picture) wins; dw: null draws the plain bandana
+  return typeof dwArtOpts === 'function' ? dwArtOpts(r) : r; // v2.36: the bandana's stand-in until the dog art draws it (63_draw.js DW_STANDIN)
+}
 // v2.19 (owner, 2 Nov 2026: no twisted necks eating and drinking): the eating dog's head hangs in front of its chest (dogs/pawart_dogs.js eatHead), so its nose
 // lands at PawArt.eatNose (x in the 240 box facing right), no longer at 170 for every dog. The bowl errand (facing left) stands the leader that much further
 // right (eatBowlDX, scene px) and a pack dog's bowl moves under its nose (fbPackBowls), so the nose meets the bowl as before. The stub and old art: 170, no change.

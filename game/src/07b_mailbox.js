@@ -93,7 +93,7 @@ function mbNm(str, m) {
 }
 /* Add a message. msg: { kind: 'postcard'|'gift'|'litter'|'news', from, title, text, dog?, gift?, ... } */
 // Gerald's letters written with line breaks (Dear friend, / the body / With a happy waddle, / Gerald) keep them (v2.30 phone review 4)
-const MB_PRE = /^(ks_thanks|ks_refund_|ks_got_|fi_|gl_|pr_|wb_)/;
+const MB_PRE = /^(ks_thanks|ks_refund_|ks_got_|fi_|gl_|pr_|wb_|dw_)/; // v2.36: dw_ Gerald's crayon letter (63_draw.js)
 // msg.quiet: no "New mail" toast (a card on screen already says Gerald sent a letter; v2.30 phone review 6). Not stored
 function mailPush(msg) {
   if (!S) return null; mailFields();
@@ -308,6 +308,7 @@ function letterBody(m) {
     act = taken ? `<p class="mb-gift got">${tt('mail.picked', 'You picked a puppy from this litter.')}</p>` : `<div class="mb-acts"><button class="btn yes" data-adoptpick="${esc(m.id)}">${tt('mail.adopt_pup', 'Adopt this pup')}</button><span class="small">${typeof slotsFree === 'function' ? tt('mail.free_spots', 'Free dog spots: {n}', { n: slotsFree() }) : ''}</span></div>`;
   }
   if (!act && typeof hpLetterAct === 'function') act = hpLetterAct(m); // v2.33: Say thanks on a help letter (60_helps.js)
+  if (!act && typeof dwLetterAct === 'function') act = dwLetterAct(m); // v2.36: the crayon letter's Draw button (63_draw.js)
   const pups = Array.isArray(m.pups) && m.pups.length ? `<div class="mb-pups">${m.pups.slice(0, 8).map((p) => `<span class="mb-pup" title="${esc(p.name || '')}">${(() => { try { return headSVG(p); } catch (e) { return ''; } })()}</span>`).join('')}</div>` : '';
   const card = (m.card === 'nengajo' && typeof nyCardHTML === 'function' && nyCardHTML(m)) || (m.kind === 'postcard' || (m.dog && m.kind !== 'gift') ? postcardHTML(m) : ''); // v2.8: a New Year letter is drawn as a nengajo (32_newyear.js)
   const paw = typeof frLetterArt === 'function' ? frLetterArt(m) : ''; // v2.19: a paw-print note or a friend's wrapped gift (50_friends.js)

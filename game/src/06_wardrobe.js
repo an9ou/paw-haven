@@ -39,7 +39,10 @@ function openWardrobeFor(wd, pick) {
   const act = (f) => { if (wd) pkDress(wd, f); else f(); };
   if (typeof S.wardN !== 'number') S.wardN = S.inv.clothes.length; // clothes are only ever added, so the ones past this count are new here (a save's first open: none)
   const isNew = (n) => S.inv.clothes.indexOf(n) >= S.wardN;
-  const itemArt = (c) => (c.ed ? hwItemArt(c.n) : art('item', c.n));
+  const dwPg = (c) => { const D0 = c.dw && S.dw, i = D0 ? D0.band[D().id] : null, pg = Number.isInteger(i) ? D0.pg[i] : null; return pg ? pg.c : null; }; // v2.36: the dog's own sketchbook page (63_draw.js)
+  const itemArt = (c) => (c.ed ? hwItemArt(c.n) : c.dw ? (dwPg(c) ? dwSVG(dwPg(c), 64) : dwItemArt(c.n)) : art('item', c.n));
+  // v2.36 Draw your own (V236.md 2): the Neck tab's first tile opens the Sketchbook, once the blank bandana is here
+  const dwTile = (s) => (s === 'neck' && typeof dwOn === 'function' && dwOn() && dwHas() ? `<button class="wd-tile wd-dw" type="button" data-dw="open"><span class="wd-art" aria-hidden="true">${DW_IC.draw}</span><span class="wd-name">${esc(tt('dw.draw_own', 'Draw your own'))}</span></button>` : '');
   const owned = ALL_WEAR.filter((c) => owns('clothes', c.n));
   const listOf = (s) => (s === 'charm' ? CHARMS.filter((c) => S.inv.charms.includes(c.n)) : owned.filter((c) => c.slot === s).sort((a, b) => (isNew(b.n) - isNew(a.n)) || (isNew(a.n) ? S.inv.clothes.indexOf(b.n) - S.inv.clothes.indexOf(a.n) : 0))); // new ones first, newest first; the rest in shop order
   const tile = (c, s) => { const on = S.outfit[s] === c.n, nm = shNameAny(c.n), fresh = s !== 'charm' && isNew(c.n);
@@ -49,7 +52,7 @@ function openWardrobeFor(wd, pick) {
   const empty = (s) => `<p class="wd-empty"><span class="wd-art" aria-hidden="true">${WD_HANGER}</span><span>${s === 'charm' ? tt('wardrobe.no_charms', 'No charms yet. They are buried on walks.') : s === 'feet' ? tt('ks.no_shoes', 'No shoes yet. The kind shop has some.') : tt('wardrobe.none_owned', 'Nothing owned yet. Bow-Wow Boutique sells some, walks hide others.')}</span></p>`;
   const lists = {}; SL.forEach((s) => { lists[s] = listOf(s); });
   const total = SL.reduce((n, s) => n + lists[s].length, 0);
-  const section = (s) => { const L = lists[s]; return `<section class="slot${L.length ? '' : ' wd-none'}" data-slot="${s}"><h4>${label(s)}<span class="wd-n">${L.length}</span></h4>${L.length ? `<div class="wd-grid">${none(s)}${L.map((c) => tile(c, s)).join('')}</div>` : empty(s)}${s === 'body' ? shPjToggle() : ''}</section>`; };
+  const section = (s) => { const L = lists[s]; return `<section class="slot${L.length ? '' : ' wd-none'}" data-slot="${s}"><h4>${label(s)}<span class="wd-n">${L.length}</span></h4>${L.length ? `<div class="wd-grid">${dwTile(s)}${none(s)}${L.map((c) => tile(c, s)).join('')}</div>` : empty(s)}${s === 'body' ? shPjToggle() : ''}</section>`; };
   const tabIc = (s) => { if (s === 'all') return `<span class="wd-ti wd-on">${art('icon', 'wardrobe')}</span>`; const w = S.outfit[s], c = w && (ALL_WEAR.find((x) => x.n === w) || CHARMS.find((x) => x.n === w));
     return `<span class="wd-ti${c ? ' wd-on' : ''}">${c ? itemArt(c) : art('item', WD_GHOST[s])}${lists[s].length ? `<span class="wd-n">${lists[s].length}</span>` : ''}</span>`; };
   const tabs = `<div class="wd-tabs${WD_TABS.length > 6 ? ' wd-t7' : ''}" role="tablist" aria-label="${esc(tt('wardrobe.title', 'Wardrobe'))}">${WD_TABS.map((s) => `<button class="btn wd-tab" role="tab" data-wt="${s}" aria-selected="${WD.tab === s}">${tabIc(s)}<span class="wd-tl">${label(s)}</span></button>`).join('')}</div>`;
@@ -67,6 +70,7 @@ function openWardrobeFor(wd, pick) {
   pkBindPick(p, (id) => { WD.keep = true; WD.y = 0; openWardrobe(id); });
   p.querySelectorAll('[data-wt]').forEach((b) => { b.onclick = () => { if (WD.tab === b.dataset.wt) return; WD.tab = b.dataset.wt; SFX.click(); ward.dataset.tab = WD.tab; p.querySelectorAll('[data-wt]').forEach((x) => x.setAttribute('aria-selected', String(x === b))); sc.scrollTop = 0; wdTabShow(p); }; });
   p.querySelectorAll('[data-eq]').forEach((b) => { b.onclick = () => { act(() => equip(b.dataset.eq)); again(b); }; });
+  { const b = $('[data-dw="open"]', p); if (b) b.onclick = () => { SFX.click(); closeModal(); setTimeout(() => dwBook(), 60); }; } // v2.36 (63_draw.js)
   const pj = $('#shPj', p); if (pj) pj.onclick = () => { S.pjAuto = S.pjAuto === false; markDirty(); SFX.click(); if (cur.mode === 'yard' && !wd) renderDog(dogPoseNow(), 'right', true); again(pj); };
   p.querySelectorAll('[data-un]').forEach((b) => { b.onclick = () => { act(() => { S.outfit[b.dataset.un] = null; markDirty(); SFX.click(); if (cur.mode === 'yard' && !pkDressing) renderDog(dogPoseNow()); }); again(b); }; });
 }

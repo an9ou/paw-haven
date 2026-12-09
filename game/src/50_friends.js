@@ -42,7 +42,8 @@ const FR_DECOR = [
   'Bird Bath', 'Flower Barrel', 'String Lights', 'Garden Bench', 'Hammock', 'Wind Chime', 'Sandbox', 'Stepping Stones', 'Paper Snowflake Garland', 'Felt Holly Wreath', 'Red Wooden Sled', 'Kadomatsu Pair',
   'Paw-Print Pennant', // v2.25.5 gift codes: the promo-code look, FR_DECOR 31 (live on main since v2.25.5; the Worker's FR_LIM.decor 32 there, 36 with v2.26)
   'Tug Post', 'Puddle Pool', 'Play Tunnel', 'Bubble Fountain', // v2.26 Yard visitors: the four yard toys, appended after the Pennant (32-35; 54_visitors.js)
-  'Neon Palm Sign', 'Sunset Deckchair', 'Felt Palm Tree', 'Little Boombox', 'Plastic Flamingo Pair', 'Coconut Water Bowl' // v2.34 Nice City (36-41; 61_nicecity.js, the Worker's FR_LIM.decor 42)
+  'Neon Palm Sign', 'Sunset Deckchair', 'Felt Palm Tree', 'Little Boombox', 'Plastic Flamingo Pair', 'Coconut Water Bowl', // v2.34 Nice City (36-41; 61_nicecity.js, the Worker's FR_LIM.decor 42)
+  'Doodle Flag' // v2.36 Draw your own (42; 63_draw.js, the Worker's FR_LIM.decor 43): the index only, a friend always sees the plain flag (V236.md 6)
 ];
 // the length of FR_DECOR that the deployed gift-codes Worker takes (its FR_LIM.decor 32: no older Worker is live). It refuses the whole snapshot
 // when one index is past it, so if PUT /friends/yard says bad while newer items are out (a v2.26 toy, index 32+), frAfterPush sends the same yard once
@@ -917,7 +918,7 @@ function frBarAct(a) {
 }
 // a yard decoration as the yard draws it (hmDecorArt), but never with my own family photo in the frame
 function frDecorArt(n) {
-  const D = HM_DECOR[n], glows = D.lit || D.prop === 'hwlanterns', lit = glows && isNight(), a = glows ? art('prop', D.prop, { lit }) : art('prop', D.prop);
+  const D = HM_DECOR[n], glows = D.lit || D.prop === 'hwlanterns', lit = glows && isNight(), a = D.dw && typeof dwFlagArt === 'function' ? dwFlagArt(null) : glows ? art('prop', D.prop, { lit }) : art('prop', D.prop); // v2.36: the Doodle Flag is always the plain flag here (no drawing reaches a friend's view)
   return `<svg viewBox="0 0 ${D.vb[0]} ${D.vb[1]}" xmlns="http://www.w3.org/2000/svg">${place(propTint(a, lit, false), 0, 0, D.vb[0], D.vb[1])}</svg>`;
 }
 // v2.34: a crowded yard (28_home.js hoCrowdS) draws every decoration at 90% as its owner sees it, from the same list (the snapshot holds 40 at most:
