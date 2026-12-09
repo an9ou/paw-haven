@@ -567,7 +567,7 @@ run('v235_quiet', async (t) => {
     const Dg = await ev(() => { const d = document.querySelector('#qtLayer .qt-dig').getBoundingClientRect(), c = document.querySelector('#qtLayer .qt-card').getBoundingClientRect(), b = document.querySelector('#qtLayer .qt-btns').getBoundingClientRect(), h = document.querySelector('#qtLayer .qt-hint'); const hr = h ? h.getBoundingClientRect() : null; return { d: [d.left, d.top, d.right, d.bottom].map(Math.round), fs: parseFloat(getComputedStyle(document.querySelector('#qtLayer .qt-dig')).fontSize), inCard: d.left >= c.left && d.right <= c.right, apart: c.bottom <= b.top && (!hr || (hr.top >= c.bottom - 1 && hr.bottom <= b.top)), hint: h ? h.textContent : '', w: innerWidth, h: innerHeight }; });
     ok(good(F), 'the running screen: its buttons 44 px, on top, in view ' + JSON.stringify(F));
     ok(Dg.d[0] >= 0 && Dg.d[2] <= Dg.w && Dg.d[1] >= 0 && Dg.d[3] <= Dg.h && Dg.inCard && Dg.fs >= 40 && Dg.apart, 'the digits fully in view inside the ring (' + Dg.fs + ' px), nothing overlaps the buttons ' + JSON.stringify(Dg));
-    ok(Dg.hint === 'The music stops when the screen locks. The clock keeps going.', 'phones: the screen-lock hint under the card');
+    ok(Dg.hint === 'You can lock the screen. The music plays on.' || Dg.hint === 'The music stops when the screen locks. The clock keeps going.', 'phones: the screen-lock hint under the card (v2.35.2: the one-line note where the music plays on, quiet_audio J) ' + Dg.hint);
     const Ip = await ev(QT_INK); ok(Ip && Ip.ok, 'phones: the digits\' ink inside the ring\'s clear radius (75 units of 240) and at least 40 px: ' + JSON.stringify(Ip));
     await shot('phone_run');
     await adv(5 * 60000); await ev(() => window.__paw.qt.step()); await t.sleep(400);

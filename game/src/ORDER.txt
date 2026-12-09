@@ -89,4 +89,5 @@
 60b_sleep.js
 61_nicecity.js
 62_quiet.js
+62b_quietaudio.js
 23_boot.js

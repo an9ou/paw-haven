@@ -1703,12 +1703,81 @@
     });
   }
 
+  /* ---------------- quiet-time loop (v2.35.2): the music as one finished piece, so an <audio> element can play it on a locked phone ---------------- */
+  // quietLoop(o) -> Promise<{ blob, map, peak }>: renders o.ctx (default: what plays now) once, mono, into one 16-bit WAV laid out as
+  //   [tail 0 .. tail K-1][intro][body][slack]
+  // body:  `bars` bars (a whole number of 8-bar forms) cut from a longer render and crossfaded into itself, so its end runs on into its start.
+  // intro: the body's last seconds fading in, so a start or a resume at map.intro is soft and runs on into the body (content-aligned).
+  // slack: the body's first S seconds at full level, then a fade to silence: the game seeks back by L from here (a loop with time to spare);
+  //        if nothing seeks (no events under a lock), the music fades and stops instead of playing an end it was not asked for.
+  // tail k: the body from k*S for S seconds at full level, a fade over F, the soft end sound (o.voice's yawn and the Bond pluck), silence.
+  //        From any body position p the game can jump to tails[floor(p / S)] at the same content, so the end comes within S seconds, with no seam.
+  // The scheduling runs in slices (the page stays responsive); the render itself is off the main thread. Gains: o.vols as the live mix.
+  function quietLoop(o) {
+    o = o || {};
+    if (!OAC) return Promise.reject(new Error('OfflineAudioContext unavailable'));
+    var sr = o.sampleRate || 16000, v = resolve(o.ctx || cur), bar = 240 / v.bpm, bars = o.bars || 16, pre = 2, xf = bar / 2, vv = o.vols || {};
+    var S = bar * (o.tailBars || 2), F = 3.5, SND = 1.6, PAD = 1.2, I = 1.8, t0 = 0.05;   // 16 kHz: the calm mix has next to nothing above 8 kHz (-56 dB)
+    var A = t0 + pre * bar, B = A + bars * bar, total = B + xf + 0.1;
+    var off = new OAC(1, Math.ceil(total * sr), sr), e = new Engine(off, true);
+    e.master.gain.value = vv.master != null ? vv.master : 0.8; e.music.gain.value = vv.music != null ? vv.music : 0.5; e.amb.gain.value = vv.ambience != null ? vv.ambience : 0.25;
+    e.start(t0, v);
+    var t = 0;
+    var sched = new Promise(function (res, rej) {
+      (function slice() {
+        try { var stop = Math.min(total, t + 6); for (; t < stop; t += 0.05) e.tick(t + 0.12); } catch (er) { rej(er); return; }
+        if (t < total) setTimeout(slice, 0); else res();
+      })();
+    });
+    var endBuf = null;
+    function endSound() {   // the dog's yawn and the Bond pluck, on the sfx bus with the player's sfx volume
+      var len = 3.4, oe = new OAC(1, Math.ceil(len * sr), sr), ee = new Engine(oe, true);
+      ee.master.gain.value = vv.master != null ? vv.master : 0.8; ee.sfx.gain.value = vv.sfx != null ? vv.sfx : 0.8; ee.music.gain.value = 0; ee.amb.gain.value = 0;
+      ee.L.crackle.g.gain.value = 0;
+      if (o.voice) ee.bark(barkPlan(o.voice, 'yawn'), 0.05, { volume: o.yawnVol != null ? o.yawnVol : 0.7 });
+      ee.bondPluck(0.5);
+      return oe.startRendering().then(function (b) { var c = b.getChannelData(0), n = c.length; while (n > 0 && Math.abs(c[n - 1]) < 0.001) n--; endBuf = c.subarray(0, n); });   // up to its last audible sample
+    }
+    return sched.then(function () { return Promise.all([off.startRendering(), endSound()]); }).then(function (rs) {
+      var d = rs[0].getChannelData(0), a = Math.round(A * sr), b = Math.round(B * sr), N = b - a, X = Math.round(xf * sr), i;
+      var body = new Float32Array(N);
+      for (i = 0; i < N; i++) body[i] = d[a + i];
+      for (i = 0; i < X; i++) { var x = (i + 0.5) / X; body[i] = d[a + i] * Math.sin(x * Math.PI / 2) + d[b + i] * Math.cos(x * Math.PI / 2); }   // the seam: the run-on after the body fades into its start
+      var L = N / sr, K = Math.max(1, Math.floor(bars * bar / S + 1e-6)), nS = Math.round(S * sr), nF = Math.round(F * sr), nI = Math.round(I * sr);
+      var nT = Math.max(nS + nF, nS + Math.round(SND * sr) + endBuf.length) + Math.round(PAD * sr);
+      var at = function (p) { return body[((p % N) + N) % N]; };
+      var fade = function (k, n) { var x = k / n; return x >= 1 ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * x); };
+      var tails = [], intro = K * nT, B0 = intro + nI, slack = B0 + N, len = slack + nS + nF + Math.round(0.2 * sr);
+      var buf = new ArrayBuffer(44 + len * 2), dv = new DataView(buf), pk = 0;
+      function put(n, s) { var y = s > 1 ? 1 : s < -1 ? -1 : s; if (y > pk) pk = y; else if (-y > pk) pk = -y; dv.setInt16(44 + n * 2, y < 0 ? y * 0x8000 : y * 0x7fff, true); }
+      for (var k = 0; k < K; k++) {   // tail k: hold S, fade F, the end sound from SND into the fade, silence
+        var o0 = k * nT, p0 = k * nS, sn = nS + Math.round(SND * sr), eb = endBuf;
+        for (i = 0; i < nT; i++) {
+          var m = i < nS ? at(p0 + i) : i < nS + nF ? at(p0 + i) * fade(i - nS, nF) : 0, j = i - sn;
+          put(o0 + i, m + (j >= 0 && j < eb.length ? eb[j] : 0));
+        }
+        tails.push({ at: o0 / sr, b: p0 / sr, end: (sn + eb.length) / sr + o0 / sr });
+      }
+      for (i = 0; i < nI; i++) { var y = i / nI; put(intro + i, at(N - nI + i) * y * y * (3 - 2 * y)); }
+      for (i = 0; i < N; i++) put(B0 + i, body[i]);
+      for (i = 0; i < nS + nF; i++) put(slack + i, at(i) * (i < nS ? 1 : fade(i - nS, nF)));
+      var s = function (str, p) { for (var c = 0; c < str.length; c++) dv.setUint8(p + c, str.charCodeAt(c)); };
+      s('RIFF', 0); dv.setUint32(4, 36 + len * 2, true); s('WAVE', 8); s('fmt ', 12); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+      dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); s('data', 36); dv.setUint32(40, len * 2, true);
+      return {
+        blob: new Blob([buf], { type: 'audio/wav' }), peak: Math.round(pk * 1000) / 1000, label: v.label, bytes: buf.byteLength,
+        map: { sr: sr, L: L, S: S, F: F, K: K, intro: intro / sr, body: B0 / sr, slack: slack / sr, dur: len / sr, tails: tails }
+      };
+    });
+  }
+
   /* ================================================================
      Public API: window.PawAudio
      ================================================================ */
   var PA = { ctx: null, bus: null, contexts: [], stingers: [], stingLog: [], STINGS: STINGS, PLACES: PLACES, TIMES: TIMES, WEATHERS: WEATHERS, AREAS: AREAS };
   var eng = null, vols = { master: 0.8, music: 0.5, sfx: 0.8, ambience: 0.25 }, muted = false;
   var cur = norm({ place: 'title', time: 'day', weather: 'sunny' }), deb = null, timer = null, hidden = false, suspendT = null;
+  var hushed = false, hushTc = 0.15;   // v2.35.2: the live music and ambience step aside while the quiet-time loop plays (PA.hush)
 
   function loop() {
     timer = setTimeout(loop, 25);
@@ -1721,9 +1790,9 @@
     if (!eng) return;
     var t = PA.ctx.currentTime, tc = instant ? 0.005 : 0.06;
     ramp(eng.master.gain, vols.master, t, tc);
-    ramp(eng.music.gain, vols.music, t, tc);
+    ramp(eng.music.gain, hushed ? 0 : vols.music, t, hushed ? hushTc : tc);
     ramp(eng.sfx.gain, vols.sfx, t, tc);
-    ramp(eng.amb.gain, vols.ambience, t, tc);
+    ramp(eng.amb.gain, hushed ? 0 : vols.ambience, t, hushed ? hushTc : tc);
     ramp(eng.muteG.gain, muted ? 0 : 1, t, instant ? 0.005 : 0.08);
   }
   function resume() {
@@ -1792,6 +1861,13 @@
   };
   PA.getVolumes = function () { return { master: vols.master, music: vols.music, sfx: vols.sfx, ambience: vols.ambience }; };
   PA.setMuted = function (m) { muted = !!m; applyVols(false); };
+  // v2.35.2 quiet time: hush(true, sec) fades the live music and ambience out over about sec seconds (the sfx stay); hush(false, sec) brings them back
+  PA.hush = function (on, sec) {
+    hushed = !!on; if (!eng) return;
+    var t = PA.ctx.currentTime, tc = Math.max(0.02, (sec == null ? 0.6 : +sec || 0) / 4);
+    ramp(eng.music.gain, hushed ? 0 : vols.music, t, tc); ramp(eng.amb.gain, hushed ? 0 : vols.ambience, t, tc);
+  };
+  PA.isHushed = function () { return hushed; };
   PA.isMuted = function () { return muted; };
   PA.duck = function (amount, ms) {
     if (!eng) return;
@@ -1886,6 +1962,7 @@
   };
   PA.describe = function (c) { var v = resolve(c); return { label: v.label, base: v.base, bpm: v.bpm, prog: v.prog, top: v.top, layers: v.L, ambience: v.amb, sig: v.sig }; };
   PA._render = render;
+  PA.quietLoop = quietLoop;
   PA._renderBarks = renderBarks;
   PA._barkPlan = function (voice, kind) { return barkPlan(voice || {}, BARK_KINDS.indexOf(kind) >= 0 ? kind : 'woof'); };   // test hook: the plan only, no audio
   PA.BARK_KINDS = BARK_KINDS;
