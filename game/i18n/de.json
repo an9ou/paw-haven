@@ -9157,6 +9157,7 @@
  "qt.dreams_n": "Traumbuch: {n} von {all}",
  "qt.go": "Weiter",
  "qt.hint_lock": "Die Musik stoppt, wenn der Bildschirm sperrt. Die Uhr läuft weiter.",
+ "qt.hint_play": "Du kannst den Bildschirm sperren. Die Musik läuft weiter.",
  "qt.home": "Ruhezeit gibt es zu Hause.",
  "qt.jar": "Das Traumbuch ist voll! {name} bekommt ein Traumglas fürs Haus.",
  "qt.keep": "Weiter",

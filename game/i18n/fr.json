@@ -9157,6 +9157,7 @@
  "qt.dreams_n": "Carnet de rêves : {n} sur {all}",
  "qt.go": "Reprendre",
  "qt.hint_lock": "La musique s'arrête quand l'écran se verrouille. L'horloge continue.",
+ "qt.hint_play": "Tu peux verrouiller l'écran. La musique continue.",
  "qt.home": "Le temps calme, c'est à la maison.",
  "qt.jar": "Le Carnet de rêves est plein ! {name} reçoit un Bocal à rêves pour la maison.",
  "qt.keep": "Continuer",
