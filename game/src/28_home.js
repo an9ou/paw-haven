@@ -509,7 +509,7 @@ function hoPackNap(d, ms) {
   if (typeof packNext === 'object') packNext[d.id] = u.until;
   packPose[d.id] = hoPoseFor(d, 'sleep'); redrawPackDog(d); return true;
 }
-const hoNapping = (d) => !!d && (d.sleeping || !!(HO.uses[d.id] && HO.uses[d.id].bed)); // asleep in the house's beds: the night, or a nap in its own bed
+const hoNapping = (d) => !!d && !(typeof qtNapAt === 'function' && qtNapAt(d)) && (d.sleeping ||!!(HO.uses[d.id] && HO.uses[d.id].bed)); // asleep in the house's beds: the night, or a nap in its own bed
 // a point on a bed, a piece of furniture or a floor decoration out in the house (their drawn boxes)
 function hoOnItem(x, y) { return hoOutIn('house').some((m) => { if (hoLayer(m) !== 2) return false; const b = hoFoot(m); return x > b[0] - 6 && x < b[0] + b[2] + 6 && y > b[1] - 6 && y < b[1] + b[3] + 6; }); } // a flat rug or a wall picture does not count
 // where a pack dog without a free bed rests in the house: the open rug (the floor's rug spot, then the rug nap spots), a free point nobody stands on,

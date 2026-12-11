@@ -319,6 +319,7 @@ function rmFreeSpot() {
 }
 // the v1.7 / v2.7 fixed spots that still win: napping at the dog-house door or on its own bed, on a piece of furniture, the Proud Mum by the Rocking Chair
 function rmFixed(d, i) {
+  const qt = typeof qtNapAt === 'function' ? qtNapAt(d) : null; if (qt) return qt; // v2.35: during a quiet-time run the pack naps together beside the leader (62_quiet.js)
   let f = null;
   const nz = d.sleeping && NAP_ZONE[S.place]; if (nz) f = psNapAt(d, nz, i).concat(['right', nz[2]]); // pack spacing: beside the door when a dog lies there
   const hs = typeof hoPackSpot === 'function' ? hoPackSpot(d, i) : null; if (hs) f = hs.slice();

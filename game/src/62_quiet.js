@@ -208,6 +208,88 @@ function qtTuck(anim) {
   if (anim) { renderDog('walk'); setTimeout(() => { if (S && S.sleeping && qtHold()) { renderDog('sleep'); showZzz(true); } }, 1000); } else { renderDog('sleep'); showZzz(true); }
   others().forEach((d) => { if (d.sleeping) return; try { crFree(d); } catch (e) { /* no furniture */ } d.sleeping = true; delete packPose[d.id]; redrawPackDog(d); });
 }
+/* ---------------- the pack naps together (owner, 9 Dec 2026: "can the dogs sleep together") ----------------
+   During a run every pack dog drawn here (rmDogs) naps in one snug group beside the leader's nap spot: the leader's row first, then a row in front, then
+   one behind. Every dog faces the way the leader lies (right): spooned, a nose by the next dog's back, touching or tucked in by QT_TUCK of the smaller
+   one, and drawn in front of the dog whose back it tucks into (a feet y QT_TILT lower for each unit further left), so no face is covered. A dog of
+   another row covers only the bottom QT_LEGS of the dog behind it and never its face (the QT_FACE of its width on the side it faces). Every drawing
+   stays inside the screen, clear of the clock, the hint, the label, the moon and the buttons; on a phone the camera centres on the group. The feet stay
+   on the floor and out of the hard boxes (then out of the house, the bowl and the buttons only, then on the floor). rmFixed (37_roam.js) takes the spot
+   while the run is on screen (qtNapAt); when it ends each dog walks back to where it stood (rmApplyFixed). Where four dogs do not fit (a 360 px phone
+   inside, the leader's bed across the crop) the camera tries further left and right and the rows are filled from one side, then the pack curls up a
+   little (0.92, 0.85 of its size). A dog with no spot at all keeps its old one. A run is quiet: playBark and barkDog (16_voices_idle.js) start nothing. */
+const QT_TUCK = 0.1, QT_LEGS = 0.28, QT_FACE = 0.42, QT_ROWY = 12, QT_TILT = 0.004, QT_EDGE = 10, QT_ART = new Map();
+function qtNapAt(d) { const g = QT.grp; if (!g || !d || !d.sleeping || !S || S.place !== g.place || !qtHold()) return null; const a = g.at[d.id]; return a ? a.slice() : null; }
+// the sleeping drawing's box round its feet (430, 500) at scale 1, facing right, without its "z Z" letters: [x0, y0, x1, y1]
+function qtArtBox(d) {
+  const o = { pose: 'sleep', outfit: typeof shSleepOutfit === 'function' ? shSleepOutfit(d, 'sleep') : outfitOf(d), facing: 'right' };
+  let key = d.key; try { key += '|' + JSON.stringify(dogOpts(d, wetOpt(d, Object.assign({}, o)))); } catch (e) { /* the breed only */ }
+  const m = QT_ART.get(key); if (m) return m;
+  const svg = $('#view > svg.world'); if (!svg) return null;
+  const t = document.createElementNS('http://www.w3.org/2000/svg', 'g'); t.setAttribute('visibility', 'hidden'); t.setAttribute('aria-hidden', 'true'); svg.appendChild(t);
+  let b = null; try { t.innerHTML = place(dogSVG(d, wetOpt(d, o)), DX, DY, DW, DH); t.querySelectorAll('text').forEach((e) => e.remove()); b = t.getBBox(); } catch (e) { b = null; }
+  t.remove(); if (!b || b.width < 2) return null;
+  const r = [b.x - 430, b.y - 500, b.x + b.width - 430, b.y + b.height - 500]; QT_ART.set(key, r); if (QT_ART.size > 60) QT_ART.delete(QT_ART.keys().next().value); return r;
+}
+// may two sleeping dogs lie like this? a, b: { b: [x0, y0, x1, y1] world box, y: feet y }
+function qtPairOk(a, b) {
+  const ox = Math.min(a.b[2], b.b[2]) - Math.max(a.b[0], b.b[0]), oy = Math.min(a.b[3], b.b[3]) - Math.max(a.b[1], b.b[1]); if (ox <= 0 || oy <= 0) return true;
+  if (a.bed || b.bed) { const [o, f] = a.bed ? [a, b] : [b, a]; return f.y >= o.y + QT_ROWY && oy <= 0.14 * (f.b[3] - f.b[1]); } // the leader's bed: the others lie beside it or in front of it (its front edge over the top of a back at most)
+  if (Math.abs(a.y - b.y) < QT_ROWY) return ox <= QT_TUCK * Math.min(a.b[2] - a.b[0], b.b[2] - b.b[0]); // side by side: touching, or tucked in a little
+  const [bk, fr] = a.y < b.y ? [a, b] : [b, a], h = bk.b[3] - bk.b[1], w = bk.b[2] - bk.b[0]; if (fr.lead) return false; // nobody behind the leader (in the dog house, on its bed)
+  return fr.b[1] >= bk.b[3] - QT_LEGS * h && fr.b[2] <= bk.b[2] - QT_FACE * w; // the row in front: over the legs and the back half only
+}
+function qtGroup() {
+  QT.grp = null;
+  if (!S || !qtHold() || cur.mode !== 'yard' || !$('#pack')) return null;
+  const lead = D(), pk = rmDogs().filter((d) => d !== lead && d.sleeping); if (!pk.length) return null; // one dog: nothing changes
+  if (isPhone()) try { camApply(camCx); } catch (e) { /* no camera */ } // the crop as the screen is now (the bar and the dock just went)
+  const L = $('#qtLayer'), svg = $('#view > svg.world'), M = svg && svg.getScreenCTM(); if (!L || !M) return null;
+  const ns = napSpot(), LS = ns[2], LX = 430 * LS + ns[0], LY = 500 * LS + ns[1], lb = qtArtBox(lead); if (!lb) return null;
+  const inv = M.inverse(), wpt = (x, y) => new DOMPoint(x, y).matrixTransform(inv), wbox = (e) => { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return null; const a = wpt(r.left, r.top), c = wpt(r.right, r.bottom); return [a.x, a.y, c.x, c.y]; };
+  const lart = [LX, LY, LX, LY].map((v, i) => v + rmPropK(LS) * rmSz(rmSt(lead)) * lb[i]); let lbox = lart.slice();
+  // the things drawn among the dogs (the dog house, the mailbox, a toy on the floor): a dog lies where none of them is drawn in front of it
+  const props = [...svg.querySelectorAll('#pack > .gr-prop')].map((e) => ({ b: wbox(e), fy: +e.dataset.fy || 0 })).filter((p) => p.b && p.fy);
+  const bed = S.place === 'house' && typeof hoBedFor === 'function' && hoBedFor(S.dog) && $('#bedG', svg); // in its own bed the leader is fitted inside the bed (fbNapFit): the bed is its place
+  const bb = bed && wbox(bed); if (bb) lbox = [Math.min(bb[0], lbox[0]), Math.min(bb[1], lbox[1]) - (lbox[3] - lbox[1]), Math.max(bb[2], lbox[2]), Math.max(bb[3], lbox[3])]; // lying on the mattress, it shows above the bed
+  const lr = L.getBoundingClientRect(), keep = [...L.querySelectorAll('.qt-card, .qt-hint, .qt-lbl, .qt-dimb, .qt-btns .btn')].filter((e) => !e.hidden && e.getClientRects().length && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden').map((e) => e.getBoundingClientRect());
+  const vb = svg.viewBox.baseVal, W = grW(), cam = isPhone() && vb && vb.width && vb.width < W; // a phone shows a crop of the scene: its camera can move
+  const z = rmZoneOf(S.place), floor = [(x, y) => (z.poly ? grIn(z.poly, x, y) : y >= z.y0 && y <= z.y1 && x >= z.x0 && x <= z.x1) && !rmHard(x, y), (x, y) => (z.poly ? grIn(z.poly, x, y) : y >= z.y0 && y <= z.y1) && !rmHardLite(x, y), (x, y) => (z.poly ? grIn(z.poly, x, y) : y >= z.y0 && y <= z.y1)];
+  const ys = [LY]; for (let j = 1; j <= 24; j++) ys.push(LY + 6 * j); for (let j = 1; j <= 12; j++) ys.push(LY - 6 * j);
+  const order = pk.map((d) => { const b = qtArtBox(d); return { d, b, w: b ? (b[2] - b[0]) * rmSz(rmSt(d)) : 0 }; }).filter((o) => o.b).sort((p, q) => q.w - p.w); // the bigger dogs first: they lie in the leader's row
+  const lay = (cx, q, mode) => { // q: the pack a little curled up (smaller) when nothing else lets them all fit; mode 1 or 2: the rows filled from the left or the right
+    const sh = cam ? clamp(cx - vb.width / 2, 0, W - vb.width) - vb.x : 0, scr = (b) => [M.a * (b[0] - sh) + M.e, M.d * b[1] + M.f, M.a * (b[2] - sh) + M.e, M.d * b[3] + M.f];
+    const seen = (b) => { const s = scr(b); return s[0] >= lr.left + QT_EDGE && s[2] <= lr.right - QT_EDGE && s[1] >= lr.top + QT_EDGE && s[3] <= lr.bottom - QT_EDGE && keep.every((k) => s[2] <= k.left - 4 || s[0] >= k.right + 4 || s[3] <= k.top - 4 || s[1] >= k.bottom + 4); };
+    const put = [{ b: lbox, y: LY, lead: true, bed: !!bb }], at = {}, rows = new Set([LY]);
+    const xin = (b) => { const s = scr(b); return s[0] >= lr.left + QT_EDGE && s[2] <= lr.right - QT_EDGE; };
+    if (!xin(lart)) return { at, n: -1, mid: LX }; // this camera would leave the leader out
+    const hid = (B, y) => props.some((p) => p.fy > y + 1 && p.b[0] < B[2] && B[0] < p.b[2] && p.b[1] < B[3] && B[1] < p.b[3]);
+    order.forEach(({ d, b }) => {
+      const sz = rmSz(rmSt(d)), gx = put.reduce((a, p) => a + (p.b[0] + p.b[2]) / 2, 0) / put.length, c = [];
+      // the score: touching a dog of the group (the gap counts twice), near its middle, a row in front before one behind, a row already begun
+      const gap = (B) => Math.min(...put.map((p) => Math.max(0, B[0] - p.b[2], p.b[0] - B[2], B[1] - p.b[3], p.b[1] - B[3])));
+      ys.forEach((y) => { const s = q * LS * rmScale(y) / rmScale(LY), k = rmPropK(s) * sz; for (let x = 20; x <= W - 20; x += 6) { const mx = x + k * (b[0] + b[2]) / 2, B = [x + k * b[0], y + k * b[1], x + k * b[2], y + k * b[3]]; c.push({ x, y, s, k, v: 2 * gap(B) + (mode === 1 ? mx : mode === 2 ? -mx : 0.5 * Math.abs(mx - gx)) + (y >= LY ? 1.8 : 4) * Math.abs(y - LY) - (rows.has(y) ? 22 : 0) }); } });
+      c.sort((p, q) => p.v - q.v);
+      for (const [lv, fl] of floor.entries()) {
+        const hit = c.find((p) => { if (!fl(p.x, p.y)) return false; const B = { b: [p.x + p.k * b[0], p.y + p.k * b[1], p.x + p.k * b[2], p.y + p.k * b[3]], y: p.y }; return seen(B.b) && (lv > 1 || !hid(B.b, p.y)) && put.every((q) => qtPairOk(B, q)); });
+        if (hit) { put.push({ b: [hit.x + hit.k * b[0], hit.y + hit.k * b[1], hit.x + hit.k * b[2], hit.y + hit.k * b[3]], y: hit.y }); rows.add(hit.y); at[d.id] = [hit.x, hit.y - QT_TILT * (hit.x - LX), 'right', hit.s]; break; }
+      }
+    });
+    const xs = put.map((p) => p.b[0]).concat(put.map((p) => p.b[2])); return { at, n: Object.keys(at).length, mid: (Math.min(...xs) + Math.max(...xs)) / 2 };
+  };
+  // a phone: the camera where the most dogs fit (the leader in view), then centred on the group when they all still fit there; nearest the leader's first
+  const c1 = cam ? clamp(typeof phCamHome === 'number' ? phCamHome : LX, vb.width / 2, W - vb.width / 2) : 0; let g = null, c = c1;
+  for (const q of [1, 0.92, 0.85]) for (const mode of cam ? [0, 1, 2] : [0]) { if (g && g.n === order.length) break; for (const f of cam ? [0, -0.22, 0.22, -0.4, 0.4] : [0]) {
+    const cc = cam ? clamp(c1 + f * vb.width, vb.width / 2, W - vb.width / 2) : 0; let h = lay(cc, q, mode), hc = cc; if (h.n < 0) continue;
+    if (cam) { const c2 = clamp(h.mid, vb.width / 2, W - vb.width / 2); if (Math.abs(c2 - cc) > 2) { const h2 = lay(c2, q, mode); if (h2.n >= h.n) { h = h2; hc = c2; } } }
+    if (!g || h.n > g.n) { g = h; c = hc; } if (g.n === order.length) break;
+  } }
+  if (!g) g = { at: {}, n: 0 };
+  QT.grp = { place: S.place, at: g.at, cam: cam ? c : null, lead: lbox.map(f1), n: order.length };
+  if (cam) { phCamHome = c; cancelAnimationFrame(camRaf); camCx = c; camApply(c); } // the run's screen comes up at once: so does its view (no pan under the dogs)
+  pk.forEach((d) => redrawPackDog(d));
+  return QT.grp;
+}
 function qtShow(fresh) {
   const r = S.qt.run; if (!r) return;
   QT.shown = true; QT.dim = false; QT.ring = -1; QT.aria = -1; QT.late = 0;
@@ -226,6 +308,7 @@ function qtShow(fresh) {
     + `<div class="qt-btns"><button class="btn qt-pause" type="button"></button><button class="btn yes qt-stop" type="button">${esc(tt('yard.wake_up', 'Wake up'))}</button></div>`
     + `<button class="qt-veil" type="button" aria-label="${esc(tt('qt.undim', 'Tap to brighten'))}" hidden></button>`;
   stage.appendChild(L);
+  try { qtGroup(); } catch (e) { QT.grp = null; } // the pack naps together beside the leader, clear of the clock and the buttons
   qtInert(true); // fix round 2: Tab and the screen reader stay on the quiet-time screen (00_core.js a11yTop keeps Tab inside #qtLayer too)
   if (hint) QT.hint = true;
   $('.qt-dimb', L).onclick = () => { SFX.click(); qtDim(true); };
@@ -247,7 +330,7 @@ function qtInert(on) { [view, hud, bar, dock].forEach((e) => { if (!e) return; i
 function qtSideways() { return qtHold() || (!!S && !modal.hidden && !!modal.querySelector('.panel.qt-endpop, .panel.qt-brkpop')); }
 function qtLockCard() { try { if (typeof psLockCheck === 'function') psLockCheck(); } catch (e) { /* no phone shell */ } }
 function qtHide() {
-  QT.shown = false; QT.dim = false; clearTimeout(QT.t);
+  QT.shown = false; QT.dim = false; QT.grp = null; clearTimeout(QT.t);
   const L = $('#qtLayer'); if (L) L.remove();
   stage.classList.remove('qt-on', 'qt-dim'); qtInert(false);
   try { rmResume('qt'); } catch (e) { /* no roaming */ }
@@ -362,6 +445,7 @@ window.addEventListener('resize', () => {
   if (!QT.shown) return;
   clearTimeout(QT.rz); QT.rz = setTimeout(() => {
     if (!qtHold()) return; QT.fit = 0; qtDraw(false);
+    try { qtGroup(); } catch (e) { /* the spots they have */ } // a new screen: the group fits it again
     const L = $('#qtLayer'), b = L && $('.qt-bub', L); if (!b) return;
     const at = qtBubSpot(L, b.offsetWidth, b.offsetHeight); if (!at) { b.remove(); return; }
     b.style.left = at[0].toFixed(0) + 'px'; b.style.top = at[1].toFixed(0) + 'px';
@@ -565,6 +649,7 @@ function qtExpose() {
     stop: () => qtAskStop(), end: () => qtEnd({ why: 'stop' }), now: (ms) => { if (ms != null) QT.off = +ms || 0; if (qtHold()) qtStep(); return qtNow(); }, step: () => { if (qtHold()) qtStep(); }, dreams: () => S.qt.dr.slice(),
     held: () => qtHold(), place: () => modePlace(), tour: (v) => { prefs.gdTest = !!v; }, open: () => qtOpen(), book: () => qtBook(), migrate: (s) => v235Fields(s), heldSec: (a, b) => qtHeldSec(a, b), left: () => (S.qt.run ? qtLeft(S.qt.run) : null), last: () => QT.last, acts: () => QT.acts.slice(), days: () => QT.days, more: () => (typeof FW_MORE_ON === 'object' && FW_MORE_ON.quiet ? !!FW_MORE_ON.quiet() : null), again: () => (QT.again ? Object.assign({}, QT.again) : null), lock: (reset) => { if (reset) QT.lockOff = false; return { lock: !!QT.lock, pend: QT.lockP }; },
     dim: (v) => qtDim(v), breakStart: () => qtBreakStart(), brk: () => (QT.brk ? Object.assign({}, QT.brk) : null), breakEnd: () => { if (QT.brk) { QT.brk.end = Date.now() - 1; QT.brk.drop = Date.now() + 1800e3; } qtBreakTick(); }, jar: () => qtJar(true),
+    grp: () => (QT.grp ? JSON.parse(JSON.stringify(QT.grp)) : null), group: () => { qtGroup(); return QT.grp ? JSON.parse(JSON.stringify(QT.grp)) : null; },
     line: (p) => qtDiaryLine(p), name: (id) => qtDreamName(id), ring: (p, n) => qtRingSVG(p, n), bubble: () => qtBubbleSVG(0), art: (id) => qtDreamArt(id), can: () => qtCan(), tile: () => qtTileOn(), hide: () => qtHide(), resume: () => qtResume(),
     DREAMS: QT_DREAMS.slice(), LENS: QT_LENS.slice(), AT: QT_DREAM_AT.slice(), BOND_DAY: QT_BOND_DAY, NEW_DAY: QT_NEW_DAY, PAUSE_MAX: QT_PAUSE_MAX
   };
