@@ -355,3 +355,8 @@ Decisions: Walk = "Gassi" (button), "Gassirunde" (noun); Nose-o-meter = "Nasomet
 
 `qt.*`, `nw.v235.*`, `data.hm_decor.dream_jar.*`: Quiet time **Ruhezeit**, Dream book **Traumbuch**, Dream Jar **Traumglas** (also in the glossary `terms`). Never "Stillzeit" (breastfeeding). Start button "{n} Min. starten".
 - TODO(native): "Ruhezeit" for a focus timer (it also means quiet hours).
+
+## v2.36 "Draw your own"
+
+`dw.*`, `nw.v236.*`, `data.clothes.doodle_bandana.*`, `data.hm_decor.doodle_flag.*`, `data.dc_outfits.75`: Doodle Bandana **Kritzelhalstuch**, Doodle Flag **Kritzelfahne**, Sketchbook **Skizzenbuch**, Draw your own **Selbst malen** (also in the glossary `terms`). A drawing is "Bild", a drawing code "Bildcode"; chips Halstuch / Fahne; the Undo tool is "Zurück" ("Rückgängig" is too long under the canvas). "A friend" is "Freunde" (no gendered role noun). `dw.pic_mine` puts {breed} in brackets ("Für meinen Hund gemalt ({breed})!") so no breed's gender breaks the article. The code `DRAW-...` stays Latin. Gerald is a duck (Ente) in the letter.
+- TODO(native): "Kritzel" for doodle, "An {name} probieren" for Try on.

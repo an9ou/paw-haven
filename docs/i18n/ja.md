@@ -494,3 +494,9 @@ Never hit (the `allow` list, also used as negative tests): 「犬種」 「日�
 
 `qt.*`, `nw.v235.*`, `data.hm_decor.dream_jar.*`: Quiet time **もくもくタイム** (もくもく: working quietly, and the puffy dream clouds), Dream book **ゆめノート**, Dream Jar **ゆめのびん** (also in the glossary `terms`). Keep going in the wake question is まだねかせる (let the dog sleep on).
 - TODO(native): もくもくタイム for Quiet time: natural for kids, or plain しずかタイム?
+
+## v2.36 "Draw your own"
+
+`dw.*`, `nw.v236.*`, `data.clothes.doodle_bandana.*`, `data.hm_decor.doodle_flag.*`, `data.dc_outfits.75`: Doodle Bandana **らくがきバンダナ**, Doodle Flag **らくがきフラッグ** (chip and button フラッグ), Sketchbook **スケッチブック**, Draw your own **自分で描こう** (also in the glossary `terms`). A drawing code is 絵のコード. The code `DRAW-...` and the letters typed stay Latin. Gerald is a duck in the letter (アヒル1羽), whatever the English draft said.
+The tool labels under the canvas hold 3 characters at 360 px (Japanese wraps inside a word): かく, バケツ, ミラー, はんこ, もどす. The page menu buttons hold about 6: 旗にかざる, コピー.
+- TODO(native): こげ茶 for the Ink crayon (the game's warm brown-black), かく and バケツ for the Crayon and Fill tools, はんこ for the Stamp tool.

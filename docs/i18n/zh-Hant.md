@@ -467,3 +467,8 @@ The site translation (`site/i18n/zh-Hant.json`, v2.14 phase 1b), written in Taiw
 
 `qt.*`, `nw.v235.*`, `data.hm_decor.dream_jar.*`: Quiet time **安靜時光**, Dream book **美夢本**, Dream Jar **美夢罐** (also in the glossary `terms`). Keep going in the wake question is 繼續睡; the rubber chicken dream uses 尖叫雞 as the item does.
 - TODO(native): 美夢本 for Dream book (alternative 夢夢本).
+
+## v2.36 "Draw your own"
+
+`dw.*`, `nw.v236.*`, `data.clothes.doodle_bandana.*`, `data.hm_decor.doodle_flag.*`, `data.dc_outfits.75`: Doodle Bandana **塗鴉三角巾**, Doodle Flag **塗鴉旗**, Sketchbook **素描本** (the glossary word), Draw your own **自己畫** (also in the glossary `terms`). A drawing code is 圖畫碼. The code `DRAW-...` stays Latin. Gerald is a duck in the letter.
+- TODO(native): 圖畫碼 for a drawing code, and 素描本 for a child's crayon sketchbook (alternative 畫畫本).

@@ -458,3 +458,8 @@ The site translation (`site/i18n/zh-Hans.json`, v2.14 phase 1b). Item words used
 
 `qt.*`, `nw.v235.*`, `data.hm_decor.dream_jar.*`: Quiet time **安静时光**, Dream book **美梦本**, Dream Jar **美梦罐** (also in the glossary `terms`). Keep going in the wake question is 继续睡.
 - TODO(native): 美梦本 for Dream book (alternative 梦梦本).
+
+## v2.36 "Draw your own"
+
+`dw.*`, `nw.v236.*`, `data.clothes.doodle_bandana.*`, `data.hm_decor.doodle_flag.*`, `data.dc_outfits.75`: Doodle Bandana **涂鸦三角巾**, Doodle Flag **涂鸦旗**, Sketchbook **素描本** (the glossary word), Draw your own **自己画** (also in the glossary `terms`). A drawing code is 图画码. The code `DRAW-...` stays Latin. Gerald is a duck in the letter.
+- TODO(native): 图画码 for a drawing code (alternative 画画码), and 素描本 for a child's crayon sketchbook (alternative 画画本).

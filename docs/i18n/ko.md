@@ -458,3 +458,9 @@ TODO(native):
 
 `qt.*`, `nw.v235.*`, `data.hm_decor.dream_jar.*`: Quiet time **조용한 시간**, Dream book **꿈 수첩**, Dream Jar **꿈 유리병** (also in the glossary `terms`). Keep going in the wake question is 더 재우기.
 - TODO(native): 꿈 수첩 for Dream book (alternative 꿈 도감).
+
+## v2.36 "Draw your own"
+
+`dw.*`, `nw.v236.*`, `data.clothes.doodle_bandana.*`, `data.hm_decor.doodle_flag.*`, `data.dc_outfits.75`: Doodle Bandana **낙서 반다나**, Doodle Flag **낙서 깃발**, Sketchbook **스케치북**, Draw your own **직접 그리기** (also in the glossary `terms`). A bandana is worn with 매다 (매 주기, 매 보기). A drawing code is 그림 코드. The code `DRAW-...` stays Latin. Gerald is a duck in the letter.
+The tool labels under the canvas hold 3 syllables at 360 px: Undo is 취소 (되돌리기 wraps). Try on is {name} 매 보기, Put on {name}에게 매기.
+- TODO(native): 먹색 for the Ink crayon (the game's warm brown-black), 취소 for Undo.

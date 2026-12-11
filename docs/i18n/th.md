@@ -611,3 +611,9 @@ Recurring words chosen while translating the game (English = Thai (area)), so la
 
 `qt.*`, `nw.v235.*`, `data.hm_decor.dream_jar.*`: Quiet time **เวลาเงียบๆ**, Dream book **สมุดความฝัน**, Dream Jar **โหลความฝัน** (also in the glossary `terms`). Keep going in the wake question is ให้นอนต่อ, Pause หยุดพัก (as on walks), Short break พักสั้นๆ.
 - TODO(native): เวลาเงียบๆ as a feature name.
+
+## v2.36 "Draw your own"
+
+`dw.*`, `nw.v236.*`, `data.clothes.doodle_bandana.*`, `data.hm_decor.doodle_flag.*`, `data.dc_outfits.75`: Doodle Bandana **ผ้าพันคอวาดเล่น**, Doodle Flag **ธงวาดเล่น**, Sketchbook **สมุดสเก็ตช์** (the glossary word), Draw your own **วาดเอง** (also in the glossary `terms`). A drawing code is โค้ดรูปวาด. The code `DRAW-...` stays Latin. Gerald is a duck (เป็ด) and says เรา in the letter.
+The Stamp tool label is แสตมป์ (ตราประทับ wraps to two lines under the canvas at 360 px). A space goes before {name}: ลองให้ {name}.
+- TODO(native): วาดเล่น for doodle in the item names, เทสี for the Fill tool, แสตมป์ for the Stamp tool.
