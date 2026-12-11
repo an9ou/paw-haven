@@ -2,7 +2,7 @@
 //   W  the words (plain node): no pomodoro / streak / fail / quit / gave up in any qt.* or nw.v235.* string (the game file, the 12 language tables); no <text> in world Q
 //   A  migration: S.qt defaults, additive, S.v 1, bad runs become null; off (no prefs.qtTest): no tile, button, card, hold or news
 //   B  entry: the computer button (yard and house only), the Care card, the phone More tile (after Journal), the taps to a run, away from home, the tour, prefs
-//   C  running: the screen and the sleeping dogs, the hold (stats, clock, potty), everything due at once waits, the music place, Dim, the keys
+//   C  running: the screen (v2.35.3: the sign at the top left, the ring round the moon, V235.md 10c) and the sleeping dogs, the hold (stats, clock, potty), everything due at once waits, the music place, Dim, the keys
 //   D  the clock: a reload, a hidden tab, ended while closed, pause, paused an hour, a clock turned back, the forward-only Japan day
 //   E  the gift: 3 / 5 / 10 raw Bond, the day's cap, a stop at 12 minutes, under 5 minutes, the nap once, no coins, Energy 100, the minutes
 //   F  keepsakes: dream bubbles at 4 / 12 / 20 / 30 / 40 minutes, new ones capped, the Dream book, the Dream Jar ([art]), the diary line, a new month
@@ -16,17 +16,26 @@ const SHOTS = process.env.QT_SHOTS || null;
 const PREFS = { qtTest: true, ddTest: true };
 const BAD = /pomodoro|streak|fail|quit|give up|gave up|\blost\b|\bbroke|\bmissed\b|\bonly\b/i; // V235.md 0.1 (and 0.5)
 
-// the digits' ink (canvas metrics of the game's hand font) against the ring's clear radius: 75 units of its 240 viewBox around the card's centre
+// v2.35.3 (V235.md 10c): the digits' ink (canvas metrics of the game's hand font) inside the sign's paper (4 px in from its box, 6 px at the
+// bottom for the shadow), under the label, at least 40 px
 const QT_INK = () => {
   const L = document.getElementById('qtLayer'); if (!L) return null;
-  const dig = L.querySelector('.qt-dig'), c = L.querySelector('.qt-card').getBoundingClientRect(), cs = getComputedStyle(dig), fs = parseFloat(cs.fontSize);
+  const dig = L.querySelector('.qt-dig'), c = L.querySelector('.qt-card').getBoundingClientRect(), lb = L.querySelector('.qt-lbl').getBoundingClientRect(), cs = getComputedStyle(dig), fs = parseFloat(cs.fontSize);
   const cx = document.createElement('canvas').getContext('2d'); cx.font = `${cs.fontWeight} ${fs}px ${cs.fontFamily}`; const m = cx.measureText(dig.textContent);
   const rg = document.createRange(); rg.selectNodeContents(dig); const tr = rg.getBoundingClientRect();
   const base = tr.top + m.fontBoundingBoxAscent * (tr.height / (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent));
-  const ink = [tr.left - m.actualBoundingBoxLeft, base - m.actualBoundingBoxAscent, tr.left + m.actualBoundingBoxRight, base + m.actualBoundingBoxDescent];
-  const k = c.width / 240, ox = c.left + c.width / 2, oy = c.top + c.height / 2, r = 75 * k;
-  const far = Math.max(...[[ink[0], ink[1]], [ink[2], ink[1]], [ink[0], ink[3]], [ink[2], ink[3]]].map(([x, y]) => Math.hypot(x - ox, y - oy)));
-  return { txt: dig.textContent, fs, far: Math.round(far * 10) / 10, r: Math.round(r * 10) / 10, ok: far <= r && fs >= 40, box: (window.PawArt && PawArt.QT && PawArt.QT.ringIn) || null };
+  const ink = [tr.left - m.actualBoundingBoxLeft, base - m.actualBoundingBoxAscent, tr.left + m.actualBoundingBoxRight, base + m.actualBoundingBoxDescent].map((v) => Math.round(v));
+  const paper = [c.left + 4, c.top + 4, c.right - 4, c.bottom - 6].map(Math.round);
+  return { txt: dig.textContent, fs, ink, paper, ok: ink[0] >= paper[0] && ink[2] <= paper[2] && ink[1] >= Math.max(paper[1], lb.bottom - 2) && ink[3] <= paper[3] && fs >= 40 };
+};
+// the ring round the moon button: centred on the button, the button 44 px or more inside its clear middle, the art's progress p
+const QT_MOON = () => {
+  const L = document.getElementById('qtLayer'); if (!L) return null;
+  const rg = L.querySelector('.qt-ring'), sv = rg && rg.querySelector('svg'), b = L.querySelector('.qt-dimb'); if (!sv || !b) return { none: true };
+  const R = sv.getBoundingClientRect(), B = b.getBoundingClientRect(), off = Math.hypot((R.left + R.right) / 2 - (B.left + B.right) / 2, (R.top + R.bottom) / 2 - (B.top + B.bottom) / 2);
+  const hole = R.width * 0.355 * 2; // the track's inner circle (radius 35.5 of the 100 viewBox)
+  return { p: sv.getAttribute('data-p') == null ? null : +sv.getAttribute('data-p'), art: sv.getAttribute('data-qt'), ring: Math.round(R.width), btn: [Math.round(B.width), Math.round(B.height)], off: Math.round(off * 10) / 10,
+    inView: R.left >= 0 && R.top >= 0 && R.right <= innerWidth && R.bottom <= innerHeight, ok: off <= 1.5 && B.width >= 44 && B.height >= 44 && Math.hypot(B.width, B.height) / Math.SQRT2 <= hole + 2 && getComputedStyle(rg).pointerEvents === 'none' };
 };
 // the running screen's parts (layer px) and whether each sits in view, apart from the others
 const QT_PARTS = () => {
@@ -34,7 +43,7 @@ const QT_PARTS = () => {
   const R = (e) => { if (!e || e.hidden || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden' || getComputedStyle(e).display === 'none') return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
   const hit = (a, b) => !!a && !!b && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
   const inV = (r) => !r || (r[0] >= 0 && r[1] >= 0 && r[2] <= innerWidth && r[3] <= innerHeight);
-  const o = { card: R(L.querySelector('.qt-card')), btns: [...L.querySelectorAll('.qt-btns .btn')].map(R), lbl: R(L.querySelector('.qt-lbl')), moon: R(L.querySelector('.qt-dimb')), hint: R(L.querySelector('.qt-hint')), bub: R(L.querySelector('.qt-bub')), vw: innerWidth, vh: innerHeight };
+  const o = { card: R(L.querySelector('.qt-card')), btns: [...L.querySelectorAll('.qt-btns .btn')].map(R), lbl: R(L.querySelector('.qt-lbl')), moon: R(L.querySelector('.qt-moon')), hint: R(L.querySelector('.qt-hint')), bub: R(L.querySelector('.qt-bub')), vw: innerWidth, vh: innerHeight };
   const all = [o.card, o.lbl, o.moon, o.hint, o.bub].concat(o.btns);
   o.inView = all.every(inV); o.taps = o.btns.every((b) => b && b[2] - b[0] >= 44 && b[3] - b[1] >= 44);
   o.bubClear = !o.bub || ![o.card, o.lbl, o.moon, o.hint].concat(o.btns).some((x) => hit(o.bub, x));
@@ -47,7 +56,7 @@ const QT_PACK = () => {
   const P = window.__paw, S = P.S, L = document.getElementById('qtLayer'); if (!L) return { dogs: 0 };
   const ink = (g) => { let q = null; if (!g) return q; g.querySelectorAll('path, ellipse, circle, polygon, polyline, line, rect').forEach((e) => { if (e.closest('text, defs, clipPath, mask, pattern')) return; const r = e.getBoundingClientRect(); if (!r.width || !r.height) return; q = q ? [Math.min(q[0], r.left), Math.min(q[1], r.top), Math.max(q[2], r.right), Math.max(q[3], r.bottom)] : [r.left, r.top, r.right, r.bottom]; }); return q; };
   const els = [...document.querySelectorAll('#pack > .rmdog')], dogs = els.map((g, i) => { const d = S.dogs.find((x) => x.id === g.dataset.dog), lead = d && d.id === S.activeId; return { id: g.dataset.dog, name: d && d.name, lead, z: i, sl: lead ? S.sleeping : !!(d && d.sleeping), face: lead ? 'right' : P.rm.pos(g.dataset.dog).face, b: ink(lead ? document.getElementById('dogArt') : g.querySelector('.rm-art')) }; }).filter((o) => o.b);
-  const parts = [...L.querySelectorAll('.qt-card, .qt-hint, .qt-lbl, .qt-dimb, .qt-btns .btn')].filter((e) => !e.hidden && e.getClientRects().length && getComputedStyle(e).display !== 'none').map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
+  const parts = [...L.querySelectorAll('.qt-card, .qt-hint, .qt-moon, .qt-btns .btn')].filter((e) => !e.hidden && e.getClientRects().length && getComputedStyle(e).display !== 'none').map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
   const cut = (a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])], area = (r) => Math.max(0, r[2] - r[0]) * Math.max(0, r[3] - r[1]);
   const faceOf = (o) => { const w = (o.b[2] - o.b[0]) * 0.38; return o.face === 'left' ? [o.b[0], o.b[1], o.b[0] + w, o.b[3]] : [o.b[2] - w, o.b[1], o.b[2], o.b[3]]; };
   const pairs = [], hits = [], gaps = [];
@@ -209,6 +218,11 @@ run('v235_quiet', async (t) => {
     ok(R.sleeping && R.zzz && R.pack.length && R.pack.every(Boolean), 'the dog sleeps (Zzz) and the pack is tucked in too: ' + JSON.stringify(R.pack));
     ok(R.run && R.run.len === 25 && R.run.at === 'yard' && R.run.end - R.run.id === 25 * 60000 && R.run.pz === 0, 'the run in the save: { id, len, end, at, pz } ' + JSON.stringify(R.run));
     ok(await ev(() => document.getElementById('qtBtn').hidden || getComputedStyle(document.getElementById('hud')).display === 'none'), 'no way into a second run while one is on');
+    const Sg = await ev(() => { const L = document.getElementById('qtLayer'), c = L.querySelector('.qt-card').getBoundingClientRect(), m = L.querySelector('.qt-moon').getBoundingClientRect(), a = L.querySelector('.qt-signart svg'); return { c: [c.left, c.top, c.right, c.bottom].map(Math.round), m: [m.left, m.top, m.right, m.bottom].map(Math.round), art: a && (a.getAttribute('data-qt') || (a.hasAttribute('data-qtfb') ? 'fallback' : '?')), vb: a && a.getAttribute('viewBox'), lblIn: L.querySelector('.qt-card').contains(L.querySelector('.qt-lbl')), digIn: L.querySelector('.qt-card').contains(L.querySelector('.qt-dig')), old: !!L.querySelector('.qt-card > .qt-ring'), w: innerWidth, h: innerHeight }; });
+    ok(Sg.art === 'sign' && Sg.vb === `0 0 ${Math.round((Sg.c[2] - Sg.c[0]) / 2) * 2} ${Math.round((Sg.c[3] - Sg.c[1]) / 2) * 2}` && Sg.lblIn && Sg.digIn && !Sg.old && Sg.c[0] < Sg.w / 4 && Sg.c[1] < 40 && Sg.c[3] < Sg.h / 3, 'v2.35.3 [art] the clock is the taped sign at the top left (the label and the digits on it, drawn at its own size), no ring card ' + JSON.stringify(Sg));
+    ok(Sg.m[2] > Sg.w * 0.85 && Sg.m[1] < 40, 'the moon in its ring at the top right ' + JSON.stringify(Sg.m));
+    const Mn0 = await ev(QT_MOON);
+    ok(Mn0.ok && Mn0.art === 'moonring' && Mn0.inView && Mn0.p < 0.05, '[art] the crayon ring round the moon (empty at the start), centred on the 44 px moon button, taps pass through it ' + JSON.stringify(Mn0));
     await shot('desk_run');
 
     sec('C. the hold: 3 minutes on, the stats, the game clock and potty stand still');
@@ -242,9 +256,9 @@ run('v235_quiet', async (t) => {
     await t.p.keyboard.press('j'); await t.p.keyboard.press('w'); await t.sleep(400);
     ok(await ev(() => window.__paw.qt.held() && document.getElementById('modal').hidden && window.__paw.mode === 'yard'), 'other shortcuts (j, w) are ignored during the run');
 
-    sec('C. fix round 2 (computer): the digits inside the ring, Tab stays on the screen, fully calm, no visitor, the way back from Dim');
+    sec('C. fix round 2 (computer): the digits on the sign, Tab stays on the screen, fully calm, no visitor, the way back from Dim');
     const Ik = await ev(QT_INK);
-    ok(Ik && Ik.ok, 'the digits\' ink inside the ring\'s clear radius (75 units of 240) and at least 40 px: ' + JSON.stringify(Ik));
+    ok(Ik && Ik.ok, 'v2.35.3: the digits\' ink on the sign\'s paper, under the label, at least 40 px: ' + JSON.stringify(Ik));
     const tabs = []; for (let i = 0; i < 5; i++) { await t.p.keyboard.press('Tab'); tabs.push(await ev(() => { const a = document.activeElement; return !!(a && a.closest && a.closest('#qtLayer')) ? a.className.split(' ').pop() : 'OUT:' + (a && (a.id || a.tagName)); })); }
     const Inert = await ev(() => ['view', 'hud', 'bar', 'dock'].filter((i) => document.getElementById(i).hasAttribute('inert')));
     ok(tabs.every((x) => !/^OUT/.test(x)) && new Set(tabs).size === 3 && Inert.length === 4, 'Tab goes round Moon, Pause and Wake up only; the scene, top bar, phone bar and dock are inert: ' + JSON.stringify([tabs, Inert]));
@@ -584,11 +598,15 @@ run('v235_quiet', async (t) => {
     F = await fit('#qtLayer');
     const Dg = await ev(() => { const d = document.querySelector('#qtLayer .qt-dig').getBoundingClientRect(), c = document.querySelector('#qtLayer .qt-card').getBoundingClientRect(), b = document.querySelector('#qtLayer .qt-btns').getBoundingClientRect(), h = document.querySelector('#qtLayer .qt-hint'); const hr = h ? h.getBoundingClientRect() : null; return { d: [d.left, d.top, d.right, d.bottom].map(Math.round), fs: parseFloat(getComputedStyle(document.querySelector('#qtLayer .qt-dig')).fontSize), inCard: d.left >= c.left && d.right <= c.right, apart: c.bottom <= b.top && (!hr || (hr.top >= c.bottom - 1 && hr.bottom <= b.top)), hint: h ? h.textContent : '', w: innerWidth, h: innerHeight }; });
     ok(good(F), 'the running screen: its buttons 44 px, on top, in view ' + JSON.stringify(F));
-    ok(Dg.d[0] >= 0 && Dg.d[2] <= Dg.w && Dg.d[1] >= 0 && Dg.d[3] <= Dg.h && Dg.inCard && Dg.fs >= 40 && Dg.apart, 'the digits fully in view inside the ring (' + Dg.fs + ' px), nothing overlaps the buttons ' + JSON.stringify(Dg));
-    ok(Dg.hint === 'You can lock the screen. The music plays on.' || Dg.hint === 'The music stops when the screen locks. The clock keeps going.', 'phones: the screen-lock hint under the card (v2.35.2: the one-line note where the music plays on, quiet_audio J) ' + Dg.hint);
-    const Ip = await ev(QT_INK); ok(Ip && Ip.ok, 'phones: the digits\' ink inside the ring\'s clear radius (75 units of 240) and at least 40 px: ' + JSON.stringify(Ip));
+    ok(Dg.d[0] >= 0 && Dg.d[2] <= Dg.w && Dg.d[1] >= 0 && Dg.d[3] <= Dg.h && Dg.inCard && Dg.fs >= 40 && Dg.apart, 'the digits fully in view on the sign (' + Dg.fs + ' px), nothing overlaps the buttons ' + JSON.stringify(Dg));
+    ok(Dg.hint === 'You can lock the screen. The music plays on.' || Dg.hint === 'The music stops when the screen locks. The clock keeps going.', 'phones: the screen-lock hint under the sign (v2.35.2: the one-line note where the music plays on, quiet_audio J) ' + Dg.hint);
+    const Ip = await ev(QT_INK); ok(Ip && Ip.ok && Ip.fs <= 46, 'phones: the digits\' ink on the sign\'s paper, 40 to 46 px: ' + JSON.stringify(Ip));
+    const Mp = await ev(QT_MOON); ok(Mp && Mp.ok && Mp.inView, 'phones: the ring round the moon in view, the button 44 px in its middle ' + JSON.stringify(Mp));
+    const Hn = await ev(() => { const h = document.querySelector('#qtLayer .qt-hint'), c = document.querySelector('#qtLayer .qt-card').getBoundingClientRect(); if (!h) return null; const r = h.getBoundingClientRect(), cs = getComputedStyle(h), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3; return { lines: Math.round(r.height / lh), bg: cs.backgroundColor, fs: parseFloat(cs.fontSize), under: r.top >= c.bottom - 1 && r.top - c.bottom <= 16, left: Math.abs(r.left - c.left) <= 12 }; });
+    ok(Hn && Hn.lines === 1 && Hn.fs >= 15 && /rgba\(0, 0, 0, 0\)|transparent/.test(Hn.bg) && Hn.under && Hn.left, 'v2.35.3: the note is one quiet line right under the sign (no card behind it) ' + JSON.stringify(Hn));
     await shot('phone_run');
     await adv(5 * 60000); await ev(() => window.__paw.qt.step()); await t.sleep(400);
+    const Mp1 = await ev(QT_MOON); ok(Mp1.ok && Mp.p < 0.05 && Mp1.p > Mp.p && Math.abs(Mp1.p - 0.2) < 0.02, 'the ring fills with the run: p ' + Mp.p + ' at the start, ' + Mp1.p + ' after 5 of 25 minutes ' + JSON.stringify(Mp1));
     ok(await ev(() => { const b = document.querySelector('#qtLayer .qt-bub'); if (!b) return false; const r = b.getBoundingClientRect(), c = document.querySelector('#qtLayer .qt-card').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= c.bottom - 1; }), 'the dream bubble is on screen, under the clock');
     await shot('phone_bubble');
     await t.p.click('#qtLayer .qt-dimb'); await shot('phone_dim');
@@ -628,7 +646,7 @@ run('v235_quiet', async (t) => {
     let Pt = await ev(QT_PARTS);
     ok(Pt && Pt.inView && Pt.taps && Pt.apart && !Pt.hint && Pt.card[2] <= Math.min(...Pt.btns.map((b) => b[0])) && Pt.card[0] < Pt.vw / 2, 'sideways: the clock on the left, both buttons on the right in view (44 px), no hint ' + JSON.stringify(Pt));
     ok(!!Pt.bub && Pt.bubClear, 'sideways: the dream bubble on screen, clear of the clock, the buttons and the top line ' + JSON.stringify(Pt.bub));
-    const Is = await ev(QT_INK); ok(Is && Is.ok, 'sideways: the digits inside the ring, at least 40 px ' + JSON.stringify(Is));
+    const Is = await ev(QT_INK); ok(Is && Is.ok, 'sideways: the digits on the sign, at least 40 px ' + JSON.stringify(Is));
     await shot('side_run');
     await adv(60000); await ev(() => window.__paw.qt.stop()); await t.until(() => !!document.querySelector('#modal .qt-ask'), null, 3000); await t.sleep(500);
     const Sq = await ev(() => [...document.querySelectorAll('#modal .qt-ask .foot .btn')].map((b) => { const r = b.getBoundingClientRect(); const e = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return r.bottom <= innerHeight && r.height >= 44 && !!e && (e === b || b.contains(e)); }));
@@ -655,7 +673,7 @@ run('v235_quiet', async (t) => {
     const Pt = await ev(QT_PARTS);
     ok(Pt && Pt.inView && Pt.taps && Pt.apart && !Pt.hint, 'every part in view, the buttons 44 px and apart from the clock, no hint ' + JSON.stringify(Pt));
     ok(!!Pt.bub && Pt.bubClear, 'the dream bubble on screen and clear of the clock, the buttons and the top line ' + JSON.stringify(Pt.bub));
-    const Im = await ev(QT_INK); ok(Im && Im.ok, 'the digits inside the ring, at least 40 px ' + JSON.stringify(Im));
+    const Im = await ev(QT_INK); ok(Im && Im.ok, 'the digits on the sign, at least 40 px ' + JSON.stringify(Im));
     await shot('short_run');
     await t.p.setViewportSize({ width: 1280, height: 720 }); await t.sleep(700);
     await ev(() => window.__paw.qt.end()); await endCard(); await t.sleep(400);
@@ -686,7 +704,7 @@ run('v235_quiet', async (t) => {
     const G = await ev(QT_PACK);
     ok(G.asleep && G.dogs === n, `every dog naps (${G.dogs} of ${n}), the pack in the group ${JSON.stringify(G.grp)}`);
     ok(G.inView, 'every dog drawn wholly on screen ' + JSON.stringify(G.boxes));
-    ok(G.clear, 'no dog under the clock, the hint, the label, the moon or the buttons ' + JSON.stringify(G.hits));
+    ok(G.clear, 'no dog under the sign, the note, the moon ring or the buttons ' + JSON.stringify(G.hits));
     ok(G.faces && G.most, 'no dog over another dog\'s face or most of its body ' + JSON.stringify(G.pairs));
     ok(G.near, 'one snug group: every pack dog lies within ' + G.reach + ' px of another dog ' + JSON.stringify(G.gaps));
     await shot(`pack_${where}_${n}_${w}`);

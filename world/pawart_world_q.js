@@ -386,11 +386,11 @@ function ring(o){const night=!!(o&&o.night),p=Math.max(0,Math.min(1,+(o&&o.p)||0
 /* ---------- 3b. the clock since v2.35.3 ("Ring Round Moon", owner, 10 Dec 2026): a taped paper sign and a crayon ring round the moon button ---------- */
 // the sign: w x h at 1 unit = 1 css px, so its pencil line keeps one weight at any size; ry (optional): a faint pencil rule the label sits on.
 // The paper is (4, 4)-(w-4, h-6), its shadow 4 right and 5 down; two bits of tape on the top corners. The game keeps its words inside PawArt.QT.signPad.
-const SIGN_PAD=[14,13,14,13];
+const SIGN_PAD=[14,16,14,13];// the tape reaches about 18 units down at the corners: the label starts under it
 function signArt(w,h,ry,night){const pp=RPAL[night?'night':'day'],b=mk('prop','qt:sign:'+w+'x'+h+':'+ry+':'+(night?1:0));
   b.raw(`<rect x="8" y="9" width="${w-8}" height="${h-10}" rx="16" fill="${pp.shadow}" opacity=".9"/>`,'under');
   b.sh(RR(4,4,w-8,h-10,16,3),pp.paper,{base:pp.base,hatch:0,hl:0,lw:.95,ink:pp.ink});
-  [[22,8,-.55],[w-22,8,.55]].forEach(([x,y,a])=>b.sh(rot(RR(x-15,y-5,30,10,1.5,1),a,x,y),pp.tape,{k:0,hatch:0,hl:0,lw:.5,op:.75,base:mix(pp.tape,'#FFFFFF',.5),ink:pp.ink}));
+  [[19,8,-.55],[w-19,8,.55]].forEach(([x,y,a])=>b.sh(rot(RR(x-14,y-5,28,10,1.5,1),a,x,y),pp.tape,{k:0,hatch:0,hl:0,lw:.5,op:.75,base:mix(pp.tape,'#FFFFFF',.5),ink:pp.ink}));
   if(ry>12&&ry<h-14)b.ln([[20,ry+.8],[w/2,ry-.6],[w-20,ry+.8]],{w:.8,col:mix(pp.ink,pp.paper,.45)});
   return b.svg(`0 0 ${w} ${h}`,` data-qt="sign"${night?' data-night="1"':''}`,'Quiet time sign')}
 function sign(o){const n=(v,lo,hi)=>Math.max(lo,Math.min(hi,Math.round((+v||0)/2)*2)),w=n(o&&o.w,96,640),h=n(o&&o.h,56,320),ry=o&&o.ry?n(o.ry,0,h):0,night=!!(o&&o.night);

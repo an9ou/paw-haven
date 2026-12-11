@@ -14,7 +14,7 @@
 /* v2.35.3 the clock (V235.md 10c, owner's pick C "Ring Round Moon"): a taped paper sign at the top left (.qt-card: the label small on top, the
    digits under it), the moon button in a crayon ring that fills at the top right (.qt-moon), one quiet line under the sign (.qt-hint) */
 #qtLayer .qt-top{width:100%;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;position:relative;z-index:2}
-#qtLayer .qt-card{position:relative;flex:0 1 auto;min-width:190px;max-width:min(380px,calc(100% - 106px));box-sizing:border-box;padding:13px 18px 15px;
+#qtLayer .qt-card{position:relative;flex:0 1 auto;min-width:190px;max-width:min(380px,calc(100% - 106px));box-sizing:border-box;padding:17px 18px 15px;
   display:flex;flex-direction:column;align-items:center;text-align:center}
 #qtLayer .qt-signart{position:absolute;inset:0;pointer-events:none}
 #qtLayer .qt-signart svg{width:100%;height:100%;display:block;overflow:visible}
@@ -23,6 +23,7 @@
 #qtLayer .qt-dig{position:relative;font-family:var(--font-hand);font-weight:700;font-size:60px;line-height:1;font-variant-numeric:tabular-nums;
   letter-spacing:1px;color:var(--ink);white-space:nowrap;margin-top:3px}
 #qtLayer .qt-pz{position:relative;font-size:16px;font-weight:700;line-height:1.2;margin-top:2px}
+html:lang(th) #qtLayer .qt-dig{line-height:1!important} /* digits only: the Thai line height (50_i18n.css) would make the sign tall */
 #qtLayer.paused .qt-dig{color:var(--muted,#7A6A62)} /* paused: the digits rest a little lighter, "Paused" under them */
 #qtLayer .qt-moon{position:relative;flex:none;width:96px;height:96px;display:grid;place-items:center}
 #qtLayer .qt-ring{position:absolute;inset:0;pointer-events:none}
@@ -55,7 +56,7 @@ html[data-motion="off"] #qtLayer .qt-bub{animation:qtFade .8s ease both}
 #qtLayer.dim .qt-undim{display:block}
 /* phones (360 x 640 first) */
 html[data-layout="phone"] #qtLayer{padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));gap:4px}
-html[data-layout="phone"] #qtLayer .qt-card{min-width:158px;max-width:calc(100% - 94px);padding:12px 15px 14px}
+html[data-layout="phone"] #qtLayer .qt-card{min-width:158px;max-width:calc(100% - 94px);padding:16px 15px 14px}
 html[data-layout="phone"] #qtLayer .qt-lbl{font-size:18px}
 html[data-layout="phone"] #qtLayer .qt-dig{font-size:44px;margin-top:2px}
 html[data-layout="phone"] #qtLayer .qt-pz{font-size:15px}
