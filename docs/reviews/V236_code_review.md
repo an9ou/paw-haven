@@ -35,8 +35,19 @@ No must-fix. Ten should-fix findings, all fixed; two of the three nice-to-haves 
 
 `dw.held`, `dw.draft_back`, `dw.over_q`, `dw.pick_other`, `dw.over_yes`. No existing English text changed.
 
+## From the translation round (part D)
+
+| Finding | What was done |
+|---|---|
+| `dw.l_text` called Gerald a goose; he is a duck everywhere else | The English says "duck" (the one existing English text changed; the translations already say duck). |
+| The suite's word check read the Spanish "Sello" as "sell" and ICU arguments (`{breed, select, ...}`) as the banned verb | The check takes out every argument's name and type first (the texts inside a plural or select stay) and tests whole words, both edges. |
+| The tool labels under the canvas touched the bottom edge of their buttons | 6 px under the label (phones: a 24 px icon in a 52 px button); a P row checks the room in every tool. |
+
 ## Checks run
 
-`v236_draw`, `smoke`, `promo`, `sec_client`, `share_dog`, `wardrobe_tidy`, `i18n`, `copy`, `v219_friends`, `v233_helps`, `v230_together`
-(one at a time); screenshots of the code sheet (11- and 42-character codes) and the share sheet at 360 x 640, and the drawing screen at
-1280 x 720. Results are in the branch's report.
+One suite at a time on a busy machine. `v236_draw` 151 (then again with the translation-round rows), `smoke` 35, `promo` 90,
+`sec_client` 70, `share_dog` 60, `wardrobe_tidy` 65, `v230_together` 88, `i18n`, `copy`: all pass. `v211_cards` and `v219_friends`:
+the one row each that waits for the Worker lists (part C) fails as expected. `v219_friends` also ran past the runner's watchdog twice under
+the load (different rows each time) and was run again on its own. `v233_helps`: one row ("arrays are cut to their caps", guests) fails
+because its planted guests carry no id, which the save cleaning of the 2 Dec security round drops; not touched here.
+Screenshots: the code sheet with an 11- and a 42-character code and the share sheet at 360 x 640, the drawing screen at 1280 x 720.

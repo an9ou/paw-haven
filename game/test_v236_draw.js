@@ -18,7 +18,9 @@ const ROOT = path.join(__dirname, '..');
 const SHOTS = process.env.DW_SHOTS || null;
 const PREFS = { dwTest: true };
 const BAD = /\berror|invalid|wrong|\bfail|delete|\bonly\b/i; // V236.md 0.1
-const BANNED = /\bbreed(s|ing|er)?\b|\bstud\b|\bsell|\bsold\b|nintendo|pok[eé]mon|animal crossing/i; // V236.md 0.6 ({breed} placeholders are taken out first)
+const BANNED = /\bbreed(s|ing|er)?\b|\bstud\b|\bsell(s|ing|er)?\b|\bsold\b|\bnintendo\b|\bpok[eé]mon\b|\banimal crossing\b/i; // V236.md 0.6: words, both edges (so the Spanish "Sello" is a stamp); the {...} arguments are taken out first
+// an ICU argument's name and type ({breed}, {breed, select, ...}, {n, plural, ...}) are not words: taken out, the texts inside a plural or select stay
+const ARGS = (v) => String(v).replace(/\{\s*[A-Za-z_]\w*\s*(?:,\s*(?:plural|select|selectordinal|number|date|time)\s*,?)?/g, '{');
 const HEART = ['55555555', '52255225', '52222225', '52222225', '55222255', '55522555', '55555555', '55555555'].join('');
 
 function wordsNode() {
@@ -28,7 +30,7 @@ function wordsNode() {
     let J = {}; try { J = JSON.parse(fs.readFileSync(path.join(I, f), 'utf8')); } catch (e) { out.fails.push(f + ' does not parse'); return; }
     Object.keys(J).forEach((k) => {
       if (!/^dw\.|^nw\.v236\.|^data\.[a-z_]+\.doodle_(bandana|flag)\./.test(k)) return; out.n++;
-      const v = String(J[k]).replace(/\{[a-z_]+\}/g, '');
+      const v = ARGS(J[k]);
       if (f === 'en.json' && BAD.test(v)) out.fails.push(f + ' ' + k + ': ' + v.slice(0, 60));
       if (BANNED.test(v)) out.fails.push(f + ' ' + k + ' (banned word): ' + v.slice(0, 60));
     });
@@ -398,6 +400,7 @@ run('v236_draw', async (t) => {
   // code review 2: gift codes that start with DRAW go on to the gift code path untouched; a typo'd DRAW- code stays here with the kind line
   const EP = await ev(() => { const P = window.__paw; return ['DRAWDAY', 'DRAW2027', 'drawing-gift', 'DOGGO-IG', 'DRAW-23RW-SJMR-Z4B'].map((c) => P.dw.promo(c)); });
   ok(EP.join() === 'false,false,false,false,true', 'DRAWDAY, DRAW2027, drawing-gift and DOGGO-IG are left to the gift codes, DRAW-... is a drawing (even one that does not read): ' + EP.join());
+  ok(await t.until(() => !!document.querySelector('#modal .dw-codepop') && document.getElementById('dwLine').textContent.startsWith('Hmm'), null, 4000), 'the DRAW-... code that does not read opens the code sheet with the kind line');
   await closeAll();
   const n1req = await ev(() => window.__dwReq.length);
   await ev(() => window.__paw.pm.open()); await t.until(() => !!document.getElementById('pmCode'), null, 3000);
@@ -566,15 +569,17 @@ run('v236_draw', async (t) => {
   ok(await ev(() => { const t = [...document.querySelectorAll('#modal .dw-tile')].map((x) => x.getBoundingClientRect()); return t.length === 8 && Math.abs(t[0].top - t[3].top) < 2 && t[4].top > t[0].bottom; }), 'phone: the 8 pages are 4 a row');
   await t.p.click('#modal [data-dwpage="0"]'); await t.until(() => !!document.querySelector('#modal .dw-menupop'), null, 3000); await shot('P_menu');
   fp = await FIT(); ok(!fp.underBar && fp.inView && !fp.small.length && !fp.clip.length && !fp.hscroll, 'the page menu fits (two dogs): ' + JSON.stringify(fp));
-  await t.p.click('#dwRedraw'); await t.until(() => !!document.querySelector('#modal .dw-drawpop'), null, 3000); await t.sleep(300); await shot('P_draw');
+  await t.p.click('#dwRedraw'); await t.until(() => !!document.querySelector('#modal .dw-drawpop'), null, 3000); await t.sleep(900); await shot('P_draw'); // the sheet's pop-in has settled (a busy machine)
   const PD = await ev(() => {
     const can = document.getElementById('dwCan').getBoundingClientRect(), cr = [...document.querySelectorAll('#dwPal [data-dwcr]')].map((b) => b.getBoundingClientRect());
     const inV = (r) => r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
     const btns = [...document.querySelectorAll('#modal .panel button')].filter((b) => b.getClientRects().length);
-    return { side: Math.round(can.width), canIn: inV(can), crIn: cr.length === 8 && cr.every(inV), small: btns.filter((b) => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44; }).map((b) => b.className + ' ' + Math.round(b.getBoundingClientRect().width) + 'x' + Math.round(b.getBoundingClientRect().height)), allIn: btns.every((b) => inV(b.getBoundingClientRect())), bar: getComputedStyle(document.getElementById('bar')).display };
+    return { side: Math.round(can.width), canIn: inV(can), crIn: cr.length === 8 && cr.every(inV), small: btns.filter((b) => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44; }).map((b) => b.className + ' ' + Math.round(b.getBoundingClientRect().width) + 'x' + Math.round(b.getBoundingClientRect().height)), allIn: btns.every((b) => inV(b.getBoundingClientRect())), bar: getComputedStyle(document.getElementById('bar')).display,
+      room: [...document.querySelectorAll('.dw-tools .dw-tool')].map((b) => { const l = b.querySelector('.dw-tl').getBoundingClientRect(), r = b.getBoundingClientRect(); return Math.round(r.bottom - l.bottom); }) };
   });
-  ok(PD.canIn && PD.crIn && PD.side >= 260 && PD.allIn && !PD.small.length, 'the drawing screen: the canvas (' + PD.side + ' px) and all 8 crayons fully in view, every button in view and 44 px or more: ' + JSON.stringify(PD.small));
+  ok(PD.canIn && PD.crIn && PD.side >= 260 && PD.allIn && !PD.small.length, 'the drawing screen: the canvas (' + PD.side + ' px) and all 8 crayons fully in view, every button in view and 44 px or more: ' + JSON.stringify([PD.small, PD.canIn, PD.crIn, PD.allIn]));
   ok(PD.bar === 'none', 'the phone bar steps aside while drawing (nothing under it)');
+  ok(PD.room.length === 5 && PD.room.every((g) => g >= 4), 'the tool labels keep a few px from the bottom edge of their buttons: ' + PD.room.join());
   // a finger drag on the phone (touch): the pointer events paint
   const pb = await t.p.locator('#dwCan').boundingBox();
   await ev(() => { window.__paw.dw.pick(4); }); await t.p.touchscreen.tap(pb.x + pb.width * 0.95, pb.y + pb.height * 0.95);

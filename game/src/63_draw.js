@@ -653,7 +653,7 @@ function dwLetter(force) {
   if (force && Array.isArray(S.mail)) { const k = S.mail.findIndex((m) => m && m.id === 'dw_crayons'); if (k >= 0) S.mail.splice(k, 1); }
   S.dw.gift = ''; dwGiveBlanks(); S.dw.gift = jstISO(); markDirty();
   mailPush({ kind: 'news', id: 'dw_crayons', from: tt('dd.news_from', 'Gerald'), title: tt('dw.l_title', 'Crayons for you'),
-    text: tt('dw.l_text', 'Dear friend,\nI found a box of crayons in the post office, far too many for one goose. Here is a Doodle Bandana and a Doodle Flag for {name}, both blank and waiting for your drawing.\nOpen the Sketchbook from the Wardrobe or with the button below. Every drawing gets its own code, so a friend can type it and see it too.\nWith a happy waddle,\nGerald', { name: NAME() }) });
+    text: tt('dw.l_text', 'Dear friend,\nI found a box of crayons in the post office, far too many for one duck. Here is a Doodle Bandana and a Doodle Flag for {name}, both blank and waiting for your drawing.\nOpen the Sketchbook from the Wardrobe or with the button below. Every drawing gets its own code, so a friend can type it and see it too.\nWith a happy waddle,\nGerald', { name: NAME() }) });
   DRW.letters++; saveNow(); return true;
 }
 // the letter's button (07b_mailbox.js letterBody)
