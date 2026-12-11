@@ -9164,6 +9164,8 @@
  "qt.label": "Temps calme · {n} min",
  "qt.lead": "{name} fait la sieste à côté de toi pendant que tu étudies ou travailles. De la musique, une horloge, et rien d'autre.",
  "qt.left": "Encore {time}",
+ "qt.loop": "Musique écran verrouillé",
+ "qt.loop_sub": "Même quand ton téléphone est en silencieux.",
  "qt.menu": "Temps calme",
  "qt.min": "{n} min",
  "qt.mins": "{m} min",

@@ -9164,6 +9164,8 @@
  "qt.label": "Waktu Tenang · {n} mnt",
  "qt.lead": "{name} tidur siang di sampingmu saat kamu belajar atau bekerja. Ada musik, ada jam, semuanya tenang.",
  "qt.left": "Sisa {time}",
+ "qt.loop": "Musik saat layar dikunci",
+ "qt.loop_sub": "Tetap jalan meski ponsel dalam mode senyap.",
  "qt.menu": "Waktu Tenang",
  "qt.min": "{n} mnt",
  "qt.mins": "{m} mnt",

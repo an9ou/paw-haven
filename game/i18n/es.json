@@ -9164,6 +9164,8 @@
  "qt.label": "Rato tranquilo · {n} min",
  "qt.lead": "{name} duerme la siesta a tu lado mientras estudias o trabajas. Música, un reloj y nada más.",
  "qt.left": "Quedan {time}",
+ "qt.loop": "Música con pantalla bloqueada",
+ "qt.loop_sub": "También suena con el móvil en silencio.",
  "qt.menu": "Rato tranquilo",
  "qt.min": "{n} min",
  "qt.mins": "{m} min",
