@@ -18,6 +18,10 @@
 .dw-pn{position:absolute;left:4px;bottom:1px;font-family:var(--font-hand);font-size:15px;line-height:1;color:var(--muted);background:#FFFBF3;border-radius:6px;padding:1px 3px}
 .dw-short{margin:0;text-align:center;color:var(--muted)}
 .dw-pickpop .dw-ask{margin:0 0 4px;text-align:center;font-size:19px}
+.dw-askpick{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:440px;margin:0 auto}
+.dw-askpick .dw-pic{width:120px;height:120px;transform:rotate(-2deg)}
+.dw-askpick .dw-ask{text-align:center}
+.dw-askpick .dw-askrow{width:100%}
 
 /* ---- the page menu ---- */
 .dw-menu{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 20px;align-items:start}
@@ -62,7 +66,7 @@
 .dw-st[aria-pressed="true"]{background:var(--w-yellow,#FFE3A1)}
 .dw-stback svg{width:22px;height:42px}
 .dw-tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.dw-tool{min-height:54px;min-width:44px;padding:3px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:15px;line-height:1.05}
+.dw-tool{min-height:54px;min-width:44px;padding:3px 2px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:15px;line-height:1.05}
 .dw-tool[aria-pressed="true"]{background:var(--w-yellow,#FFE3A1);box-shadow:inset 0 -4px 0 rgba(242,193,78,.55)}
 .dw-tool[disabled]{opacity:.45}
 .dw-tic{width:28px;height:28px;display:block}
@@ -75,7 +79,7 @@
 /* ---- the code sheet ---- */
 .dw-codebox{display:flex;flex-direction:column;gap:8px}
 .dw-frow{display:flex;gap:8px;align-items:stretch}
-.dw-field{flex:1 1 auto;min-width:0;min-height:50px;padding:6px 12px;border:2.4px solid var(--ink);border-radius:14px 10px 16px 9px;background:#fff;font:700 19px/1.2 'DD Code','Verdana',sans-serif;letter-spacing:.4px;color:var(--ink);text-transform:uppercase}
+.dw-field{flex:1 1 auto;min-width:0;min-height:50px;padding:10px 12px;resize:none;overflow:hidden;display:block;overflow-wrap:anywhere;word-break:break-all;white-space:pre-wrap;box-sizing:border-box;border:2.4px solid var(--ink);border-radius:14px 10px 16px 9px;background:#fff;font:700 19px/1.2 'DD Code','Verdana',sans-serif;letter-spacing:.4px;color:var(--ink);text-transform:uppercase}
 .dw-field::placeholder{color:#B9A99C;text-transform:none}
 .dw-paste{min-height:50px;flex:none}
 .dw-line{margin:0;min-height:1.3em;color:var(--muted);text-align:center}
@@ -111,7 +115,8 @@ html[data-layout="phone"] .dw-crayons,html[data-layout="phone"] .dw-stamps{grid-
 html[data-layout="phone"] .dw-stamps{grid-template-columns:repeat(5,minmax(0,1fr))}
 html[data-layout="phone"] .dw-cr{min-height:58px}
 html[data-layout="phone"] .dw-cr svg{width:28px;height:52px}
-html[data-layout="phone"] .dw-tool{min-height:50px}
+html[data-layout="phone"] .dw-tool{min-height:52px;padding:4px 2px 6px;gap:2px} /* the label keeps a few px from the bottom edge (translation review) */
+html[data-layout="phone"] .dw-tic{width:24px;height:24px}
 html[data-layout="phone"] #stage.dw-on #bar{display:none}
 html[data-layout="phone"] #stage.dw-on #modal{bottom:0}
 html[data-layout="phone"] #stage.dw-on #modal .panel.dw-drawpop{max-height:100%;height:100%;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
@@ -119,7 +124,19 @@ html[data-layout="phone"] #modal .panel.dw-drawpop .panel-body{overflow-x:hidden
 html[data-layout="phone"] #modal .panel.dw-drawpop > h2{margin-top:4px}
 html[data-layout="phone"] #modal .panel.dw-drawpop .foot{gap:10px}
 html[data-layout="phone"] #modal .panel.dw-drawpop .foot .btn{flex:1 1 0}
-html[data-layout="phone"] .dw-stage{width:100%}
-html[data-layout="phone"] .dw-crow .btn{flex:1 1 120px}
+html[data-layout="phone"] .dw-stage{width:100%;aspect-ratio:16/9}
+html[data-layout="phone"] .dw-sw{width:62px;height:62px;padding:4px;left:8px;top:8px}
+html[data-layout="phone"] .dw-sw .dw-pic{width:62px;height:62px}
+html[data-layout="phone"] .dw-codebox{gap:6px}
+html[data-layout="phone"] .dw-field{font-size:17px;letter-spacing:.2px;padding:9px 10px}
+html[data-layout="phone"] .dw-paste{padding-left:10px;padding-right:10px}
+html[data-layout="phone"] .dw-lead{font-size:15px;margin:0 2px}
+html[data-layout="phone"] .dw-crow{gap:6px}
+html[data-layout="phone"] .dw-crow .btn{flex:1 1 0;min-width:0;padding-left:6px;padding-right:6px;font-size:16px;line-height:1.1}
+/* the share sheet with Show the code (58_share.js adds .sh-dwpop): a smaller preview and the switches side by side, so the note stays above the footer */
+html[data-layout="phone"] .sh-dwpop .sh-prev{height:min(34vh,280px)}
+html[data-layout="phone"] .sh-dwpop .sh-prev[data-size="story"]{height:min(36vh,300px)}
+html[data-layout="phone"] .sh-dwpop .sh-opts{gap:6px 8px}
+html[data-layout="phone"] .sh-dwpop .sh-side{gap:8px}
 @media (prefers-reduced-motion:reduce){.dw-cr svg{transition:none}}
 html[data-motion="off"] .dw-cr svg{transition:none}

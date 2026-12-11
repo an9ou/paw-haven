@@ -24,7 +24,7 @@ function rsKeyboard(p) {
     if (!p.isConnected) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); return; }
     const kb = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop));
     p.style.setProperty('--rs-kb', kb + 'px');
-    const f = document.activeElement; if (!f || !p.contains(f) || !f.matches('input')) return;
+    const f = document.activeElement; if (!f || !p.contains(f) || !f.matches('input, textarea')) return;
     const r = f.getBoundingClientRect(), top = vv.offsetTop + 8, bottom = vv.offsetTop + vv.height - 12;
     if (r.top >= top && r.bottom <= bottom) return;
     let s = f.parentElement; while (s && s !== p.parentElement && !(s.scrollHeight > s.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement;

@@ -39,6 +39,70 @@ NAMES = {x['n']: x for x in ITEMS['items']}
 TREATS = set(ITEMS['treats'])
 ALPH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' # no 0 O 1 I L
 def key(s): return re.sub(r'[\s\-_.]', '', s).upper()
+# v2.36 Draw your own: the game's Have a code? box opens drawing codes itself (game/src/63_draw.js dwRead, dwPromoCatch), so a gift code must never read
+# as one: not DRAW followed by a dash or space, and not a text that dwRead opens (the same reading, ported: whole text, then DRAW- tokens; canonical v1 codes)
+import unicodedata
+DW_ALPH = '023456789ABCDEFGHJKMNPQRSTUVWXYZ'
+DW_LENS = (4, 11, 18, 19, 23, 32, 42)
+DW_SEP = r'[\s\-_.\u2010-\u2015\u2212\u30fc\u30fb\uff0d]'
+def dw_fnv(b):
+    h = 0x811c9dc5
+    for i in range(0, len(b), 8):
+        h ^= int((b[i:i + 8] + '0000000')[:8], 2); h = (h * 0x01000193) & 0xFFFFFFFF
+    return h
+def dw_enc(cells, it):
+    c = [int(x) for x in cells]
+    mir = all(c[y * 8 + x] == c[y * 8 + 7 - x] for y in range(8) for x in range(4))
+    used = sorted(set(c)); mode = 3 if len(used) == 1 else 0 if len(used) <= 2 else 1 if len(used) <= 4 else 2
+    want = [2, 4, 8, 1][mode]; pal = list(range(8)) if mode == 2 else list(used)
+    k = 0
+    while len(pal) < want:
+        if k not in pal: pal.append(k)
+        k += 1
+    pal.sort(); per = [1, 2, 3, 0][mode]
+    s = '00' + format(it, '02b') + ('1' if mir else '0') + format(mode, '02b')
+    if mode != 2: s += ''.join(format(p, '03b') for p in pal)
+    if per: s += ''.join(format(pal.index(c[y * 8 + x]), '0%db' % per) for y in range(8) for x in range(4 if mir else 8))
+    s += format(dw_fnv(s) & 1023, '010b')
+    while len(s) % 5: s += '0'
+    return ''.join(DW_ALPH[int(s[i:i + 5], 2)] for i in range(0, len(s), 5))
+def dw_dec(code):
+    if len(code) not in DW_LENS or any(ch not in DW_ALPH for ch in code): return None
+    b = ''.join(format(DW_ALPH.index(ch), '05b') for ch in code)
+    rd = lambda at, n: int(b[at:at + n], 2)
+    if rd(0, 2) != 0: return None
+    mir = b[4] == '1'; mode = rd(5, 2); paln = [2, 4, 0, 1][mode]; per = [1, 2, 3, 0][mode]
+    ncell = (32 if mir else 64) if per else 0
+    if len(code) != -(-(7 + paln * 3 + ncell * per + 10) // 5): return None
+    at = 7; pal = []
+    for _ in range(paln):
+        v = rd(at, 3); at += 3
+        if pal and v <= pal[-1]: return None
+        pal.append(v)
+    look = list(range(8)) if mode == 2 else pal; c = [0] * 64
+    if mode == 3: c = [pal[0]] * 64
+    else:
+        for y in range(8):
+            for x in range(4 if mir else 8):
+                v = rd(at, per); at += per
+                if v >= len(look): return None
+                c[y * 8 + x] = look[v]
+                if mir: c[y * 8 + 7 - x] = look[v]
+    if (dw_fnv(b[:at]) & 1023) != rd(at, 10) or '1' in b[at + 10:]: return None
+    cells = ''.join(str(x) for x in c)
+    return cells if dw_enc(cells, rd(2, 2)) == code else None
+def dw_reads(text):
+    t = unicodedata.normalize('NFKC', text[:200])
+    m = re.search(r'draw=([^&\s#]*)', t, re.I)
+    cands = []
+    w = m.group(1) if m else t
+    w = re.sub(DW_SEP, '', w.upper()).replace('O', '0')
+    cands.append(w[4:] if w.startswith('DRAW') else w)
+    if not m:
+        for x in re.finditer(r'(?:^|[^0-9A-Za-z])DRAW[\s\-_.:]*([0-9A-Za-z]+(?:[\-_.][0-9A-Za-z]+)*)', t, re.I):
+            cands.append(re.sub(DW_SEP, '', x.group(1).upper()).replace('O', '0'))
+    return any(dw_dec(c) for c in cands)
+def dw_like(s): return bool(re.match(r'\s*DRAW[\s\-_.]', s, re.I)) or 'draw=' in s.lower() or dw_reads(s)
 def code_ok(s):
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9 -]{2,46}[A-Za-z0-9]', s or ''): die('a code is 4-40 letters and digits (dashes and spaces allowed between): ' + repr(s))
     k = key(s)
@@ -100,6 +164,7 @@ now = int(time.time() * 1000)
 if cmd == 'create':
     if len(a) < 2: die('create <CODE> [reward] [--from] [--to] [--cap] [--note]')
     k = code_ok(a[1]); o = opts(a[2:], ['items', 'coins', 'treats', 'from', 'to', 'cap', 'group', 'note'])
+    if dw_like(a[1]): die('this code would open as a drawing code in the game (DRAW- and drawing codes are kept for Draw your own): pick another code')
     grp = None
     if 'group' in o:
         grp = o['group'].strip().upper()
@@ -115,11 +180,14 @@ elif cmd == 'batch':
     if len(a) < 3: die('batch <PREFIX> <count> [reward] [--from] [--to] [--note]')
     p = a[1].strip().upper()
     if not re.fullmatch(r'[A-Z0-9]{2,12}', p): die('a batch PREFIX is 2-12 letters and digits')
+    if p == 'DRAW': die('the PREFIX DRAW is kept for drawing codes (Draw your own): pick another PREFIX')
     if not re.fullmatch(r'\d{1,4}', a[2]) or not 1 <= int(a[2]) <= 2000: die('count is 1-2000')
     n = int(a[2]); o = opts(a[3:], ['items', 'coins', 'treats', 'from', 'to', 'note'])
     rw = reward(o); f, t = window(o); nt = note(o)
     codes = set()
-    while len(codes) < n: codes.add(p + '-' + ''.join(secrets.choice(ALPH) for _ in range(4)) + '-' + ''.join(secrets.choice(ALPH) for _ in range(4)))
+    while len(codes) < n:
+        c = p + '-' + ''.join(secrets.choice(ALPH) for _ in range(4)) + '-' + ''.join(secrets.choice(ALPH) for _ in range(4))
+        if not dw_like(c): codes.add(c) # never one the game would open as a drawing code
     codes = sorted(codes)
     open(work + '/codes.txt', 'w').write('\n'.join(codes) + '\n')
     # the batch id: PREFIX and the Japan day it is made (a later batch of the same PREFIX is another batch: its players may use one code of it too)

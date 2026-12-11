@@ -160,7 +160,7 @@ const shDownloadOK = () => SH.force !== 'nodownload' && !(typeof clArtifact === 
 async function shDeliver(blob, d, text) {
   const file = new File([blob], shFileName(d), { type: 'image/png' });
   if (SH.force !== 'none' && navigator.share && navigator.canShare) {
-    const full = text ? { files: [file], text } : { files: [file], text: tt('sh.share_text', 'My dog in Doodle Doggo!'), url: SH_SITE }; // v2.36: a page's own words and link (63_draw.js dwShareText)
+    const full = text ? { files: [file], text } : { files: [file], text: tt('sh.share_text', 'My dog in Doodle Doggo!'), url: SH_SITE }; // v2.36: a page's own words and link (63_draw.js dwShareTextOf: '' with Show the code off)
     let data = null; try { data = navigator.canShare(full) ? full : navigator.canShare({ files: [file] }) ? { files: [file] } : null; } catch (e) { data = null; }
     if (data) { try { await navigator.share(data); return 'share'; } catch (e) { if (e && e.name === 'AbortError') return null; } } // closed the share sheet: nothing more. Blocked (an iframe): the download
   }
@@ -207,7 +207,7 @@ function shareDog(opts) {
   const p = openModal(esc(tt('sh.title', 'Share my dog')), `<div class="sh"><div class="sh-prev" data-size="${shSize()}" aria-busy="true"><span class="sh-wait">${esc(tt('sh.drawing', 'Drawing your picture...'))}</span></div>`
     + `<div class="sh-side">${shOptsHTML(!!o.dw)}<p class="small sh-note">${esc(tt('sh.note', 'The picture is made on your device. Your dog\'s name is on it only if you turn it on.'))}</p></div></div>`,
   { cls: 'sh-pop', foot: `${back ? `<button class="btn" type="button" id="shBack">${esc(tt('sh.back', 'Back'))}</button>` : ''}<button class="btn yes big" type="button" id="shGo" aria-disabled="true"><span class="sh-ic">${shIcon()}</span>${esc(tt('sh.share', 'Share'))}</button>` });
-  p.dataset.shFrom = o.from;
+  p.dataset.shFrom = o.from; if (o.dw) p.classList.add('sh-dwpop'); // v2.36: the sheet with Show the code (66_draw.css)
   const rec = { o, blob: null, url: '', size: '', name: false }; SH.rec = rec;
   const bk = $('#shBack', p); if (bk) bk.onclick = () => { SFX.click(); closeModal(); setTimeout(back, 40); };
   p.querySelectorAll('[data-shsize]').forEach((b) => { b.onclick = () => { if (shSize() === b.dataset.shsize) return; SFX.click(); prefs.shSize = b.dataset.shsize; savePrefs(); p.querySelectorAll('[data-shsize]').forEach((x) => x.setAttribute('aria-pressed', x === b)); shRedraw(p); }; });
@@ -218,7 +218,7 @@ function shareDog(opts) {
     if (go.getAttribute('aria-disabled') === 'true' || !rec.blob || SH.busy) return;
     SH.busy = true;
     try {
-      const how = await shDeliver(rec.blob, d, o.dw && typeof dwShareText === 'function' && S.dw && S.dw.pg[o.dw.page] ? dwShareText(dwEnc(S.dw.pg[o.dw.page].c, S.dw.pg[o.dw.page].k)) : ''); SH.how = how || '';
+      const how = await shDeliver(rec.blob, d, o.dw && typeof dwShareTextOf === 'function' ? dwShareTextOf(o.dw.page) : ''); SH.how = how || '';
       if ((how === 'share' || how === 'download') && S.st) { S.st.pc = (S.st.pc || 0) + 1; markDirty(); } // the v2.28 postcard count (S.st.pc) counts the shared pictures too
       if (how === 'download') toast(tt('sh.saved', 'Picture saved. Look in your downloads.'), 'good');
       else if (how === 'share') SFX.boop(760);
