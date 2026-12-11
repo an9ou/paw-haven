@@ -51,7 +51,9 @@ const QT_PARTS = () => {
   return o;
 };
 // N: the pack during a run. Each dog's drawing (its ink, without the sleep pose's "z Z", screen px), in the order drawn (later = on top). A dog's
-// face: the QT_FACE_T of its drawing on the side it faces. No dog drawn over the face of a dog under it, or over more than QT_MOST of the smaller one
+// face: the QT_FACE_T of its drawing on the side it faces. No dog drawn over the face of a dog under it, or over more than QT_MOST of the smaller one.
+// v2.35.2 review: no pack dog more than a quarter covered by a thing drawn in front of it (a floor prop after it in #pack, such as the dog house, a
+// bush or the mailbox, or the house's front layer #hoFrontG, the leader's bed lip), and no pack dog over a sleepover guest or its tag (guests)
 const QT_PACK = () => {
   const P = window.__paw, S = P.S, L = document.getElementById('qtLayer'); if (!L) return { dogs: 0 };
   const ink = (g) => { let q = null; if (!g) return q; g.querySelectorAll('path, ellipse, circle, polygon, polyline, line, rect').forEach((e) => { if (e.closest('text, defs, clipPath, mask, pattern')) return; const r = e.getBoundingClientRect(); if (!r.width || !r.height) return; q = q ? [Math.min(q[0], r.left), Math.min(q[1], r.top), Math.max(q[2], r.right), Math.max(q[3], r.bottom)] : [r.left, r.top, r.right, r.bottom]; }); return q; };
@@ -64,8 +66,13 @@ const QT_PACK = () => {
   dogs.filter((o) => !o.lead).forEach((o) => parts.forEach((p) => { if (area(cut(o.b, p)) > 0) hits.push([o.name, p.map(Math.round)]); }));
   const gap = (a, b) => Math.max(0, b.b[0] - a.b[2], a.b[0] - b.b[2], b.b[1] - a.b[3], a.b[1] - b.b[3]);
   dogs.filter((o) => !o.lead).forEach((o) => gaps.push([o.name, Math.round(Math.min(...dogs.filter((x) => x !== o).map((x) => gap(o, x))))]));
-  const grp = P.qt.grp(), reach = 26;
-  return { dogs: dogs.length, asleep: dogs.every((o) => o.sl) && !!grp && Object.keys(grp.at).length === dogs.length - 1, grp: grp && { n: Object.keys(grp.at).length, cam: grp.cam }, inView: dogs.every((o) => o.b[0] >= -1 && o.b[1] >= -1 && o.b[2] <= innerWidth + 1 && o.b[3] <= innerHeight + 1),
+  const grp = P.qt.grp(), reach = 26, cover = [];
+  const fronts = [...document.querySelectorAll('#hoFrontG > *')].filter((e) => e.getClientRects().length && getComputedStyle(e).display !== 'none').map((e) => ({ e, b: ink(e), all: true }));
+  const props = [...document.querySelectorAll('#pack > .gr-prop')].map((e) => ({ e, b: ink(e), all: false })).concat(fronts).filter((p) => p.b);
+  dogs.filter((o) => !o.lead).forEach((o) => { const g = els.find((e) => e.dataset.dog === o.id); let m = 0, by = ''; props.forEach((p) => { if (!p.all && !(g.compareDocumentPosition(p.e) & Node.DOCUMENT_POSITION_FOLLOWING)) return; const f = area(cut(o.b, p.b)) / area(o.b); if (f > m) { m = f; by = p.e.dataset.prop || p.e.id || p.e.getAttribute('class'); } }); cover.push([o.name, Math.round(100 * m), by]); });
+  const gs = [...document.querySelectorAll('#hpGuests .hp-guest, #hpTags .sl-tag')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map((e) => ink(e) || (() => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })()), onGuest = [];
+  dogs.filter((o) => !o.lead).forEach((o) => gs.forEach((q, i) => { const f = area(cut(o.b, q)) / Math.min(area(o.b), area(q)); if (f > 0.08) onGuest.push([o.name, i, Math.round(100 * f)]); }));
+  return { dogs: dogs.length, cover, props: cover.every((c) => c[1] <= 25), guests: !onGuest.length, onGuest, nGuests: gs.length, asleep: dogs.every((o) => o.sl) && !!grp && Object.keys(grp.at).length === dogs.length - 1, grp: grp && { n: Object.keys(grp.at).length, cam: grp.cam }, inView: dogs.every((o) => o.b[0] >= -1 && o.b[1] >= -1 && o.b[2] <= innerWidth + 1 && o.b[3] <= innerHeight + 1),
     clear: !hits.length, hits, faces: pairs.every((p) => p.face <= 6), most: pairs.every((p) => p.body <= 35), pairs, near: gaps.every((g) => g[1] <= reach), reach, gaps, boxes: dogs.map((o) => [o.name].concat(o.b.map(Math.round))) };
 };
 // the end card: the dream (or the head) and the small ring side by side, never one over the other, both inside the sheet
@@ -406,8 +413,10 @@ run('v235_quiet', async (t) => {
     const g0 = JSON.parse(json).gameMin;
     await t.ctx.close(); await t.mk({ prefs: PREFS, storage: { pawhaven_proto_v1: json } }); await t.p.goto(URL); await t.p.waitForSelector('#tContinue'); await t.p.click('#tContinue'); await t.untilMode('yard'); t.p.on('pageerror', (e) => errs.push(e.message)); await hook();
     ok(await t.until(() => window.__paw.qt.held(), null, 4000), 'after the reload the run is back on screen');
-    const R = await ev(() => ({ left: window.__paw.qt.left(), dig: document.querySelector('#qtLayer .qt-dig').textContent, st: window.__paw.S.dog.stats, g: window.__paw.S.gameMin }));
-    ok(Math.abs(R.left - 10 * 60000) <= 2500 && /^(10:00|09:5\d)$/.test(R.dig), '10:00 left (+-2 s): ' + R.dig);
+    const R = await ev(() => ({ left: window.__paw.qt.left(), dig: document.querySelector('#qtLayer .qt-dig').textContent, st: window.__paw.S.dog.stats, g: window.__paw.S.gameMin, now: Date.now() }));
+    // the time the reload itself took (measured here, the page clocks of both pages run together) comes off the 10 minutes: a busy machine reads 09:57
+    const end = JSON.parse(json).qt.run.end, want = end - R.now, dm = /^(\d\d):(\d\d)$/.exec(R.dig), digS = dm ? +dm[1] * 60 + +dm[2] : -1;
+    ok(Math.abs(R.left - want) <= 1500 && Math.abs(digS - want / 1000) <= 2 && want > 9 * 60000, `10:00 left less the ${((10 * 60000 - want) / 1000).toFixed(1)} s the reload took (+-2 s): ${R.dig}`);
     ok(R.st.hunger === 70 && R.st.happy === 70 && R.st.clean === 70 && R.g - g0 < 2, 'the 14 minutes away were inside the run: no drop, no game time ' + JSON.stringify([R.st.hunger, R.st.happy, R.st.clean, R.g - g0]));
     await ev(() => window.__paw.qt.end()); await endCard(); await closeEnd();
     const json2 = await ev(() => {
@@ -688,15 +697,22 @@ run('v235_quiet', async (t) => {
 
   /* ---------------- N ---------------- */
   // the owner, 9 Dec 2026: "can the dogs sleep together". On the v2.15 ground as players have it (map215, ground), the dogs awake before the run
-  for (const [w, h, where, n] of [[360, 640, 'yard', 2], [360, 640, 'yard', 3], [360, 640, 'yard', 4], [1280, 720, 'yard', 2], [1280, 720, 'yard', 3], [1280, 720, 'yard', 4], [360, 640, 'house', 4], [1280, 720, 'house', 4]]) {
-    sec(`N. the pack naps together: ${n} dogs ${where === 'house' ? 'inside' : 'in the yard'} at ${w} x ${h}: all asleep in view, clear of the clock and the buttons, no face covered, no dog sound; their places back after`);
-    await t.newGame(Object.assign({ prefs: PREFS, map215: true, ground: true }, w < 800 ? { device: 'iPhone 15' } : {}), { bond: { level: 10, pts: 6000 }, coins: 500 });
+  // v2.35.2 review (findings 5, 6, 12): also puppies with big breeds, three big breeds inside, 390 x 844, dawn, dusk and night, and each weather
+  // (the dogs wet in the rain); the pack: 'key' or 'key:months' (3 months: a puppy)
+  const NCASES = [[360, 640, 'yard', 2], [360, 640, 'yard', 3], [360, 640, 'yard', 4], [1280, 720, 'yard', 2], [1280, 720, 'yard', 3], [1280, 720, 'yard', 4], [360, 640, 'house', 4], [1280, 720, 'house', 4]]
+    .map(([w, h, where, n]) => [w, h, where, ['dane', 'pug', 'golden'].slice(0, n - 1), 'day', 'cloudy'])
+    .concat([[390, 844, 'yard', ['pug:3', 'mastiff', 'chihuahua:3'], 'night', 'rain'], [360, 640, 'house', ['mastiff', 'dane', 'afghan'], 'day', 'sunny'], [390, 844, 'house', ['golden', 'dane', 'pug:3'], 'dusk', 'snow'],
+      [390, 844, 'yard', ['dane', 'beagle:3', 'afghan'], 'dawn', 'sunny'], [1280, 720, 'yard', ['mastiff', 'dane', 'chihuahua:3'], 'night', 'snow'], [1280, 720, 'house', ['mastiff', 'pug:3'], 'day', 'rain']]);
+  for (const [w, h, where, keys, time, weather] of NCASES) {
+    const n = keys.length + 1;
+    sec(`N. the pack naps together: ${n} dogs (${keys.join(', ')}) ${where === 'house' ? 'inside' : 'in the yard'} at ${w} x ${h}, ${time}, ${weather}: all asleep in view, clear of the clock and the buttons, no face covered, none behind a prop, no dog sound; their places back after`);
+    await t.newGame(Object.assign({ prefs: PREFS, map215: true, ground: true, time, weather }, w < 800 ? { device: 'iPhone 15' } : {}), { bond: { level: 10, pts: 6000 }, coins: 500 });
     t.p.on('pageerror', (e) => errs.push(e.message)); await hook();
     if (w < 800) { await t.p.setViewportSize({ width: w, height: h }); await t.sleep(500); }
-    await ev(([n, where]) => {
-      const P = window.__paw, S = P.S; S.glowUntil = -1; S.pupUntil = -1; ['dane', 'pug', 'golden'].slice(0, n - 1).forEach((k, i) => P.addDog({ key: k, sex: i % 2 ? 'female' : 'male', months: 30 }, 'Pk' + k));
+    await ev(([keys, where]) => {
+      const P = window.__paw, S = P.S; S.glowUntil = -1; S.pupUntil = -1; keys.forEach((k, i) => { const [key, mo] = k.split(':'); P.addDog({ key, sex: i % 2 ? 'female' : 'male', months: +(mo || 30) }, 'Pk' + key); });
       S.dogs.forEach((d) => { d.stats = { hunger: 80, happy: 80, energy: 60, clean: 90 }; d.sleeping = false; }); S.place = where; P.go('yard');
-    }, [n, where]);
+    }, [keys, where]);
     await t.sleep(1500); await t.lu(); await t.calm();
     const before = await ev(() => { const P = window.__paw, S = P.S; return S.dogs.filter((d) => d.id !== S.activeId).map((d) => { const i = P.rm.info(d.id); return [d.id, Math.round(i.x), Math.round(i.y)]; }); });
     await clock0(); ok(await startRun(15, where), `a 15-minute run ${where === 'house' ? 'inside' : 'in the yard'} with ${n} dogs`);
@@ -707,7 +723,8 @@ run('v235_quiet', async (t) => {
     ok(G.clear, 'no dog under the sign, the note, the moon ring or the buttons ' + JSON.stringify(G.hits));
     ok(G.faces && G.most, 'no dog over another dog\'s face or most of its body ' + JSON.stringify(G.pairs));
     ok(G.near, 'one snug group: every pack dog lies within ' + G.reach + ' px of another dog ' + JSON.stringify(G.gaps));
-    await shot(`pack_${where}_${n}_${w}`);
+    ok(G.props, 'no pack dog behind a prop: at most a quarter of it under the dog house, a bush, the mailbox or the bed\'s front ' + JSON.stringify(G.cover));
+    await shot(`pack_${where}_${n}_${w}_${time}_${weather}`);
     const snd = await ev(async () => {
       const P = window.__paw, A = window.PawAudio, n0 = window.__barkLog.length; let calls = 0; const was = A && A.bark;
       if (A) A.bark = function () { calls++; return was && was.apply(this, arguments); };
@@ -719,6 +736,74 @@ run('v235_quiet', async (t) => {
     await ev(() => window.__paw.qt.end()); await endCard(); await closeEnd(); await t.sleep(900);
     const after = await ev((b) => { const P = window.__paw, S = P.S; return { awake: S.dogs.every((d) => !d.sleeping), grp: P.qt.grp(), back: b.map(([id, x, y]) => { const i = P.rm.info(id); return [id, Math.round(i.x), Math.round(i.y), !i.fix, Math.hypot(i.x - x, i.y - y) < 3]; }) }; }, before);
     ok(after.awake && !after.grp && after.back.every((r) => r[3] && r[4]), 'after Wake up: everyone awake, each pack dog back on its own place ' + JSON.stringify({ before, after }));
+    await t.ctx.close();
+  }
+
+  // every dog's pose as drawn (the leader's #dogArt, the pack's art) and the run's group, for the cases below
+  const poses = () => ev(() => { const P = window.__paw, S = P.S, pz = (el) => { const c = el && el.querySelector('svg.pa-dog'); const m = c && /pa-pose-(\w+)/.exec(c.getAttribute('class')); return m ? m[1] : null; }; return { lead: pz(document.getElementById('dogArt')), pack: [...document.querySelectorAll('#pack .packdog')].map((g) => pz(g)), sleeping: S.sleeping, packSl: S.dogs.filter((d) => d.id !== S.activeId).map((d) => d.sleeping), grp: P.qt.grp() && Object.keys(P.qt.grp().at).length }; });
+  const wsnap = (sel) => ev((sel) => { const svg = document.querySelector('#view > svg.world'), M = svg.getScreenCTM().inverse(); return [...document.querySelectorAll(sel)].map((e) => { const r = e.getBoundingClientRect(), a = new DOMPoint(r.left, r.top).matrixTransform(M), c = new DOMPoint(r.right, r.bottom).matrixTransform(M), cs = getComputedStyle(e), h = e.innerHTML; let k = 0; for (let i = 0; i < h.length; i += 7) k = (k * 31 + h.charCodeAt(i)) | 0; const pc = e.querySelector('svg.pa-dog'), pm = pc && /pa-pose-(\w+)/.exec(pc.getAttribute('class')); return { id: e.dataset.slg || e.dataset.slt || e.id, b: [a.x, a.y, c.x, c.y].map(Math.round), shown: !!r.width && cs.display !== 'none' && cs.visibility !== 'hidden', pose: pm ? pm[1] : null, art: k }; }); }, sel);
+
+  sec('N. guests during a run (390 x 844, the yard): two sleepover guests and a yard visitor; the pack lies clear of the guests and their tags, no guest is moved, hidden or put to sleep (their name tags rest with the chips); the visitor (off the screen while the run is on, V235.md 3) is back on its spot after');
+  {
+    await t.newGame({ prefs: Object.assign({ yvTest: true }, PREFS), map215: true, ground: true, device: 'iPhone 15' }, { bond: { level: 10, pts: 6000 }, coins: 500 });
+    t.p.on('pageerror', (e) => errs.push(e.message)); await hook(); await t.p.setViewportSize({ width: 390, height: 844 }); await t.sleep(500);
+    const drawn = await ev(() => {
+      const P = window.__paw, S = P.S; S.glowUntil = -1; S.pupUntil = -1; ['dane', 'pug:3'].forEach((k, i) => { const [key, mo] = k.split(':'); P.addDog({ key, sex: i % 2 ? 'female' : 'male', months: +(mo || 30) }, 'Pk' + key); });
+      S.dogs.forEach((d) => { d.stats = { hunger: 80, happy: 80, energy: 60, clean: 90 }; d.sleeping = false; }); S.place = 'yard'; P.go('yard');
+      S.visitors.seen = Date.now() - 30 * 3600e3; P.yv.back();
+      const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); S.hp.gu = [0, 1].map((i) => ({ id: 501 + i, fid: 'happycloverxxxxxxxxxxx', f: [1, 6 + i], dog: { b: 2 + i, c: null, o: -1, a: 'adult', s: 'm', sp: 0, n: 2 }, day, pet: 0, pl: 0, t: Date.now() }));
+      return 1;
+    });
+    await t.sleep(1200); await ev(() => { window.__paw.yv.draw(); return window.__paw.hp.sl.draw(); }); await t.sleep(1500); await t.lu(); await t.calm();
+    const GS = '#hpGuests .hp-guest', TS = '#hpTags .sl-tag';
+    const G0 = await wsnap(GS), T0 = await wsnap(TS), V0 = await wsnap('#visitorG.yv'), at0 = await ev(() => window.__paw.yv.at());
+    ok(drawn && G0.length === 2 && G0.every((g) => g.shown) && T0.length === 2 && V0.length === 1 && V0[0].shown, 'two guests, their tags and a yard visitor are in the yard ' + JSON.stringify({ G0: G0.map((g) => g.b), T0: T0.map((g) => g.b), V0: V0.map((v) => v.b) }));
+    await clock0(); ok(await startRun(15, 'yard'), 'a run in the yard with guests');
+    await t.sleep(1800);
+    const G = await ev(QT_PACK), G1 = await wsnap(GS), V1 = await wsnap('#visitorG.yv');
+    ok(G.asleep && G.inView && G.clear && G.faces && G.most && G.near && G.props, 'the pack naps together as always ' + JSON.stringify({ grp: G.grp, gaps: G.gaps, cover: G.cover }));
+    ok(G.guests && G.nGuests >= 2, 'no pack dog lies over a guest or its tag ' + JSON.stringify(G.onGuest));
+    // the same guests on the same spots, none asleep that was awake (a guest's own pose may change: petted, it rests happy)
+    const same = (A, B, pose) => A.length === B.length && A.every((g, i) => B[i] && g.id === B[i].id && (!pose || B[i].pose !== 'sleep' || g.pose === 'sleep') && g.b.every((v, j) => Math.abs(v - B[i].b[j]) <= 2));
+    ok(same(G0, G1, true) && G1.every((g) => g.shown), 'during the run the guests are where they were, on show and awake ' + JSON.stringify({ before: G0, now: G1 }));
+    ok(V1.length === 1 && !V1[0].shown, 'the yard visitor waits off the screen during the run (V235.md 3, 65_quiet.css) ' + JSON.stringify(V1));
+    await shot('pack_guests_390');
+    await ev(() => window.__paw.qt.end()); await endCard(); await closeEnd(); await t.sleep(1200);
+    const G2 = await wsnap(GS), T2 = await wsnap(TS), V2 = await wsnap('#visitorG.yv'), at2 = await ev(() => window.__paw.yv.at()), P2 = await poses();
+    ok(same(G0, G2, true) && G2.every((g) => g.shown), 'after the run the guests are where they were, on show and awake ' + JSON.stringify({ before: G0, now: G2 }));
+    ok(same(T0, T2) && T2.every((g, i) => g.shown === T0[i].shown), 'after the run their name tags are back where they were, as they were ' + JSON.stringify({ before: T0, now: T2 }));
+    ok(V0.length === 1 && V2.length === 1 && V2[0].shown && JSON.stringify(at0) === JSON.stringify(at2) && V2[0].b.every((v, j) => Math.abs(v - V0[0].b[j]) <= 2), 'the yard visitor is back on its spot ' + JSON.stringify({ at0, at2, V0, V2 }));
+    ok(!P2.sleeping && P2.packSl.every((x) => !x) && P2.lead !== 'sleep' && !P2.grp, 'everyone awake after ' + JSON.stringify(P2));
+    await t.ctx.close();
+  }
+
+  sec('N. a dog busy when the run starts (eating, just out of the bath, home from a walk): the run starts kindly, every dog asleep in the group and stays asleep; all awake and free after');
+  for (const kind of ['eat', 'bath', 'walk']) {
+    await t.newGame({ prefs: PREFS, map215: true, ground: true }, { bond: { level: 10, pts: 6000 }, coins: 500 });
+    t.p.on('pageerror', (e) => errs.push(e.message)); await hook();
+    await ev(() => {
+      const P = window.__paw, S = P.S; S.glowUntil = -1; S.pupUntil = -1; ['pug', 'golden'].forEach((k, i) => P.addDog({ key: k, sex: i % 2 ? 'female' : 'male', months: 30 }, 'Pk' + k));
+      S.dogs.forEach((d) => { d.stats = { hunger: 80, happy: 80, energy: 60, clean: 90 }; d.sleeping = false; }); S.place = 'yard'; P.go('yard');
+    });
+    await t.sleep(1500); await t.lu(); await t.calm(); await clock0();
+    let busy = '';
+    if (kind === 'eat') { busy = await ev(() => { const P = window.__paw; P.S.stats.hunger = 30; P.feed('Basic Kibble'); return 'fed: ' + P.S.stats.hunger; }); await t.sleep(250); }
+    // a run cannot start in the bath (no top bar, no phone bar, no Care tray there): the bath left and a run started at once, the pack still walking out
+    if (kind === 'bath') { await ev(() => { window.__paw.S.dogs.forEach((d) => { d.stats.clean = 20; }); window.__paw.go('bath'); }); busy = (await t.until(() => window.__paw.mode === 'bath', null, 6000)) ? 'out of the bath' : 'no bath'; await t.sleep(1500); await ev(() => window.__paw.go('yard')); await t.until(() => window.__paw.mode === 'yard', null, 6000); }
+    if (kind === 'walk') { await t.startWalk(true); await t.sleep(1500); await t.quitWalk(true); busy = await ev(() => window.__paw.mode + ', walking in: ' + window.__paw.S.dogs.filter((d) => d.id !== window.__paw.S.activeId).map((d) => !!window.__paw.rm.info(d.id).walk).join()); }
+    await ev(() => window.__paw.qt.start(15, 'yard'));
+    ok(await t.until(() => window.__paw.qt.held(), null, 15000), `${kind} (${busy}): the run starts`);
+    await t.sleep(4500); // a meal's last step (a happy hop back from the bowl, 03_yard.js feed) ends about 3 s in; the dog lies down again (qtSettle)
+    const G = await ev(QT_PACK), P1 = await poses();
+    ok(G.asleep && G.inView && G.clear && G.faces && G.most && G.near && G.props, `${kind}: every dog naps in the group, in view and clear ` + JSON.stringify({ asleep: G.asleep, inView: G.inView, clear: G.clear, faces: G.faces, most: G.most, near: G.near, props: G.props, grp: G.grp, gaps: G.gaps, hits: G.hits, pairs: G.pairs, cover: G.cover }));
+    await t.sleep(3000); const P2 = await poses();
+    ok([P1, P2].every((p) => p.sleeping && p.lead === 'sleep' && p.pack.every((x) => x === 'sleep') && p.packSl.every(Boolean)), `${kind}: drawn asleep and still asleep 3 s later (nothing left over from before wakes a dog) ` + JSON.stringify([P1, P2]));
+    await shot(`pack_busy_${kind}`);
+    await ev(() => window.__paw.qt.end()); await endCard(); await closeEnd(); await t.sleep(1500);
+    const A = await ev(() => { const P = window.__paw, S = P.S; return { mode: P.mode, place: S.place, sleeping: S.sleeping, pack: S.dogs.filter((d) => d.id !== S.activeId).map((d) => [d.sleeping, !!P.rm.info(d.id).fix]), grp: P.qt.grp(), modal: document.getElementById('modal').hidden }; });
+    ok(A.mode === 'yard' && A.place === 'yard' && !A.sleeping && A.pack.every((x) => !x[0] && !x[1]) && !A.grp, `${kind}: after Wake up everyone is awake and free in the yard ` + JSON.stringify(A));
+    const fed = await t.retryUntil(() => ev(() => { const P = window.__paw; P.S.stats.hunger = 30; P.feed('Basic Kibble'); }), () => window.__paw.S.stats.hunger > 31, null, { tries: 4, each: 4000 });
+    ok(fed, `${kind}: the dog can eat again after the run`);
     await t.ctx.close();
   }
   ok(!errs.length, 'no page errors ' + errs.slice(0, 3).join(' | '));
