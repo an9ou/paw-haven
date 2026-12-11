@@ -1710,65 +1710,99 @@
   // intro: the body's last seconds fading in, so a start or a resume at map.intro is soft and runs on into the body (content-aligned).
   // slack: the body's first S seconds at full level, then a fade to silence: the game seeks back by L from here (a loop with time to spare);
   //        if nothing seeks (no events under a lock), the music fades and stops instead of playing an end it was not asked for.
-  // tail k: the body from k*S for S seconds at full level, a fade over F, the soft end sound (o.voice's yawn and the Bond pluck), silence.
+  // tail k: the body from k*S for S seconds at full level, a fade over F, the soft end sound (o.voice's yawn and the Bond pluck), then PAD
+  //        seconds of silence (a late timeupdate under a lock lands in silence, never in the next tail's music).
   //        From any body position p the game can jump to tails[floor(p / S)] at the same content, so the end comes within S seconds, with no seam.
-  // The scheduling runs in slices (the page stays responsive); the render itself is off the main thread. Gains: o.vols as the live mix.
+  // Small steps all the way, so a slow phone never stalls: the scheduling runs o.slice seconds of music per task (1 s), the render itself is off
+  // the main thread, and the file is written o.chunk samples per task (16000, 1 s of audio). o.stats (optional) gets the counts and the longest step.
   function quietLoop(o) {
     o = o || {};
     if (!OAC) return Promise.reject(new Error('OfflineAudioContext unavailable'));
+    var st = o.stats || {}, clock = typeof performance !== 'undefined' && performance.now ? function () { return performance.now(); } : Date.now;
+    st.schedTasks = 0; st.writeTasks = 0; st.maxTicks = 0; st.maxSamples = 0; st.maxMs = 0; st.ms = {}; st.sum = {};
+    var step = function (fn, k) { var c0 = clock(); try { return fn(); } finally { var d = clock() - c0; if (d > st.maxMs) st.maxMs = d; k = k || 'x'; if (!(st.ms[k] >= d)) st.ms[k] = Math.round(d * 10) / 10; st.sum[k] = Math.round(((st.sum[k] || 0) + d) * 10) / 10; } };
+    // the next step as its own task: a message, not a timer (timers in a hidden page run once a second or less, so a run started just before
+    // the phone locks would wait minutes for its music); with the page hidden there is nobody to keep waiting, so the steps are 8 times bigger
+    var mc = typeof MessageChannel === 'function' ? new MessageChannel() : null, q = [];
+    if (mc) mc.port1.onmessage = function () { var f = q.shift(); if (f) f(); };
+    var next = function (f) { if (mc) { q.push(f); mc.port2.postMessage(0); } else setTimeout(f, 0); };
+    var big = function () { return typeof document !== 'undefined' && document.hidden ? 8 : 1; };
+    var shut = function () { if (mc) { mc.port1.onmessage = null; mc.port1.close(); mc.port2.close(); mc = null; } };
+    var later = function (fn, k) { return new Promise(function (res, rej) { next(function () { try { res(step(fn, k)); } catch (er) { rej(er); } }); }); };
     var sr = o.sampleRate || 16000, v = resolve(o.ctx || cur), bar = 240 / v.bpm, bars = o.bars || 16, pre = 2, xf = bar / 2, vv = o.vols || {};
-    var S = bar * (o.tailBars || 2), F = 3.5, SND = 1.6, PAD = 1.2, I = 1.8, t0 = 0.05;   // 16 kHz: the calm mix has next to nothing above 8 kHz (-56 dB)
+    var S = bar * (o.tailBars || 2), F = 3.5, SND = 1.6, PAD = 4, I = 1.8, t0 = 0.05, SL = o.slice || 1, CH = o.chunk || 16000;   // 16 kHz: the calm mix has next to nothing above 8 kHz (-56 dB)
     var A = t0 + pre * bar, B = A + bars * bar, total = B + xf + 0.1;
-    var off = new OAC(1, Math.ceil(total * sr), sr), e = new Engine(off, true);
-    e.master.gain.value = vv.master != null ? vv.master : 0.8; e.music.gain.value = vv.music != null ? vv.music : 0.5; e.amb.gain.value = vv.ambience != null ? vv.ambience : 0.25;
-    e.start(t0, v);
-    var t = 0;
-    var sched = new Promise(function (res, rej) {
-      (function slice() {
-        try { var stop = Math.min(total, t + 6); for (; t < stop; t += 0.05) e.tick(t + 0.12); } catch (er) { rej(er); return; }
-        if (t < total) setTimeout(slice, 0); else res();
-      })();
+    var off, e, t = 0;
+    var sched = later(function () {
+      off = new OAC(1, Math.ceil(total * sr), sr); e = new Engine(off, true);
+      e.master.gain.value = vv.master != null ? vv.master : 0.8; e.music.gain.value = vv.music != null ? vv.music : 0.5; e.amb.gain.value = vv.ambience != null ? vv.ambience : 0.25;
+    }, 'engine').then(function () { return later(function () { e.start(t0, v); }, 'start'); }).then(function () {
+      return new Promise(function (res, rej) {
+        (function slice() {
+          try { step(function () { var stop = Math.min(total, t + SL * big()), n = 0; for (; t < stop; t += 0.05) { e.tick(t + 0.12); n++; } st.schedTasks++; if (n > st.maxTicks) st.maxTicks = n; }, 'sched'); } catch (er) { rej(er); return; }
+          if (t < total) next(slice); else res();
+        })();
+      });
     });
     var endBuf = null;
     function endSound() {   // the dog's yawn and the Bond pluck, on the sfx bus with the player's sfx volume
-      var len = 3.4, oe = new OAC(1, Math.ceil(len * sr), sr), ee = new Engine(oe, true);
-      ee.master.gain.value = vv.master != null ? vv.master : 0.8; ee.sfx.gain.value = vv.sfx != null ? vv.sfx : 0.8; ee.music.gain.value = 0; ee.amb.gain.value = 0;
-      ee.L.crackle.g.gain.value = 0;
-      if (o.voice) ee.bark(barkPlan(o.voice, 'yawn'), 0.05, { volume: o.yawnVol != null ? o.yawnVol : 0.7 });
-      ee.bondPluck(0.5);
-      return oe.startRendering().then(function (b) { var c = b.getChannelData(0), n = c.length; while (n > 0 && Math.abs(c[n - 1]) < 0.001) n--; endBuf = c.subarray(0, n); });   // up to its last audible sample
+      var oe, ee;
+      return later(function () {
+        oe = new OAC(1, Math.ceil(3.4 * sr), sr); ee = new Engine(oe, true);
+        ee.master.gain.value = vv.master != null ? vv.master : 0.8; ee.sfx.gain.value = vv.sfx != null ? vv.sfx : 0.8; ee.music.gain.value = 0; ee.amb.gain.value = 0;
+        ee.L.crackle.g.gain.value = 0;
+      }, 'engine2').then(function () { return later(function () {
+        if (o.voice) ee.bark(barkPlan(o.voice, 'yawn'), 0.05, { volume: o.yawnVol != null ? o.yawnVol : 0.7 });
+        ee.bondPluck(0.5);
+        return oe.startRendering();
+      }, 'endsound'); }).then(function (b) { var c = b.getChannelData(0), n = c.length; while (n > 0 && Math.abs(c[n - 1]) < 0.001) n--; endBuf = c.subarray(0, n); });   // up to its last audible sample
     }
-    return sched.then(function () { return Promise.all([off.startRendering(), endSound()]); }).then(function (rs) {
+    var made = sched.then(function () { return Promise.all([off.startRendering(), endSound()]); }).then(function (rs) {
       var d = rs[0].getChannelData(0), a = Math.round(A * sr), b = Math.round(B * sr), N = b - a, X = Math.round(xf * sr), i;
-      var body = new Float32Array(N);
-      for (i = 0; i < N; i++) body[i] = d[a + i];
-      for (i = 0; i < X; i++) { var x = (i + 0.5) / X; body[i] = d[a + i] * Math.sin(x * Math.PI / 2) + d[b + i] * Math.cos(x * Math.PI / 2); }   // the seam: the run-on after the body fades into its start
-      var L = N / sr, K = Math.max(1, Math.floor(bars * bar / S + 1e-6)), nS = Math.round(S * sr), nF = Math.round(F * sr), nI = Math.round(I * sr);
-      var nT = Math.max(nS + nF, nS + Math.round(SND * sr) + endBuf.length) + Math.round(PAD * sr);
+      var body = d.slice(a, b);   // a copy (native)
+      var L = N / sr, K = Math.max(1, Math.floor(bars * bar / S + 1e-6)), nS = Math.round(S * sr), nF = Math.round(F * sr), nI = Math.round(I * sr), nSND = Math.round(SND * sr), eb = endBuf;
+      var nT = Math.max(nS + nF, nSND + nS + eb.length) + Math.round(PAD * sr);
       var at = function (p) { return body[((p % N) + N) % N]; };
       var fade = function (k, n) { var x = k / n; return x >= 1 ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * x); };
       var tails = [], intro = K * nT, B0 = intro + nI, slack = B0 + N, len = slack + nS + nF + Math.round(0.2 * sr);
       var buf = new ArrayBuffer(44 + len * 2), dv = new DataView(buf), pk = 0;
       function put(n, s) { var y = s > 1 ? 1 : s < -1 ? -1 : s; if (y > pk) pk = y; else if (-y > pk) pk = -y; dv.setInt16(44 + n * 2, y < 0 ? y * 0x8000 : y * 0x7fff, true); }
-      for (var k = 0; k < K; k++) {   // tail k: hold S, fade F, the end sound from SND into the fade, silence
-        var o0 = k * nT, p0 = k * nS, sn = nS + Math.round(SND * sr), eb = endBuf;
-        for (i = 0; i < nT; i++) {
-          var m = i < nS ? at(p0 + i) : i < nS + nF ? at(p0 + i) * fade(i - nS, nF) : 0, j = i - sn;
-          put(o0 + i, m + (j >= 0 && j < eb.length ? eb[j] : 0));
-        }
+      // the jobs, in order; each writes samples [0, n) of its part (the buffer starts silent, so silence needs no writes)
+      var jobs = [{ n: X, w: function (i) { var x = (i + 0.5) / X; body[i] = d[a + i] * Math.sin(x * Math.PI / 2) + d[b + i] * Math.cos(x * Math.PI / 2); } }];   // the seam: the run-on after the body fades into its start
+      for (var k = 0; k < K; k++) (function (k) {   // tail k: hold S, fade F, the end sound from SND into the fade, silence
+        var o0 = k * nT, p0 = k * nS, sn = nS + nSND, n = Math.max(nS + nF, sn + eb.length);
+        jobs.push({ n: n, w: function (i) { var m = i < nS ? at(p0 + i) : i < nS + nF ? at(p0 + i) * fade(i - nS, nF) : 0, j = i - sn; put(o0 + i, m + (j >= 0 && j < eb.length ? eb[j] : 0)); } });
         tails.push({ at: o0 / sr, b: p0 / sr, end: (sn + eb.length) / sr + o0 / sr });
-      }
-      for (i = 0; i < nI; i++) { var y = i / nI; put(intro + i, at(N - nI + i) * y * y * (3 - 2 * y)); }
-      for (i = 0; i < N; i++) put(B0 + i, body[i]);
-      for (i = 0; i < nS + nF; i++) put(slack + i, at(i) * (i < nS ? 1 : fade(i - nS, nF)));
-      var s = function (str, p) { for (var c = 0; c < str.length; c++) dv.setUint8(p + c, str.charCodeAt(c)); };
-      s('RIFF', 0); dv.setUint32(4, 36 + len * 2, true); s('WAVE', 8); s('fmt ', 12); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
-      dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); s('data', 36); dv.setUint32(40, len * 2, true);
-      return {
-        blob: new Blob([buf], { type: 'audio/wav' }), peak: Math.round(pk * 1000) / 1000, label: v.label, bytes: buf.byteLength,
-        map: { sr: sr, L: L, S: S, F: F, K: K, intro: intro / sr, body: B0 / sr, slack: slack / sr, dur: len / sr, tails: tails }
-      };
+      })(k);
+      jobs.push({ n: nI, w: function (i) { var y = i / nI; put(intro + i, at(N - nI + i) * y * y * (3 - 2 * y)); } });
+      jobs.push({ n: N, w: function (i) { put(B0 + i, body[i]); } });
+      jobs.push({ n: nS + nF, w: function (i) { put(slack + i, at(i) * (i < nS ? 1 : fade(i - nS, nF))); } });
+      var ji = 0, ii = 0;
+      return new Promise(function (res, rej) {
+        (function chunk() {
+          try {
+            step(function () {
+              var left = CH * big(), done = 0;
+              while (ji < jobs.length && left > 0) { var J = jobs[ji], e2 = Math.min(J.n, ii + left); done += e2 - ii; left -= e2 - ii; for (i = ii; i < e2; i++) J.w(i); ii = e2; if (ii >= J.n) { ji++; ii = 0; } }
+              st.writeTasks++; if (done > st.maxSamples) st.maxSamples = done;
+            }, 'write');
+          } catch (er) { rej(er); return; }
+          if (ji < jobs.length) next(chunk); else res();
+        })();
+      }).then(function () {
+        return later(function () {
+          var s = function (str, p) { for (var c = 0; c < str.length; c++) dv.setUint8(p + c, str.charCodeAt(c)); };
+          s('RIFF', 0); dv.setUint32(4, 36 + len * 2, true); s('WAVE', 8); s('fmt ', 12); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+          dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); s('data', 36); dv.setUint32(40, len * 2, true);
+          st.maxMs = Math.round(st.maxMs * 10) / 10;
+          return {
+            blob: new Blob([buf], { type: 'audio/wav' }), peak: Math.round(pk * 1000) / 1000, label: v.label, bytes: buf.byteLength,
+            map: { sr: sr, L: L, S: S, F: F, K: K, pad: PAD, intro: intro / sr, body: B0 / sr, slack: slack / sr, dur: len / sr, tails: tails }
+          };
+        }, 'blob');
+      });
     });
+    return made.then(function (r) { shut(); return r; }, function (er) { shut(); throw er; });
   }
 
   /* ================================================================
