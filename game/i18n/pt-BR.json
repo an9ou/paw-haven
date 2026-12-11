@@ -9157,6 +9157,7 @@
  "qt.dreams_n": "Livro dos sonhos: {n} de {all}",
  "qt.go": "Continuar",
  "qt.hint_lock": "A música para quando a tela bloqueia. O relógio continua.",
+ "qt.hint_play": "Você pode bloquear a tela. A música continua.",
  "qt.home": "A Hora do sossego é em casa.",
  "qt.jar": "O Livro dos sonhos está cheio! {name} ganha um Pote de Sonhos para a casa.",
  "qt.keep": "Continuar",
