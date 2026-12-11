@@ -373,7 +373,9 @@
     }
     return b;
   }
+  var preRev = typeof WeakMap === 'function' ? new WeakMap() : null;   // v2.35.2 quietLoop: impulses made ahead in a step of their own, per offline context
   function reverbBuf(ac, sec) {
+    var pre = preRev && preRev.get(ac); if (pre && pre[sec]) return pre[sec];
     var n = (ac.sampleRate * sec) | 0, b = ac.createBuffer(2, n, ac.sampleRate);
     for (var ch = 0; ch < 2; ch++) {
       var d = b.getChannelData(ch), lp = 0;
@@ -1734,9 +1736,11 @@
     var A = t0 + pre * bar, B = A + bars * bar, total = B + xf + 0.1;
     var off, e, t = 0;
     var sched = later(function () {
-      off = new OAC(1, Math.ceil(total * sr), sr); e = new Engine(off, true);
+      off = new OAC(1, Math.ceil(total * sr), sr); if (preRev) preRev.set(off, { 2.2: reverbBuf(off, 2.2) });
+    }, 'reverb').then(function () { return later(function () {
+      e = new Engine(off, true);
       e.master.gain.value = vv.master != null ? vv.master : 0.8; e.music.gain.value = vv.music != null ? vv.music : 0.5; e.amb.gain.value = vv.ambience != null ? vv.ambience : 0.25;
-    }, 'engine').then(function () { return later(function () { e.start(t0, v); }, 'start'); }).then(function () {
+    }, 'engine'); }).then(function () { return later(function () { e.start(t0, v); }, 'start'); }).then(function () {
       return new Promise(function (res, rej) {
         (function slice() {
           try { step(function () { var stop = Math.min(total, t + SL * big()), n = 0; for (; t < stop; t += 0.05) { e.tick(t + 0.12); n++; } st.schedTasks++; if (n > st.maxTicks) st.maxTicks = n; }, 'sched'); } catch (er) { rej(er); return; }
@@ -1748,10 +1752,12 @@
     function endSound() {   // the dog's yawn and the Bond pluck, on the sfx bus with the player's sfx volume
       var oe, ee;
       return later(function () {
-        oe = new OAC(1, Math.ceil(3.4 * sr), sr); ee = new Engine(oe, true);
+        oe = new OAC(1, Math.ceil(3.4 * sr), sr); if (preRev) preRev.set(oe, { 2.2: reverbBuf(oe, 2.2), 1.6: reverbBuf(oe, 1.6) });
+      }, 'reverb').then(function () { return later(function () {
+        ee = new Engine(oe, true);
         ee.master.gain.value = vv.master != null ? vv.master : 0.8; ee.sfx.gain.value = vv.sfx != null ? vv.sfx : 0.8; ee.music.gain.value = 0; ee.amb.gain.value = 0;
         ee.L.crackle.g.gain.value = 0;
-      }, 'engine2').then(function () { return later(function () {
+      }, 'engine2'); }).then(function () { return later(function () {
         if (o.voice) ee.bark(barkPlan(o.voice, 'yawn'), 0.05, { volume: o.yawnVol != null ? o.yawnVol : 0.7 });
         ee.bondPluck(0.5);
         return oe.startRendering();
