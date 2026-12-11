@@ -1752,7 +1752,7 @@ function frExpose() {
     gifts: () => frGiftsOwned().map((g) => ({ i: g.i, n: g.n, cat: g.cat, have: frGiftHave(g) })), giftUsed: () => frGiftUsed(),
     giftRefs: () => FR_GIFTS.map((n, i) => { const g = frGiftRef(i); return g ? { i, n, cat: g.cat, id: g.id } : { i, n, cat: null }; }), people: () => PEOPLE_FB.map((x) => x.name),
     giftSheet: (fid) => frGiftSheet(fid, 'list'), sendGift: (fid, i) => frGiftSend(fid, i, null, ''),
-    walkDogs: () => frWalkDogs().map((o) => ({ fid: o.fid, dog: o.dog, name: o.d.name, key: o.d.key })), guest: () => (S && S.fr ? S.fr.guest : null), walkGuest: () => (FRW.g ? { fid: FRW.g.fid, dog: FRW.g.dog } : null),
+    walkDogs: () => frWalkDogs().map((o) => ({ fid: o.fid, dog: o.dog, name: o.d.name, key: o.d.key })), guest: () => (S && S.fr ? S.fr.guest : null), walkGuest: () => (FRW.g ? { fid: FRW.g.fid, dog: FRW.g.dog } : null), walkSend: (fid, dog) => frWalkSend({ fid, dog: dog | 0 }, ''), // v2.36 (code review 9): a walk event as a walk's end sends it
     walkFull: (k) => frWalkFull(k || ROUTE_KEYS[routeIdx]), econ: () => ({ one: FR_WALK_COINS, max: FR_WALK_MAX, cap: FR_WALK_COINS * FR_WALK_MAX, got: FR_GOT_WALKS }),
     cam: () => ({ x: FRC.x, w: FRC.w, home: FRC.home, y: FRC.y }), fit: (root) => frFit(root),
     posterSVG: () => frPosterSVG(), poster: () => frPosterMake(), posterKey: () => frPosterKey(), posterHow: () => FR.posterHow || '', posterErr: () => FR.posterErr || '', posterForce: (f) => { FR.posterForce = f || ''; },

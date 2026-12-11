@@ -69,6 +69,14 @@ run('v236_draw', async (t) => {
   ok(!W.text && !W.names, 'no <text> in the icons and drawings, and no name of another game or company');
   ok(W.order && W.fresh && W.cloud, 'dwClean runs at the top of migrate() (after the security round, before linkDogs), v236Fields after v235Fields and in freshState, and the cloud save goes through migrate()');
   ok(W.free, 'no new SAVE_FREE path (S.dw holds no free text)');
+  // code review 2: tools/promo.sh never makes a gift code the game would open as a drawing (DRY_RUN: nothing is sent)
+  const cp = require('child_process'), py = (() => { try { cp.execFileSync('python3', ['-c', '1'], { stdio: 'ignore' }); return true; } catch (e) { return false; } })();
+  if (py) {
+    const cli = (...a) => { try { cp.execFileSync('bash', [path.join(ROOT, 'tools', 'promo.sh'), ...a], { cwd: ROOT, env: Object.assign({}, process.env, { DRY_RUN: '1' }), stdio: ['ignore', 'pipe', 'pipe'] }); return 0; } catch (e) { return e.status; } };
+    const heart = '23RWSJMRZ4A', long42 = '0H686VHBFCR0NWRF2ATFW3MKXS686VHBFCR0NWRFR7';
+    const R = { refused: ['DRAW-' + heart, heart, 'draw ' + heart, 'DRAW-DAY', 'Draw_Gift', '2SK4', long42].map((c) => cli('create', c, '--coins', '10')), fine: ['DRAWDAY', 'DRAW2027', 'drawing-gift', 'DOGGO-IG', '0SRV'].map((c) => cli('create', c, '--coins', '10')), batch: [cli('batch', 'DRAW', '3', '--coins', '10'), cli('batch', 'GIFT', '40', '--coins', '10')] };
+    ok(R.refused.every((x) => x === 2) && R.fine.every((x) => x === 0) && R.batch[0] === 2 && R.batch[1] === 0, 'tools/promo.sh refuses a gift code that reads as a drawing or starts with DRAW and a dash, space or underscore (and the batch PREFIX DRAW); DRAWDAY, DRAW2027 and the like are fine: ' + JSON.stringify(R));
+  } else ok(true, 'tools/promo.sh: no python3 here, the drawing-code guard is not run');
 
   sec('A. save');
   await fresh();
@@ -128,8 +136,10 @@ run('v236_draw', async (t) => {
     }
     // every one-character change of 500 codes
     let changes = 0, notOpen = 0, other = 0, crash = 0;
-    r.codes.forEach((code) => { for (let i = 0; i < code.length; i++) for (const ch of A) { if (ch === code[i]) continue; changes++; let d; try { d = P.dec(code.slice(0, i) + ch + code.slice(i + 1)); } catch (e) { crash++; continue; } if (d.err) notOpen++; else if (/^[0-7]{64}$/.test(d.cells)) other++; else crash++; } });
-    r.typo = { changes, notOpen, other, crash, pct: notOpen / changes };
+    let rdOpen = 0, rdNewer = 0;
+    r.codes.forEach((code) => { for (let i = 0; i < code.length; i++) for (const ch of A) { if (ch === code[i]) continue; changes++; const t2 = code.slice(0, i) + ch + code.slice(i + 1); let d; try { d = P.dec(t2); } catch (e) { crash++; continue; } if (d.err) notOpen++; else if (/^[0-7]{64}$/.test(d.cells)) other++; else crash++;
+      const rr = P.read(P.show(t2)), rs = P.read('My code is ' + P.show(t2) + ', try it!'); if (rr.ok || rs.ok) rdOpen++; if (rr.why === 'newer') rdNewer++; } });
+    r.typo = { changes, notOpen, other, crash, pct: notOpen / changes, rdOpen, rdNewer };
     // dwNorm and the kind lines
     const hc = P.enc(HEART, 0), show = P.show(hc), low = show.toLowerCase().replace(/-/g, ' '), oh = hc.replace(/0/g, 'O');
     r.heart = [hc, show, hc.length];
@@ -137,19 +147,34 @@ run('v236_draw', async (t) => {
     r.read = P.read(show);
     const swap = (c, i, ch) => c.slice(0, i) + ch + c.slice(i + 1);
     r.letters = ['I', 'L', '1', 'i', 'l'].map((ch) => P.read(swap(hc, 3, ch)).why);
-    const v1 = A[8 + A.indexOf(hc[0])] + hc.slice(1); r.newer = [P.read(v1).why, P.read('DRAW-' + v1).why];
+    // a real newer code: version 1 with its own check, of a length a v1 code never has and of one it has (built as the encoder builds one)
+    const bits = (v, n) => v.toString(2).padStart(n, '0'), fnv = (b) => { let h = 0x811c9dc5; for (let i = 0; i < b.length; i += 8) { h ^= parseInt((b.slice(i, i + 8) + '0000000').slice(0, 8), 2); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; };
+    const mk = (b) => { b += bits(fnv(b) & 1023, 10); while (b.length % 5) b += '0'; let o = ''; for (let i = 0; i < b.length; i += 5) o += A[parseInt(b.slice(i, i + 5), 2)]; return o; };
+    const nv13 = mk('01' + '10101'.repeat(10)), nv11 = mk('01' + '0110'.repeat(10) + '101');
+    r.newer = [P.read('DRAW-' + nv13).why, P.read(P.show(nv11)).why, P.read(P.consts.LINK + nv13).why, nv13.length, nv11.length];
+    const v1 = A[8 + A.indexOf(hc[0])] + hc.slice(1); r.typo1 = [P.read(v1).why, P.read('DRAW-' + v1).why, P.read(P.show(v1)).why]; // a typo in the first character is a typo, not a newer game
+    r.sent = [P.read('My code is ' + show + ', try it!'), P.read('try ' + show), P.read('Look ' + P.consts.LINK + hc + ' so cute'), P.read('I drew this in Doodle Doggo! Open it with my code: ' + show + ' ' + P.consts.LINK + hc), P.read('try ' + show + ' now')].map((x) => x.ok && x.cells === HEART);
+    r.sentBad = [P.read('My code is ' + P.show(swap(hc, 5, hc[5] === 'Z' ? 'Y' : 'Z')) + ', try it!').why, P.read('ABCDEFG').why, P.read('HAPPY-PUPPY').why];
+    // only canonical codes: the one-crayon page without its mirror bit, a two-crayon header round one crayon; the item bits 2 and 3 still read (V236.md 4.2)
+    r.canon = [P.read(mk('0000011' + bits(5, 3))).why, P.read(mk('0000' + '1' + '00' + bits(0, 3) + bits(7, 3) + '0'.repeat(32))).why, P.read(mk('0010111' + bits(5, 3))).ok, P.read(mk('0011111' + bits(5, 3))).ok, P.read(mk('0000111' + bits(5, 3))).ok];
     r.junk = [P.read('2'.repeat(201)).why, P.read(hc + '🐶').why, P.read('<img src=x onerror=alert(1)>').why, P.read('2345').why, P.read('ABCDEFG').why, P.read('').why];
     r.lines = ['bad', 'bad_letter', 'newer'].map((w) => P.line(w));
     return r;
   }, HEART);
   ok(B.n === 5000 && !B.bad.length, '5,000 seeded drawings in every mode, mirrored and not: dwDec(dwEnc(c)) gives c and the item back' + (B.bad.length ? ': ' + B.bad.join(' | ') : ''));
-  ok(JSON.stringify(B.lens) === JSON.stringify(B.lens) && B.lens['1m'] === 4 && B.lens['2m'] === 11 && B.lens['2'] === 18 && B.lens['4m'] === 19 && B.lens['3'] === 32 && B.lens['8m'] === 23 && B.lens['8'] === 42 && !B.bad.length, 'the lengths are exactly V236.md 4.2: 4 / 11, 18 / 19, 32 / 23, 42: ' + JSON.stringify(B.lens));
+  const WANT = { 1: [4, 4], 2: [11, 18], 3: [19, 32], 4: [19, 32], 5: [23, 42], 6: [23, 42], 7: [23, 42], 8: [23, 42] };
+  ok(Object.keys(B.lens).length >= 15 && Object.keys(B.lens).every((k) => B.lens[k] === WANT[k[0]][k.endsWith('m') ? 0 : 1]) && B.lens['1m'] === 4 && B.lens['2m'] === 11 && B.lens['2'] === 18 && B.lens['4m'] === 19 && B.lens['3'] === 32 && B.lens['8m'] === 23 && B.lens['8'] === 42 && !B.bad.length, 'the lengths are exactly V236.md 4.2: 4 / 11, 18 / 19, 32 / 23, 42: ' + JSON.stringify(B.lens));
   ok(B.same, 'the same drawing always gives the same code');
   ok(B.typo.crash === 0 && B.typo.pct >= 0.99, `every one-character change of 500 codes (${B.typo.changes}): ${(B.typo.pct * 100).toFixed(2)}% open no drawing (the kind line), ${B.typo.other} open another valid drawing, never a crash`);
+  ok(B.typo.other === 0 && B.typo.rdOpen === 0 && B.typo.rdNewer === 0, `read as typed (DRAW-xxxx-..., and inside a sentence) no one-character change opens a drawing (${B.typo.rdOpen}) or says "newer" (${B.typo.rdNewer}); V236.md 14.3 and 15`);
   ok(B.heart[0] && B.heart[2] === 11 && /^DRAW-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{3}$/.test(B.heart[1]), 'the heart on blue is an 11-character code, shown as ' + B.heart[1]);
   ok(B.norm && B.read.ok && B.read.cells === HEART, 'dwNorm reads spaces, dashes, dots, underscores, lower case, O for 0, a DRAW prefix and a whole link (with more after &)');
   ok(B.letters.every((w) => w === 'bad_letter'), 'I, L and 1 (and i, l) give the letter line: ' + B.letters.join());
-  ok(B.newer.every((w) => w === 'newer'), 'a version-1 header gives the newer-game line');
+  ok(B.newer.slice(0, 3).every((w) => w === 'newer') && B.newer[3] === 13 && B.newer[4] === 11, 'a real newer code (version 1, its own check) gives the newer-game line, of a length v1 never has (13) or has (11), typed or as a link: ' + JSON.stringify(B.newer));
+  ok(B.typo1.every((w) => w === 'bad'), 'a typo in the first character gives the kind bad-code line, not "newer": ' + B.typo1.join());
+  ok(B.sent.every(Boolean), 'a code inside a sentence, after "try", in a link with words after it, in the share text, and followed by a word, opens the drawing: ' + B.sent.join());
+  ok(B.sentBad.every((w) => w === 'bad'), 'a typo inside a sentence, a short or a gift-like nonsense: the kind bad-code line: ' + B.sentBad.join());
+  ok(B.canon[0] === 'bad' && B.canon[1] === 'bad' && B.canon[2] && B.canon[3] && B.canon[4], 'only canonical codes read (no unmirrored one-crayon twin, no spare palette); the item bits 2 and 3 still read as the bandana: ' + JSON.stringify(B.canon));
   ok(B.junk.slice(0, 5).every((w) => w === 'bad') && B.junk[5] === '', '201 characters, an emoji, markup, a short or long nonsense give the kind line; nothing typed gives none: ' + B.junk.join());
   ok(B.lines[0].startsWith('Hmm, that code') && B.lines[1].startsWith('Drawing codes never use I, L or 1') && B.lines[2].includes('newer Doodle Doggo'), 'the three kind lines are V236.md 4.4');
   // markup in the field opens nothing and draws nothing
@@ -166,6 +191,14 @@ run('v236_draw', async (t) => {
   await t.sleep(700); // the sheet's pop-in has settled before the canvas is measured
   const C0 = await ev(() => ({ ed: window.__paw.dw.ed(), cr: document.querySelectorAll('#dwPal [data-dwcr]').length, tools: [...document.querySelectorAll('.dw-tools [data-dwtool]')].map((b) => b.dataset.dwtool).join() }));
   ok(C0.ed.cells === '0'.repeat(64) && C0.ed.guide && C0.cr === 8 && C0.tools === 'crayon,fill,mirror,stamp,undo', 'a new page is all Cream with the dotted paw (the first page ever), 8 crayons and the 5 tools');
+  // the computer screen (1280 x 720): the canvas, the 8 crayons, the 5 tools and Done all in view, the sheet does not scroll (code review 9)
+  const CD = await ev(() => {
+    const inV = (r) => r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.width > 0, R = (q) => [...document.querySelectorAll(q)].map((x) => x.getBoundingClientRect());
+    const body = document.querySelector('#modal .dw-drawpop .panel-body'), btns = [...document.querySelectorAll('#modal .dw-drawpop button')].filter((b) => b.getClientRects().length);
+    return { vw: [innerWidth, innerHeight], can: Math.round(R('#dwCan')[0].width), canIn: inV(R('#dwCan')[0]), cr: R('#dwPal [data-dwcr]').every(inV), tools: R('.dw-tools [data-dwtool]').every(inV), done: inV(R('#dwDone')[0]), tryb: inV(R('#dwTryBtn')[0]), scroll: body.scrollHeight - body.clientHeight, small: btns.filter((b) => { const r = b.getBoundingClientRect(); return r.width < 44 || r.height < 44; }).length };
+  });
+  ok(CD.vw[0] === 1280 && CD.vw[1] === 720 && CD.canIn && CD.can >= 300 && CD.cr && CD.tools && CD.done && CD.tryb && CD.scroll <= 1 && !CD.small, 'the drawing screen at 1280 x 720: the canvas (' + CD.can + ' px), the crayons, the tools, Try on and Done in view, no scrolling, every button 44 px or more: ' + JSON.stringify(CD));
+  await shot('C_draw_1280');
   ok(await ev(() => !!document.querySelector('#dwCan .dw-guide') && !document.querySelector('#dwCan [data-dwc] .dw-guide')), 'the dotted paw is drawn over the cells, not part of them');
   const can = async () => t.p.locator('#dwCan').boundingBox();
   const at = (b, x, y) => [b.x + (b.width * (3 + x * 40 + 20)) / 326, b.y + (b.height * (3 + y * 40 + 20)) / 326];
@@ -210,26 +243,48 @@ run('v236_draw', async (t) => {
   await t.p.keyboard.press('3'); ok((await ev(() => window.__paw.dw.ed().crayon)) === 2, 'the key 3 picks the third crayon (Red)');
   await t.p.mouse.click(...at(bx, 6, 6)); await t.p.keyboard.press('Control+z'); ok((await cells())[6 * 8 + 6] === '0', 'Ctrl+Z undoes');
   await t.p.keyboard.press('m'); ok(await ev(() => document.querySelector('.dw-ed').dataset.mir === '1'), 'M turns Mirror on'); await t.p.keyboard.press('m');
-  // Done
-  await ev((h) => { /* draw the heart cell by cell through the editor */ }, HEART);
+  // Done: first the heart, cell by cell through the editor (the keys 1-8 pick the crayon, a tap colours the cell)
+  { const cur = await cells(); for (let i = 0; i < 64; i++) if (cur[i] !== HEART[i]) { await t.p.keyboard.press(String(+HEART[i] + 1)); await t.p.mouse.click(...at(bx, i % 8, Math.floor(i / 8))); } }
+  ok((await cells()) === HEART, 'the heart drawn cell by cell with the keys and taps');
   const n0 = await ev(() => window.__paw.S.dw.n);
   await t.p.click('#dwDone');
   ok(await t.until(() => !!document.querySelector('#modal .dw-menupop'), null, 4000), 'Done opens the page menu');
   const C1 = await ev(() => ({ pg: window.__paw.S.dw.pg[1], n: window.__paw.S.dw.n, first: !!document.querySelector('#modal .dw-first') }));
-  ok(C1.pg && /^[0-7]{64}$/.test(C1.pg.c) && C1.pg.k === 0 && C1.pg.f === 0 && C1.n === n0 + 1 && C1.first, 'Done writes page 2 and S.dw.n, and the first drawing ever offers Share this drawing');
+  ok(C1.pg && C1.pg.c === HEART && C1.pg.k === 0 && C1.pg.f === 0 && C1.n === n0 + 1 && C1.first, 'Done writes page 2 (the heart) and S.dw.n, and the first drawing ever offers Share this drawing');
   // close without Done keeps the old page
   const old = C1.pg.c;
   await ev(() => window.__paw.dw.draw(1)); await t.until(() => !!document.querySelector('#dwCan'), null, 3000); await t.sleep(700); bx = await can();
   ok(!(await ev(() => window.__paw.dw.ed().guide)), 'the dotted paw is for the first new page only');
   await ev(() => window.__paw.dw.pick(6)); await t.p.mouse.click(...at(bx, 4, 4)); await t.closeX();
   ok((await ev(() => window.__paw.S.dw.pg[1].c)) === old && (await ev(() => window.__paw.S.dw.n)) === n0 + 1, 'the close button keeps the last saved page, no question, and counts nothing');
+  // code review 4: the unsaved stroke is kept as a draft on the device and is there when the page opens again
+  const DR0 = await ev(() => ({ d: window.__paw.dw.drafts(), save: JSON.stringify(window.__paw.S.dw).includes('"dr') }));
+  const want = old.slice(0, 36) + '6' + old.slice(37);
+  ok(DR0.d[1] && DR0.d[1].c === want && DR0.d[1].b === old && !DR0.save, 'closing without Done keeps the stroke as a draft on the device (prefs.dwDraft), not in the save: ' + JSON.stringify(DR0.d[1] || null).slice(0, 60));
+  await ev(() => { document.getElementById('toasts').innerHTML = ''; window.__paw.dw.draw(1); }); await t.until(() => !!document.querySelector('#dwCan'), null, 3000);
+  ok((await cells()) === want && (await t.until(() => /drawing you were working on/.test(document.getElementById('toasts').textContent), null, 3000)), 'opening the page again brings the draft back, with one kind line');
+  await t.sleep(500); bx = await can(); await t.p.mouse.click(...at(bx, 5, 5)); await t.p.keyboard.press('Escape'); await t.until(() => !document.querySelector('#dwCan'), null, 3000);
+  const want2 = want.slice(0, 45) + '6' + want.slice(46);
+  ok((await ev(() => window.__paw.dw.drafts()[1] && window.__paw.dw.drafts()[1].c)) === want2 && (await ev(() => window.__paw.S.dw.pg[1].c)) === old, 'Escape keeps the draft too (two strokes now), the page itself unchanged');
+  await ev(() => window.__paw.dw.draw(1)); await t.until(() => !!document.querySelector('#dwCan'), null, 3000); await t.p.click('#dwDone'); await t.until(() => !!document.querySelector('#modal .dw-menupop'), null, 4000);
+  ok((await ev(() => window.__paw.S.dw.pg[1].c)) === want2 && (await ev(() => !window.__paw.dw.drafts()[1])), 'Done writes the draft to the page and lets the draft go');
+  // a draft whose page changed another way is let go (a kept code, Start over)
+  await ev(() => { const P = window.__paw; P.dw.draw(1); P.dw.pick(3); }); await t.sleep(500); bx = await can(); await t.p.mouse.click(...at(bx, 0, 0)); await t.closeX();
+  await ev(() => { window.__paw.S.dw.pg[1] = { c: '3'.repeat(64), k: 0, f: 0 }; window.__paw.dw.draw(1); });
+  ok((await cells()) === '3'.repeat(64) && (await ev(() => !window.__paw.dw.drafts()[1])), 'a page that changed since the draft opens as it is now and the draft goes');
+  await t.closeX(); await ev((w) => { window.__paw.S.dw.pg[1] = { c: w, k: 0, f: 0 }; }, want2);
   // a full sketchbook: keeping a ninth drawing asks which page
   const codes = await ev(() => { const P = window.__paw.dw, out = []; for (let k = 0; k < 9; k++) { const a = new Array(64).fill(k % 8); a[k] = (k + 1) % 8; out.push(P.enc(a.join(''), 0)); } return out; });
   await ev((cs) => { const P = window.__paw.dw; cs.slice(0, 7).forEach((c) => P.keep(c)); }, codes);
   ok((await ev(() => window.__paw.S.dw.pg.every(Boolean))) && (await ev(() => window.__paw.S.dw.got)) === 7, 'seven kept codes fill the empty pages (f: 1, S.dw.got 7)');
   await ev((c) => window.__paw.dw.open(c), codes[8]); await t.until(() => !!document.getElementById('dwKeep'), null, 4000); await t.p.click('#dwKeep');
   ok(await t.until(() => !!document.querySelector('#modal .dw-pickpop') && document.querySelectorAll('#modal .dw-pickpop [data-dwpage]').length === 8, null, 3000), 'the sketchbook is full: "Which page shall it go on?" with the 8 pages');
+  // code review 5: a page with a drawing on it asks first; Pick another page goes back
+  const pg4 = await ev(() => window.__paw.S.dw.pg[4].c);
   await t.p.click('#modal .dw-pickpop [data-dwpage="4"]');
+  ok(await t.until(() => !!document.querySelector('#modal .dw-askpop #dwPickYes'), null, 3000) && (await ev(() => window.__paw.S.dw.pg[4].c)) === pg4, 'tapping a page with a drawing asks once ("Put the new drawing on page 5?"); nothing changes yet');
+  await t.p.click('#dwPickNo'); ok(await t.until(() => !!document.querySelector('#modal .dw-pickpop'), null, 3000) && (await ev(() => window.__paw.S.dw.pg[4].c)) === pg4, 'Pick another page goes back to the pages, the drawing still there');
+  await t.p.click('#modal .dw-pickpop [data-dwpage="4"]'); await t.until(() => !!document.getElementById('dwPickYes'), null, 3000); await t.p.click('#dwPickYes');
   const C2 = await ev((c) => ({ pg: window.__paw.S.dw.pg[4], want: window.__paw.dw.read(c).cells, menu: !!document.querySelector('#modal .dw-menupop') }), codes[8]);
   ok(C2.pg.c === C2.want && C2.pg.f === 1 && C2.menu, 'the picked page takes the drawing (from a code: f 1, the paper clip) and its menu opens');
   ok(await ev(() => !!document.querySelector('#modal .dw-mprev .dw-clip')), 'a kept page shows the paper clip');
@@ -288,8 +343,8 @@ run('v236_draw', async (t) => {
 
   sec('E. privacy: nothing of a drawing leaves the device');
   if (t.ctx) await t.ctx.close();
-  await t.mk({ prefs: Object.assign({ frTest: true, ddTest: true, promoMode: 'ok' }, PREFS) });
-  await t.ctx.addInitScript(mockInit, { hp: false });
+  await t.mk({ prefs: Object.assign({ frTest: true, ddTest: true, promoMode: 'ok', hpTest: true }, PREFS) });
+  await t.ctx.addInitScript(mockInit, { hp: true });
   await t.ctx.addInitScript(() => { window.__dwReq = []; const wrap = () => { const M = window.__pawCloudMock; if (!M || M.__dw) return; const f0 = M.fetch; M.__dw = 1; M.fetch = (url, o) => { window.__dwReq.push({ url: String(url), body: o && o.body ? String(o.body) : '' }); return f0(url, o); }; }; const iv = setInterval(wrap, 5); setTimeout(() => clearInterval(iv), 20000); });
   await t.p.goto(URL); await t.p.waitForSelector('#tNew, #tContinue, #tGuest, #tPlay');
   if (await t.p.locator('#tGuest').count()) { await t.p.click('#tGuest'); await t.p.waitForSelector('#tNew'); }
@@ -304,9 +359,14 @@ run('v236_draw', async (t) => {
   ok(E0.c.dogs.some((d) => d.o === 75) && clean(E0.cj), 'the Dog Card holds outfit 75 and no cells, no code, no dw key');
   await ev(() => window.__paw.hp.push());
   ok(await t.until(() => window.__dwReq.some((r) => /\/friends\/yard/.test(r.url)), null, 6000) && (await ev(() => { const y = window.__frSrv.yards[window.__frSrv.yards.length - 1]; return !!y && y.dogs.some((d) => d.o === 75) && y.decor.some((d) => d.i === 42); })), 'the snapshot went to the (mock) Worker with 75 and 42');
-  // a walk guest and a sleepover go through their own sends; the friend's dog comes back plain
-  await ev(() => { const P = window.__paw; try { if (P.fr.walkWith) P.fr.walkWith(Object.keys(window.__frSrv.yardOf)[0]); } catch (e) { /* none */ } try { if (P.hp && P.hp.sleepAsk) P.hp.sleepAsk(); } catch (e) { /* none */ } });
-  await t.sleep(600);
+  // a walk guest's walk event and a sleepover go through their own sends (code review 9: the real sends, each read below)
+  const EW = await ev(async () => {
+    const P = window.__paw, sun = Object.keys(window.__frSrv.yardOf)[0], n0 = window.__dwReq.length;
+    const walk = await P.fr.walkSend(sun, 0), sleep = await P.hp.sl.send(sun, P.S.dog.id);
+    const mine = window.__dwReq.slice(n0).filter((r) => /\/friends\/send/.test(r.url)).map((r) => JSON.parse(r.body));
+    return { walk, sleep, kinds: mine.map((b) => b.kind), o: mine.map((b) => (b.data.mine || b.data.dog || {}).o) };
+  });
+  ok(EW.walk === true && EW.sleep === 'ok' && EW.kinds.join() === 'walk,sleep' && EW.o.every((o) => o === 75), 'a walk event (my dog as the guest\'s walk mate) and a sleepover were sent, each with outfit 75 only: ' + JSON.stringify(EW));
   const E1 = await ev(() => window.__dwReq.filter((r) => !/\/save\b|\/backups\b/.test(r.url)).map((r) => r.url + ' ' + r.body)); // the player's own cloud save carries S.dw (V236.md 6: their own data)
   const E1bad = E1.filter((s) => /[0-7]{64}/.test(s) || /DRAW-/.test(s) || /"dw"/.test(s) || /draw=/.test(s));
   ok(E1.length > 0 && !E1bad.length, `every request body read (${E1.length}, the own cloud save aside): no 64-digit string, no DRAW-, no dw key, no link` + (E1bad.length ? ': ' + E1bad.map((x) => x.slice(0, 90)).join(' | ') : ''));
@@ -314,7 +374,10 @@ run('v236_draw', async (t) => {
   const E2 = await ev((HEART) => {
     const P = window.__paw, y = P.fr.clean({ v: 1, name: [0, 0], house: 2, season: 'summer', dogs: [{ b: 0, c: null, o: 75, a: 'adult', s: 'f', sp: 0, n: 0 }], decor: [{ i: 42, x: 300, y: 450 }] });
     const friendDog = { id: 'd_friend1', key: 'shiba', outfit: { head: null, eyes: null, neck: 'Doodle Bandana', body: null, feet: null } };
-    return { neck: P.dc.lists.outfits[y.dogs[0].o], decor: y.decor[0] && y.decor[0].n, noDw: P.dw.optsDw(friendDog) === null, plainFlag: P.dw.frFlag() === P.dw.frFlag() && !P.dw.frFlag().includes('#E8322B'), mine: P.S.dw.pg[0].c === HEART };
+    // the friend's view of a Doodle Flag never depends on my pages: the same with my flag on the heart, on another page, and on none
+    const f0 = P.dw.frFlag(), stripes = '1111111100000000111111110000000011111111000000001111111100000000'; P.S.dw.pg[1] = { c: stripes, k: 1, f: 0 }; P.S.dw.flag = 1; const f1 = P.dw.frFlag(); P.S.dw.flag = -1; const f2 = P.dw.frFlag(); P.S.dw.flag = 0;
+    const mineArt = P.dw.flagArt(HEART) !== P.dw.flagArt(null);
+    return { neck: P.dc.lists.outfits[y.dogs[0].o], decor: y.decor[0] && y.decor[0].n, noDw: P.dw.optsDw(friendDog) === null, plainFlag: f0.length > 100 && f0 === f1 && f1 === f2 && mineArt, mine: P.S.dw.pg[0].c === HEART };
   }, HEART);
   ok(E2.neck === 'Doodle Bandana' && E2.decor === 'Doodle Flag' && E2.noDw && E2.plainFlag && E2.mine, 'a friend\'s yard reads 75 as the Doodle Bandana and 42 as the Doodle Flag, and draws them plain (no page)');
   // the Have a code box: a drawing code opens the code sheet here and is never sent
@@ -331,6 +394,39 @@ run('v236_draw', async (t) => {
   await t.sleep(400);
   const hcBare = hc.replace(/^DRAW-|-/g, '');
   ok((await ev(([n, c]) => window.__dwReq.slice(n).filter((r) => /\/promo\/redeem/.test(r.url) || /DRAW/.test(r.body) || r.body.includes(c)).length, [n0req, hcBare])) === 0, 'and sends no request for it (no redeem, no body with the code)');
+  await closeAll();
+  // code review 2: gift codes that start with DRAW go on to the gift code path untouched; a typo'd DRAW- code stays here with the kind line
+  const EP = await ev(() => { const P = window.__paw; return ['DRAWDAY', 'DRAW2027', 'drawing-gift', 'DOGGO-IG', 'DRAW-23RW-SJMR-Z4B'].map((c) => P.dw.promo(c)); });
+  ok(EP.join() === 'false,false,false,false,true', 'DRAWDAY, DRAW2027, drawing-gift and DOGGO-IG are left to the gift codes, DRAW-... is a drawing (even one that does not read): ' + EP.join());
+  await closeAll();
+  const n1req = await ev(() => window.__dwReq.length);
+  await ev(() => window.__paw.pm.open()); await t.until(() => !!document.getElementById('pmCode'), null, 3000);
+  await t.p.fill('#pmCode', 'DRAWDAY'); await t.p.click('#pmGo');
+  ok(await t.until((n) => window.__dwReq.slice(n).some((r) => /\/promo\/redeem/.test(r.url) && /DRAWDAY/.test(r.body)), n1req, 4000) && !(await ev(() => !!document.querySelector('#modal .dw-codepop'))), 'the gift code DRAWDAY typed in Have a code? goes to the server as a gift code, no drawing sheet');
+  await closeAll();
+  // code review 3: while the Sketchbook cannot open (the first-day tour) the box stays open with one line, and the code sheet opens once it can
+  await ev(() => { const P = window.__paw; P.dw.tour(true); P.S.guide = { step: 0 }; P.pm.open(); }); await t.until(() => !!document.getElementById('pmCode'), null, 3000);
+  await t.p.fill('#pmCode', hc); await t.p.click('#pmGo'); await t.sleep(400);
+  const ET = await ev(() => ({ box: !!document.getElementById('pmCode'), line: (document.getElementById('pmMsg') || {}).textContent || '', wait: window.__paw.dw.wait(), sheet: !!document.querySelector('#modal .dw-codepop') }));
+  ok(ET.box && !ET.sheet && /opens for you as soon as the Sketchbook can/.test(ET.line) && ET.wait && ET.wait.h === 1, 'during the tour the box stays open and says the drawing opens as soon as it can; the code waits on the device: ' + JSON.stringify(ET).slice(0, 160));
+  await closeAll(); await ev(() => { const P = window.__paw; P.S.guide.done = true; P.dw.tour(false); });
+  ok(await t.until(() => !!document.querySelector('#modal .dw-codepop') && document.getElementById('dwLine').dataset.ok === '1', null, 9000) && (await ev(() => document.querySelector('#modal .panel h2').textContent.includes('Type a drawing code') && !window.__paw.dw.wait())), 'once the tour is over the code sheet opens with it (its own title, not the friend\'s link one)');
+  await closeAll();
+  // code review 1: an older yard Worker steps down one release at a time; one Doodle Flag leaves out the flag alone, and Dog Cards keep every look
+  const EO = await ev(async () => {
+    const P = window.__paw, fr = P.fr, S = P.S, srv = window.__frSrv, list = fr.lists().decor, names = (y) => y.decor.map((d) => list[d.i]), out = {};
+    S.decor['Neon Palm Sign'] = { out: true, at: [700, 420] }; S.decor['Bird Bath'] = { out: true, at: [120, 470] }; S.decor['Doodle Flag'].out = true; S.dog.outfit.neck = 'Doodle Bandana';
+    fr.decorOld(false); P.dc.outfitOld(false); srv.yards = []; srv.badYards = 0;
+    srv.decorLim = 42; srv.outfitLim = 75; out.ok1 = await fr.pushYard(true); out.y1 = names(srv.yards[srv.yards.length - 1]); out.o1 = srv.yards[srv.yards.length - 1].dogs.map((d) => d.o); out.bad1 = srv.badYards; out.step1 = fr.step();
+    out.card = P.dc.payload().dogs.map((d) => d.o); out.cardOld = P.dc.outfitOld();
+    fr.decorOld(false); srv.yards = []; srv.badYards = 0; srv.decorLim = 36; srv.outfitLim = 59;
+    out.ok2 = await fr.pushYard(true); out.y2 = names(srv.yards[srv.yards.length - 1]); out.bad2 = srv.badYards; out.step2 = fr.step();
+    delete srv.decorLim; delete srv.outfitLim; fr.decorOld(false); delete S.decor['Neon Palm Sign']; await fr.pushYard(true);
+    return out;
+  });
+  ok(EO.ok1 && EO.bad1 === 2 && JSON.stringify(EO.step1) === '[42,75]' && EO.y1.includes('Neon Palm Sign') && EO.y1.includes('Bird Bath') && !EO.y1.includes('Doodle Flag') && EO.o1.every((o) => o < 75), 'a v2.35.1 Worker (decor 42, outfit 75; its first refusal also tries once without hp, v2.33): once more without the Doodle Flag and the Doodle Bandana alone, the Nice City sign still goes: ' + JSON.stringify(EO).slice(0, 200));
+  ok(EO.card.includes(75) && EO.cardOld === false, 'and the Dog Card keeps every look (no outfit limit set for the cards by the yard)');
+  ok(EO.ok2 && EO.bad2 === 3 && JSON.stringify(EO.step2) === '[36,59]' && !EO.y2.includes('Neon Palm Sign') && EO.y2.includes('Bird Bath'), 'a v2.30 Worker (decor 36): one step more, the Nice City sign left out too, the older yard still goes: ' + JSON.stringify({ y2: EO.y2, bad2: EO.bad2, step2: EO.step2 }));
 
   sec('F. the share picture');
   await fresh();
@@ -363,6 +459,13 @@ run('v236_draw', async (t) => {
   ok(await ev(() => document.getElementById('dwCodeSw').getAttribute('aria-checked') === 'false' && window.__paw.S && JSON.parse(localStorage.getItem('pawhaven_prefs_v1')).dwCode === false), 'Show the code off is remembered on the device (prefs.dwCode)');
   ok((await ev(() => window.__paw.S.dw.sh)) === sh0 + 1, 'S.dw.sh grows once when the sheet makes its picture');
   ok((await ev(() => window.__dwNet)) === 0 && net === 0, 'no network request while the pictures were made');
+  // code review 7: with Show the code off, Share sends the plain words and the site, no code and no link; on again, the code and the link
+  const shareOnce = async () => { await t.until(() => !!document.querySelector('#modal .sh-img') && document.getElementById('shGo').getAttribute('aria-disabled') !== 'true', null, 8000); await ev(() => { window.__shared = null; navigator.canShare = () => true; navigator.share = (d) => { window.__shared = { text: d.text || '', url: d.url || '' }; return Promise.resolve(); }; }); await t.p.click('#shGo'); await t.until(() => !!window.__shared, null, 4000); return ev(() => window.__shared); };
+  const SO = await shareOnce(), sOff = await ev(() => window.__paw.dw.shareText(0));
+  ok(SO && SO.text === 'My dog in Doodle Doggo!' && !/DRAW-|draw=/.test(SO.text + SO.url) && sOff === '', 'Show the code off: the shared text is the plain "My dog in Doodle Doggo!" and the site, no code, no link: ' + JSON.stringify(SO));
+  await t.p.click('#dwCodeSw');
+  const SN = await shareOnce();
+  ok(SN && SN.text.includes(F.code) && SN.text.includes(F.link), 'Show the code on: the shared text holds the code and the link');
   await closeAll();
 
   sec('G. the link and the first day');
@@ -373,6 +476,10 @@ run('v236_draw', async (t) => {
   ok(!/draw=/.test(G0.hash) && G0.search === '?src=draw' && G0.wait && G0.wait.c === hcode, '#draw= is read once and leaves the address; ?src=draw stays for the arrivals count');
   ok(await t.until(() => !!document.querySelector('#modal .dw-codepop'), null, 9000) && (await ev(() => document.querySelector('#modal .panel h2').textContent.includes('A friend sent you a drawing'))), 'at the next calm yard the code sheet opens: "A friend sent you a drawing!"');
   ok((await ev(() => !window.__paw.dw.wait() && !!document.querySelector('#dwRes .dw-stage'))), 'the waiting code is used once, the dog tries it on');
+  await closeAll();
+  // code review 6: a link cut short by a chat app still opens the code sheet, with what was read and the kind line
+  await ev((c) => { history.replaceState(null, '', location.pathname + '#draw=' + c.slice(0, 7)); window.__paw.dw.link(); }, hcode);
+  ok(await t.until(() => !!document.querySelector('#modal .dw-codepop'), null, 9000) && (await ev((c) => document.getElementById('dwCodeIn').value === c.slice(0, 7) && document.getElementById('dwLine').textContent.startsWith('Hmm, that code') && !location.hash.includes('draw='), hcode)), 'a cut link: the code sheet with the part that came and the kind "doesn\'t open a drawing" line; the address is clean');
   await closeAll();
   // the first-day tour holds it back: nothing opens while it runs
   await ev((c) => { const P = window.__paw; P.dw.tour(true); P.S.guide = { step: 0 }; history.replaceState(null, '', location.pathname + '#draw=' + c); P.dw.link(); }, hcode);
@@ -479,11 +586,20 @@ run('v236_draw', async (t) => {
   ok(await ev(() => { const r = document.getElementById('dwTry').getBoundingClientRect(); return !document.getElementById('dwTry').hidden && r.width > 200 && !!document.querySelector('#dwTry svg'); }), 'Try on shows the yard window in place of the canvas');
   await t.p.click('#dwTryBtn'); await t.closeX();
   ok(await ev(() => getComputedStyle(document.getElementById('bar')).display !== 'none'), 'the phone bar is back once the drawing screen closes');
-  await ev((c) => window.__paw.dw.open(c), hcodeP); await t.until(() => !!document.querySelector('#dwRes .dw-stage'), null, 4000); await shot('P_code');
-  fp = await FIT(); ok(!fp.underBar && fp.inView && !fp.small.length && !fp.clip.length && !fp.hscroll, 'the code sheet with Try on fits: ' + JSON.stringify(fp));
-  await closeAll();
+  // code review 10: the code sheet with an 11- and a 42-character code: the whole code in view in the field, Keep it and Not now above the phone bar, nothing scrolls
+  const long = await ev(() => { const a = []; for (let i = 0; i < 64; i++) a.push((i * 5 + (i >> 3)) % 8); return window.__paw.dw.enc(a.join(''), 0); });
+  for (const [c, nm] of [[hcodeP, 'P_code'], [long, 'P_code42']]) {
+    await ev((c) => window.__paw.dw.open(window.__paw.dw.show(c)), c); await t.until(() => !!document.querySelector('#dwRes .dw-stage'), null, 4000); await shot(nm);
+    fp = await FIT();
+    const PC = await ev(() => { const f = document.getElementById('dwCodeIn'), b = document.querySelector('#modal .panel-body'), bar = document.getElementById('bar').getBoundingClientRect(), r = (q) => document.querySelector(q).getBoundingClientRect();
+      return { len: f.value.length, whole: f.scrollHeight <= f.clientHeight + 2 && f.scrollWidth <= f.clientWidth + 2, scroll: b.scrollHeight - b.clientHeight, keep: r('#dwKeep').bottom <= bar.top, notNow: r('#dwNotNow').bottom <= bar.top && r('#dwNotNow').height >= 44 }; });
+    ok(!fp.underBar && fp.inView && !fp.small.length && !fp.clip.length && !fp.hscroll && PC.whole && PC.scroll <= 1 && PC.keep && PC.notNow, `the code sheet with a ${c.length}-character code fits: the whole code in the field, Keep it and Not now in view, no scrolling: ` + JSON.stringify([PC, fp]));
+    await closeAll();
+  }
   await ev(() => window.__paw.dw.share(0)); await t.until(() => !!document.querySelector('#modal .sh-img'), null, 12000); await shot('P_share');
   fp = await FIT(); ok(!fp.underBar && !fp.small.length && !fp.clip.length && !fp.hscroll, 'the share sheet with Show the code fits: ' + JSON.stringify(fp));
+  const PS = await ev(() => { const n = document.querySelector('#modal .sh-note').getBoundingClientRect(), f = document.querySelector('#modal .panel .foot').getBoundingClientRect(), b = document.querySelector('#modal .panel-body'); return { note: n.bottom <= f.top + 1, scroll: b.scrollHeight - b.clientHeight }; });
+  ok(PS.note && PS.scroll <= 1, 'the privacy note sits whole above the footer, nothing scrolls: ' + JSON.stringify(PS));
   await closeAll();
   // computer screenshots for the review (desktop 1280 x 720)
   if (SHOTS) {

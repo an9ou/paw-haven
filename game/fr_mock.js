@@ -91,7 +91,7 @@ function mockInit(cfg) {
           && (!('w' in h) || (Number.isInteger(h.w) && h.w >= 0 && h.w < 13)) && (!('a' in h) || (h.w === 2 && Number.isInteger(h.a) && h.a >= 0 && h.a < 47));
         if (!okH) { srv.badHp++; return send(400, { error: 'bad' }); }
       }
-      if (method === 'PUT' && path === '/friends/yard') { if (srv.decorLim && body.yard.decor.some((d) => d.i >= srv.decorLim)) { srv.badYards = (srv.badYards || 0) + 1; return send(400, { error: 'bad' }); } srv.yards.push(body.yard); return send(200, { ok: true }); } // decorLim: an older Worker's FR_LIM.decor
+      if (method === 'PUT' && path === '/friends/yard') { if ((srv.decorLim && body.yard.decor.some((d) => d.i >= srv.decorLim)) || (srv.outfitLim && body.yard.dogs.some((d) => d && d.o >= srv.outfitLim))) { srv.badYards = (srv.badYards || 0) + 1; return send(400, { error: 'bad' }); } srv.yards.push(body.yard); return send(200, { ok: true }); } // decorLim, outfitLim: an older Worker's FR_LIM.decor and DC_LIM.outfit (v2.36 code review 1)
       if (method === 'GET' && path === '/friends/inbox') {
         srv.inboxQ.push(u.search);
         const hpQ = srv.hp && u.searchParams.get('hp') === '1'; // v2.33: notes from 12 on only to ?hp=1, and the acts
