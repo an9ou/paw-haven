@@ -314,7 +314,7 @@ run('v236_draw', async (t) => {
   const E2 = await ev((HEART) => {
     const P = window.__paw, y = P.fr.clean({ v: 1, name: [0, 0], house: 2, season: 'summer', dogs: [{ b: 0, c: null, o: 75, a: 'adult', s: 'f', sp: 0, n: 0 }], decor: [{ i: 42, x: 300, y: 450 }] });
     const friendDog = { id: 'd_friend1', key: 'shiba', outfit: { head: null, eyes: null, neck: 'Doodle Bandana', body: null, feet: null } };
-    return { neck: P.dc.lists.outfits[y.dogs[0].o], decor: y.decor[0] && y.decor[0].n, noDw: P.dw.optsDw(friendDog) === null, plainFlag: P.dw.frFlag() === P.dw.frFlag() && !P.dw.frFlag().includes('#E8322B'), mine: P.S.dw.pg[0].c === HEART };
+    return { neck: P.dc.lists.outfits[y.dogs[0].o], decor: y.decor[0] && y.decor[0].n, noDw: P.dw.optsDw(friendDog) === null, plainFlag: (() => { const f = () => P.dw.frFlag().replace(/pww[0-9a-z]+/g, 'id'), a = f(); return !!a && a === f() && !a.includes('#E8322B') && !/data-dw="1"/.test(a); })() /* the art gives every copy fresh ids (world W), so they are set aside */, mine: P.S.dw.pg[0].c === HEART };
   }, HEART);
   ok(E2.neck === 'Doodle Bandana' && E2.decor === 'Doodle Flag' && E2.noDw && E2.plainFlag && E2.mine, 'a friend\'s yard reads 75 as the Doodle Bandana and 42 as the Doodle Flag, and draws them plain (no page)');
   // the Have a code box: a drawing code opens the code sheet here and is never sent
