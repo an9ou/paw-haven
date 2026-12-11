@@ -6105,7 +6105,7 @@
  "dw.page_n": "{n}/{all}페이지",
  "dw.page_title": "{n}페이지",
  "dw.paste": "붙여넣기",
- "dw.pic_friend": "우리 {breed, josa, 이/가} 친구 그림을 매고 있어요!",
+ "dw.pic_friend": "우리 {breed}도 친구 그림을 매고 있어요!",
  "dw.pic_friend_n": "{name, josa, 이/가} 친구 그림을 매고 있어요!",
  "dw.pic_mine": "우리 {breed}에게 직접 그려 줬어요!",
  "dw.pic_mine_n": "{name}에게 직접 그려 줬어요!",
