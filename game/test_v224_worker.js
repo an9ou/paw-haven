@@ -335,16 +335,18 @@ const now = () => Math.floor(Date.now() / 1000);
     const yard = (extra) => ({ yard: Object.assign({ v: 1, name: [1, 1], house: 14, season: 'winter', dogs: [{ b: 0, c: null, o: 56, a: 'pup', s: 'm', sp: 0, n: 4 }], decor: [] }, extra || {}) });
     r = await call('PUT', '/friends/yard', yard({ ff: 1 }), A.token); ok(r.status === 200, 'A\'s yard with house 14 (Golden Paw Cottage), outfit 56 (the last v2.24 wearable) and ff 1 is taken');
     r = await call('PUT', '/friends/yard', yard({ house: 16 }), A.token); ok(r.status === 400, 'house 16 is past FR_LIM.houses (16 since v2.34)');
-    r = await call('PUT', '/friends/yard', yard({ dogs: [{ b: 0, c: null, o: 75, a: 'pup', s: 'm', sp: 0, n: 4 }] }), A.token); ok(r.status === 400, 'outfit 75 is past DC_LIM.outfit (58 since v2.25.5, 59 since v2.30, 70 since v2.34, 75 since v2.35.1)');
-    r = await call('PUT', '/friends/yard', yard({ decor: [{ i: 42, x: 0, y: 0 }] }), A.token); ok(r.status === 400, 'decor 42 is past FR_LIM.decor (42 since v2.34)');
+    r = await call('PUT', '/friends/yard', yard({ dogs: [{ b: 0, c: null, o: 76, a: 'pup', s: 'm', sp: 0, n: 4 }] }), A.token); ok(r.status === 400, 'outfit 76 is past DC_LIM.outfit (58 since v2.25.5, 59 since v2.30, 70 since v2.34, 75 since v2.35.1, 76 since v2.36)');
+    r = await call('PUT', '/friends/yard', yard({ decor: [{ i: 43, x: 0, y: 0 }] }), A.token); ok(r.status === 400, 'decor 43 is past FR_LIM.decor (42 since v2.34, 43 since v2.36)');
     // v2.34 Nice City (V234.md 5): the new limits take the new indices (append only, so an older game copy sends nothing new)
     r = await call('PUT', '/friends/yard', yard({ house: 15, decor: [{ i: 36, x: 140, y: 400 }, { i: 41, x: 900, y: 450 }], dogs: [{ b: 0, c: null, o: 59, a: 'pup', s: 'm', sp: 0, n: 4 }, { b: 1, c: null, o: 69, a: 'adult', s: 'f', sp: 0, n: 5 }], name: [2, 2] }), B.token);
     ok(r.status === 200, 'v2.34: house 15 (the Sunset Bungalow), decor 36 and 41 (the Neon Palm Sign, the Coconut Water Bowl), outfits 59 and 69 (the Flamingo Shirt, the Sunset Bandana) are taken: ' + r.status + ' ' + r.text);
     r = await call('PUT', '/card', card({ dogs: [{ b: 0, c: null, o: 69, a: 'adult', s: 'f', sp: 0, n: 3 }] }), B.token); ok(r.status === 200, 'v2.34: a Dog Card with outfit 69 is taken');
     r = await call('PUT', '/card', card({ dogs: [{ b: 0, c: null, o: 74, a: 'adult', s: 'f', sp: 0, n: 3 }] }), B.token); ok(r.status === 200, 'v2.35.1: a Dog Card with outfit 74 (the Palm Bomber Jacket) is taken');
-    r = await call('PUT', '/card', card({ dogs: [{ b: 0, c: null, o: 75, a: 'adult', s: 'f', sp: 0, n: 3 }] }), B.token); ok(r.status === 400, 'and outfit 75 is refused');
+    r = await call('PUT', '/card', card({ dogs: [{ b: 0, c: null, o: 75, a: 'adult', s: 'f', sp: 0, n: 3 }] }), B.token); ok(r.status === 200, 'v2.36: a Dog Card with outfit 75 (the Doodle Bandana) is taken');
+    r = await call('PUT', '/card', card({ dogs: [{ b: 0, c: null, o: 76, a: 'adult', s: 'f', sp: 0, n: 3 }] }), B.token); ok(r.status === 400, 'and outfit 76 is refused');
+    r = await call('PUT', '/friends/yard', yard({ decor: [{ i: 42, x: 600, y: 420 }], dogs: [{ b: 0, c: null, o: 75, a: 'pup', s: 'm', sp: 0, n: 4 }], name: [2, 2] }), B.token); ok(r.status === 200, 'v2.36: a yard with decor 42 (the Doodle Flag) and outfit 75 (the Doodle Bandana) is taken: ' + r.status + ' ' + r.text);
     r = await call('PUT', '/card', card(), B.token);
-    { const src0 = fs.readFileSync(path.join(ROOT, 'cloudflare', 'worker.js'), 'utf8'); ok(/const FR_LIM = \{ notes: 13, gifts: 49, decor: 42, houses: 16 \}/.test(src0) && /outfit: 75 \}/.test(src0), 'v2.34: FR_LIM gifts 49, decor 42, houses 16; v2.35.1: DC_LIM.outfit 75 in the Worker'); }
+    { const src0 = fs.readFileSync(path.join(ROOT, 'cloudflare', 'worker.js'), 'utf8'); ok(/const FR_LIM = \{ notes: 13, gifts: 49, decor: 43, houses: 16 \}/.test(src0) && /outfit: 76 \}/.test(src0), 'v2.34: FR_LIM gifts 49, houses 16; v2.36: FR_LIM.decor 43 and DC_LIM.outfit 76 in the Worker'); }
     r = await call('PUT', '/friends/yard', yard({ ff: 'x' }), A.token); ok(r.status === 400, 'a yard ff that is not a boolean: 400');
     r = await call('PUT', '/friends/yard', yard({ ff: true, name: [2, 2] }), B.token); ok(r.status === 200, 'B\'s yard with ff true is taken');
     ok(!/ff/.test(q('select data from yards where user_id = ?', A.id).data), 'the stored yard has no ff');
