@@ -32,9 +32,11 @@ function dwFnv(bits) { let h = 0x811c9dc5; for (let i = 0; i < bits.length; i +=
 const dwCellsOk = (c) => typeof c === 'string' && DW_CELLS_RE.test(c);
 // item: 0 the bandana, 1 the flag. One drawing has one code: mirrored when every row is its own mirror, the smallest mode that holds its colours,
 // the palette = the colours used, then the lowest unused indices, ascending
-function dwEnc(cells, item) {
+function dwEnc(cells, item) { return dwEncRaw(cells, item === 1 ? 1 : 0); }
+// it: the item bits as they stand (0-3: dwDec compares a code with the one the encoder makes, so only canonical codes read)
+function dwEncRaw(cells, it) {
   if (!dwCellsOk(cells)) return '';
-  const c = [...cells].map(Number), it = item === 1 ? 1 : 0;
+  const c = [...cells].map(Number);
   const mir = [0, 1, 2, 3, 4, 5, 6, 7].every((y) => [0, 1, 2, 3].every((x) => c[y * 8 + x] === c[y * 8 + 7 - x]));
   const used = [...new Set(c)].sort((a, b) => a - b), mode = used.length === 1 ? 3 : used.length <= 2 ? 0 : used.length <= 4 ? 1 : 2;
   const want = [2, 4, 8, 1][mode], pal = mode === 2 ? [0, 1, 2, 3, 4, 5, 6, 7] : used.slice();
@@ -66,25 +68,51 @@ function dwDec(code) {
   else for (let y = 0; y < 8; y++) for (let x = 0; x < (mir ? 4 : 8); x++) { const v = rd(at, per); at += per; if (v >= look.length) return bad; c[y * 8 + x] = look[v]; if (mir) c[y * 8 + 7 - x] = look[v]; }
   if ((dwFnv(b.slice(0, at)) & 1023) !== rd(at, 10)) return bad;
   if (/1/.test(b.slice(at + 10))) return bad; // the pad bits are zeros
-  return { cells: c.join(''), item };
+  const cells = c.join('');
+  if (dwEncRaw(cells, rd(2, 2)) !== code) return bad; // review: one drawing, one code (no unmirrored twin, no spare palette entries); the item bits 2 and 3 stay readable (V236.md 4.2)
+  return { cells, item };
 }
-// step 1-2 of reading (V236.md 4.3): a pasted link's code, upper case, no spaces, dashes, dots or underscores, O as 0, no leading DRAW
-function dwNorm(text) {
-  let s = String(text == null ? '' : text).slice(0, 200);
-  const m = s.match(/draw=([^&]*)/i); if (m) s = m[1];
+// step 1-2 of reading (V236.md 4.3): a pasted link's code (up to &, a space or #), upper case, no spaces, dashes, dots or underscores, O as 0, no leading DRAW
+const DW_SEP = /[\s\-_.‐-―−ー・－]/g;
+function dwNormP(text) {
+  let s = String(text == null ? '' : text).slice(0, 200), pre = false;
+  const m = s.match(/draw=([^&\s#]*)/i); if (m) { s = m[1]; pre = true; }
   try { s = s.normalize('NFKC'); } catch (e) { /* an old engine */ }
-  s = s.toUpperCase().replace(/[\s\-_.‐-―−ー・－]/g, '').replace(/O/g, '0');
-  if (s.startsWith('DRAW')) s = s.slice(4);
-  return s;
+  s = s.toUpperCase().replace(DW_SEP, '').replace(/O/g, '0');
+  if (s.startsWith('DRAW')) { s = s.slice(4); pre = true; }
+  return { s, pre };
 }
-// the whole reading: { ok, code, cells, item } or { ok: false, why: '' (nothing typed) | 'bad' | 'bad_letter' | 'newer' }
-function dwRead(text) {
-  const s = dwNorm(text); if (!s) return { ok: false, why: '' };
+const dwNorm = (text) => dwNormP(text).s;
+// review fix 8 (V236.md 15): a DRAW-... token inside a sentence ("My code is DRAW-23RW-SJMR-Z4A, try it!"): DRAW, a separator, then letters and digits
+// joined by dashes, dots or underscores; a space or other punctuation ends it. Never cut shorter: the token is read whole or not at all
+function dwTokens(text) {
+  let s = String(text == null ? '' : text).slice(0, 200); try { s = s.normalize('NFKC'); } catch (e) { /* an old engine */ }
+  const out = [], re = /(?:^|[^0-9A-Za-z])DRAW[\s\-_.:]*([0-9A-Za-z]+(?:[\-_.][0-9A-Za-z]+)*)/gi; let m;
+  while ((m = re.exec(s)) && out.length < 4) out.push(m[1].toUpperCase().replace(DW_SEP, '').replace(/O/g, '0'));
+  return out;
+}
+// why a bare candidate opens no drawing ('' when it does). pre: it came with DRAW or a link. The version comes before the length (a newer game may make
+// other lengths), and "newer" is said only when it is the likeliest reading: never when one changed first character makes a v1 code (then it is a typo),
+// and without DRAW or a link only for a length a code has
+function dwWhy(s, pre) {
+  if (!s) return '';
   const odd = [...s].filter((ch) => !DW_ALPH.includes(ch));
-  if (odd.length) return { ok: false, why: odd.every((ch) => /[1IL]/.test(ch)) ? 'bad_letter' : 'bad' };
-  if (!DW_LENS.includes(s.length)) return { ok: false, why: 'bad' };
-  const r = dwDec(s); if (r.err) return { ok: false, why: r.err };
-  return { ok: true, code: s, cells: r.cells, item: r.item };
+  if (odd.length) return odd.every((ch) => /[1IL]/.test(ch)) ? 'bad_letter' : 'bad';
+  if (DW_ALPH.indexOf(s[0]) >= 8) {
+    if (DW_LENS.includes(s.length) && [...DW_ALPH.slice(0, 8)].some((ch) => !dwDec(ch + s.slice(1)).err)) return 'bad';
+    return (pre ? s.length >= 4 && s.length <= 60 : DW_LENS.includes(s.length)) ? 'newer' : 'bad';
+  }
+  if (!DW_LENS.includes(s.length)) return 'bad';
+  const r = dwDec(s); return r.err ? 'bad' : '';
+}
+// the whole reading: { ok, code, cells, item } or { ok: false, why: '' (nothing typed) | 'bad' | 'bad_letter' | 'newer' }. The whole text first (a code typed
+// with spaces), then each DRAW-... token in it; the kind line is the first token's when the whole text is more than a code
+function dwRead(text) {
+  const w = dwNormP(text); if (!w.s) return { ok: false, why: '' };
+  const cands = [w].concat(w.pre && /draw=/i.test(String(text)) ? [] : dwTokens(text).map((s) => ({ s, pre: true })));
+  for (const c of cands) if (!dwWhy(c.s, c.pre)) { const r = dwDec(c.s); return { ok: true, code: c.s, cells: r.cells, item: r.item }; }
+  const c = cands.length > 1 ? cands[1] : w;
+  return { ok: false, why: dwWhy(c.s, c.pre) || 'bad' };
 }
 // shown as DRAW- and groups of 4
 const dwShow = (code) => (code ? 'DRAW-' + code.match(/.{1,4}/g).join('-') : '');
@@ -331,9 +359,11 @@ function dwCopy(code) {
 /* ---------------- the drawing screen (V236.md 3) ---------------- */
 function dwDraw(i, o) {
   o = o || {}; if (!dwCanOpen()) return null; dwS(); dwGiveBlanks();
-  const pg = S.dw.pg[i] || null;
-  DRW.ed = { i, cells: pg ? pg.c : DW_BLANK, item: pg ? pg.k : o.item === 1 ? 1 : 0, tool: 'crayon', stamp: null, crayon: Number.isInteger(prefs.dwLast) && prefs.dwLast >= 0 && prefs.dwLast < 8 ? prefs.dwLast : 2, undo: [], guide: !pg && !S.dw.n, tryOn: false, drag: null };
+  if (DRW.ed && DRW.ed.i !== i) dwDraftKeep(DRW.ed);
+  const pg = S.dw.pg[i] || null, dr = dwDraftGet(i);
+  DRW.ed = { i, cells: dr ? dr.c : pg ? pg.c : DW_BLANK, item: dr ? dr.k : pg ? pg.k : o.item === 1 ? 1 : 0, tool: 'crayon', stamp: null, crayon: Number.isInteger(prefs.dwLast) && prefs.dwLast >= 0 && prefs.dwLast < 8 ? prefs.dwLast : 2, undo: [], guide: !pg && !S.dw.n && !dr, tryOn: false, drag: null };
   if (DRW.ed.crayon === 0 && !pg) DRW.ed.crayon = 2; // a new page is all Cream: start with a colour that shows
+  if (dr) setTimeout(() => toast(tt('dw.draft_back', 'Here is the drawing you were working on.')), 120); // review fix 4: the unsaved strokes are back, no question
   const E = DRW.ed, mir = !!prefs.dwMir;
   const body = `<div class="dw-ed" data-item="${E.item === 1 ? 1 : 0}">`
     + `<div class="dw-chips" role="group" aria-label="${esc(tt('dw.item_for', 'Made for'))}"><button class="btn dw-chip" type="button" data-dwitem="0" aria-pressed="${E.item === 0}"><span class="dw-bic">${DW_IC.band}</span>${esc(tt('dw.item_band', 'Bandana'))}</button><button class="btn dw-chip" type="button" data-dwitem="1" aria-pressed="${E.item === 1}"><span class="dw-bic">${DW_IC.flag}</span>${esc(tt('dw.item_flag', 'Flag'))}</button></div>`
@@ -444,6 +474,7 @@ function dwDone() {
   const pg0 = D0.pg[E.i], first = !pg0;
   D0.pg[E.i] = { c: E.cells, k: E.item, f: pg0 && pg0.f && pg0.c === E.cells ? 1 : 0 };
   if (first) D0.n = Math.min(DW_MAXN, D0.n + 1);
+  dwDraftSet(E.i, null);
   markDirty(); saveNow();
   const worn = S.dogs.some((d) => D0.band[d.id] === E.i), flown = D0.flag === E.i, i = E.i, firstEver = first && D0.n === 1;
   DRW.ed = null; closeModal();
@@ -462,7 +493,30 @@ function dwFit(p) {
 window.addEventListener('resize', () => { try { if (dwEdP()) dwFit(); } catch (e) { /* closed */ } });
 // phones: the drawing screen takes the whole screen (the phone bar steps aside while it is open)
 function dwStageSync() { try { stage.classList.toggle('dw-on', !modal.hidden && !!modal.querySelector('.panel.dw-drawpop')); } catch (e) { /* no stage */ } }
-try { new MutationObserver(() => { dwStageSync(); if (!modal.querySelector('.panel.dw-drawpop')) DRW.ed = null; }).observe(modal, { childList: true, attributes: true, attributeFilter: ['hidden'] }); } catch (e) { /* no modal */ }
+try { new MutationObserver(() => { dwStageSync(); if (!(!modal.hidden && modal.querySelector('.panel.dw-drawpop'))) { if (DRW.ed) dwDraftKeep(DRW.ed); DRW.ed = null; } }).observe(modal, { childList: true, attributes: true, attributeFilter: ['hidden'] }); } catch (e) { /* no modal */ }
+// review fix 4 (V236.md 15): closing the drawing screen without Done (the X, Escape, leaving the page) keeps the strokes as a draft on this device:
+// prefs.dwDraft = { <page>: { c, k, b } } (b: the page's cells when the draft began, '' for an empty page). It comes back when that page opens again
+// and the page is still as it was; Done, or a page that changed another way (a kept code, Start over), lets it go. Never in the save or the cloud
+function dwDrafts() { const d = prefs.dwDraft; return d && typeof d === 'object' && !Array.isArray(d) ? d : {}; }
+function dwDraftSet(i, v) {
+  const d0 = dwDrafts(), d = {}; for (let k = 0; k < DW_PAGES; k++) if (k !== i && d0[k]) d[k] = d0[k];
+  if (v) d[i] = v;
+  if (Object.keys(d).length) prefs.dwDraft = d; else if (!('dwDraft' in prefs)) return; else delete prefs.dwDraft;
+  try { savePrefs(); } catch (e) { /* no storage: the draft lives until the page closes */ }
+}
+function dwDraftGet(i) {
+  const d = dwDrafts()[i], pg = S && S.dw ? S.dw.pg[i] : null;
+  if (!d) return null;
+  if (typeof d !== 'object' || !dwCellsOk(d.c) || !(d.k === 0 || d.k === 1) || !(d.b === '' || dwCellsOk(d.b)) || (pg ? pg.c : '') !== d.b) { dwDraftSet(i, null); return null; }
+  return d;
+}
+function dwDraftKeep(E) {
+  if (!E || !S || !S.dw || !Number.isInteger(E.i)) return;
+  const pg = S.dw.pg[E.i];
+  if (E.cells === (pg ? pg.c : DW_BLANK) && (!pg || E.item === pg.k)) { dwDraftSet(E.i, null); return; } // nothing new on it
+  dwDraftSet(E.i, { c: E.cells, k: E.item === 1 ? 1 : 0, b: pg ? pg.c : '' });
+}
+window.addEventListener('pagehide', () => { try { if (DRW.ed && dwEdP()) dwDraftKeep(DRW.ed); } catch (e) { /* closing */ } });
 
 /* ---------------- Try on: a yard window round the active dog (the share picture's yard), the dog in the happy pose wearing the page ---------------- */
 function dwTryHTML(cells, item) {
@@ -487,11 +541,15 @@ function dwCode(text, o) {
   o = o || {}; if (!dwCanOpen()) return null; dwS();
   const paste = !!(navigator.clipboard && typeof navigator.clipboard.readText === 'function');
   const title = o.sent ? tt('dw.sent_title', 'A friend sent you a drawing!') : tt('dw.code_title', 'Type a drawing code');
-  const body = `<div class="dw-codebox"><div class="dw-frow"><input id="dwCodeIn" class="dw-field" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="120" enterkeyhint="done" placeholder="DRAW-" aria-label="${esc(tt('dw.code_field', 'Drawing code'))}">`
+  // the field wraps onto more lines in the code face, so a long code is seen whole (review fix 10); Enter never adds a line
+  const body = `<div class="dw-codebox"><div class="dw-frow"><textarea id="dwCodeIn" class="dw-field" rows="1" inputmode="text" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="120" enterkeyhint="done" placeholder="DRAW-" aria-label="${esc(tt('dw.code_field', 'Drawing code'))}"></textarea>`
     + `${paste ? `<button class="btn dw-paste" type="button" id="dwPaste">${esc(tt('dw.paste', 'Paste'))}</button>` : ''}</div><p class="dw-line" id="dwLine" role="status" aria-live="polite"></p><div class="dw-res" id="dwRes"></div></div>`;
   const p = openModal(esc(title), body, { cls: 'dw-pop dw-codepop' });
   const inp = $('#dwCodeIn', p), st = { code: '', item: 0, last: '' };
+  const grow = () => { try { inp.style.height = 'auto'; inp.style.height = Math.min(inp.scrollHeight + 5, 190) + 'px'; } catch (e) { /* not drawn yet */ } };
   const live = () => {
+    if (/[\r\n]/.test(inp.value)) inp.value = inp.value.replace(/[\r\n]+/g, ' ');
+    grow();
     const r = dwRead(inp.value), line = $('#dwLine', p), res = $('#dwRes', p);
     line.dataset.ok = r.ok ? '1' : ''; line.textContent = r.ok ? tt('dw.code_ok', 'This code opens a drawing.') : dwKindLine(r.why);
     if (!r.ok) { st.code = ''; res.innerHTML = ''; return; }
@@ -533,18 +591,33 @@ function dwKeep(code, item, at) {
 function dwPickPage(code, item) {
   const body = `<p class="dw-ask">${esc(tt('dw.full', 'Which page shall it go on?'))}</p><p class="small dw-short">${esc(tt('dw.full_note', 'The drawing on that page makes room for this one.'))}</p><div class="dw-pages">${S.dw.pg.map((_, i) => dwTileHTML(i)).join('')}</div>`;
   const p = openModal(esc(tt('dw.book', 'Sketchbook')), body, { cls: 'dw-pop dw-bookpop dw-pickpop' });
-  p.querySelectorAll('[data-dwpage]').forEach((b) => { b.onclick = () => { SFX.click(); const i = dwKeep(code, item, +b.dataset.dwpage); if (i >= 0) dwPage(i); }; });
+  p.querySelectorAll('[data-dwpage]').forEach((b) => { b.onclick = () => { SFX.click(); const i = +b.dataset.dwpage; if (S.dw.pg[i]) dwAskPick(code, item, i); else { const k = dwKeep(code, item, i); if (k >= 0) dwPage(k); } }; });
+  return p;
+}
+// review fix 5: drawing over a page asks once, the way Start over does
+function dwAskPick(code, item, i) {
+  const pg = S.dw.pg[i]; if (!pg) return null;
+  const body = `<div class="dw-askpick">${dwSVG(pg.c, 120)}<p class="dw-ask">${esc(tt('dw.over_q', 'Put the new drawing on page {n}? The drawing there now will be wiped away.', { n: i + 1 }))}</p>`
+    + `<div class="dw-askrow"><button class="btn" type="button" id="dwPickNo">${esc(tt('dw.pick_other', 'Pick another page'))}</button><button class="btn yes" type="button" id="dwPickYes">${esc(tt('dw.over_yes', 'Put it here'))}</button></div></div>`;
+  const p = openModal(esc(tt('dw.book', 'Sketchbook')), body, { cls: 'dw-pop dw-bookpop dw-askpop' });
+  $('#dwPickNo', p).onclick = () => { SFX.click(); dwPickPage(code, item); };
+  $('#dwPickYes', p).onclick = () => { SFX.click(); const k = dwKeep(code, item, i); if (k >= 0) dwPage(k); };
+  try { $('#dwPickNo', p).focus({ preventScroll: true }); } catch (e) { /* none */ }
   return p;
 }
 
 /* ---------------- the share picture (V236.md 5): Share my dog with the page, a taped card with the drawing and its code ---------------- */
 function dwShare(i, o) {
   const D0 = dwS(); if (!D0 || !D0.pg[i] || typeof shareDog !== 'function') return null;
-  const d = S.dog, outfit = Object.assign({}, outfitOf(d), { neck: DW_BAND });
-  return shareDog(Object.assign({ from: 'draw', pose: 'happy', outfit, dw: { page: i } }, o || {}));
+  // review: the dog that wears this page when there is one (the active dog first), else the active dog trying it on
+  const wears = (x) => x && D0.band[x.id] === i && x.outfit && x.outfit.neck === DW_BAND;
+  const d = wears(S.dog) ? S.dog : S.dogs.find(wears) || S.dog, outfit = Object.assign({}, outfitOf(d), { neck: DW_BAND });
+  return shareDog(Object.assign({ from: 'draw', pose: 'happy', outfit, id: d.id, dw: { page: i } }, o || {}));
 }
 const dwCodeOn = () => prefs.dwCode !== false;
 const dwShareText = (code) => tt('dw.share_text', 'I drew this in Doodle Doggo! Open it with my code:') + ' ' + dwShow(code) + ' ' + dwLinkOf(code);
+// the Web Share text for page i (58_share.js): with Show the code off, '' (the plain sh.share_text and the site; review fix 7)
+function dwShareTextOf(i) { const pg = S && S.dw && Number.isInteger(i) ? S.dw.pg[i] : null; return pg && dwCodeOn() ? dwShareText(dwEnc(pg.c, pg.k)) : ''; }
 // the switch in the share sheet (58_share.js shOptsHTML)
 function dwShareSwitch() { const on = dwCodeOn(); return `<button type="button" class="btn sh-name dw-codesw" role="switch" aria-checked="${on}" id="dwCodeSw"><span class="sh-tog" aria-hidden="true"></span>${esc(tt('dw.show_code', 'Show the code'))}</button>`; }
 // the layout of the card and the words under the yard window, in picture px (feed: the card taped over the window's bottom right; story: under the window)
@@ -594,14 +667,18 @@ function dwLinkRead() {
   try {
     const hash = String(location.hash || '').replace(/^#/, ''), hm = hash.match(/(?:^|[?&])draw=([^&]*)/); if (!hm) return;
     let raw = hm[1]; try { raw = decodeURIComponent(raw); } catch (e) { /* as it is */ }
-    const r = dwRead(raw); if (r.ok) { prefs.dwWait = { c: r.code, t: Date.now() }; savePrefs(); }
+    // a link that does not read (cut short by a chat app) still opens the code sheet with what was read and the kind line (review fix 6)
+    const r = dwRead(raw), cut = String(raw).replace(/[^0-9A-Za-z-]/g, '').slice(0, 120);
+    if (r.ok) prefs.dwWait = { c: r.code, t: Date.now() }; else if (cut) prefs.dwWait = { c: cut, t: Date.now(), bad: 1 };
+    savePrefs();
     const u = new URL(location.href); u.hash = hash.replace(/(^|[?&])draw=[^&]*&?/, '$1').replace(/[?&]$/, '');
     history.replaceState(history.state, '', u.href);
   } catch (e) { /* a bad address stays as it is */ }
 }
 function dwWaitGet() {
   const w = prefs.dwWait; if (!w) return null;
-  if (typeof w !== 'object' || typeof w.c !== 'string' || !dwRead(w.c).ok || !(Date.now() - (+w.t || 0) < 30 * 864e5)) { delete prefs.dwWait; savePrefs(); return null; }
+  const fine = w && typeof w === 'object' && typeof w.c === 'string' && (dwRead(w.c).ok || (w.bad === 1 && /^[0-9A-Za-z-]{1,120}$/.test(w.c)));
+  if (!fine || !(Date.now() - (+w.t || 0) < 30 * 864e5)) { delete prefs.dwWait; savePrefs(); return null; }
   return w;
 }
 // the first calm yard: What's new and While you were out go first (nwCalmNow, 49c_news.js), then three calm seconds
@@ -613,22 +690,31 @@ function dwCalm() {
 }
 function dwTick() {
   if (!S || !dwOn() || !titleEl.hidden || ['title', 'adopt'].includes(cur.mode)) { DRW.calm = 0; return; }
-  const wait = dwWaitGet(); dwS();
+  const wait = dwWaitGet(); if (!S.dw || typeof S.dw !== 'object') dwS(); // review: dwClean runs in migrate() and on actions, not twice a second
   if (!wait && (S.dw.gift || (S.daysPlayed | 0) < 2)) { DRW.calm = 0; return; }
-  if (!dwCalm()) { DRW.calm = 0; return; }
+  if (!dwCalm() || (wait && !dwCanOpen())) { DRW.calm = 0; return; }
   if (!DRW.calm) DRW.calm = Date.now();
   if (Date.now() - DRW.calm < 3000) return;
   DRW.calm = 0;
-  if (wait) { delete prefs.dwWait; savePrefs(); dwGiveBlanks(); saveNow(); dwCode(wait.c, { sent: true }); return; }
+  if (wait) { delete prefs.dwWait; savePrefs(); if (!wait.bad) dwGiveBlanks(); saveNow(); dwCode(wait.c, { sent: !wait.h }); return; } // h: typed in Have a code? while the Sketchbook could not open
   dwLetter();
 }
 setInterval(() => { try { dwTick(); } catch (e) { console.warn('dw tick', e); } }, 500);
 
 /* ---------------- Have a code? (55_promo.js): a drawing code opens the code sheet here and is never sent ---------------- */
-function dwPromoCatch(text) {
+// review fix 2: only text that reads as a drawing, holds draw= or starts with DRAW- is caught; every other code (DRAWDAY, DRAW2027) goes on to the gift
+// code path untouched (tools/promo.sh refuses a gift code that would be caught here). Fix 3: while the Sketchbook cannot open (the first-day tour) the box
+// stays open with one line; a code that reads waits on the device (prefs.dwWait, h: 1) and its code sheet opens at the next calm yard
+function dwPromoCatch(text, box) {
   if (!dwOn() || !S) return false;
-  const raw = String(text == null ? '' : text), looks = /^\s*draw/i.test(raw) || /draw=/i.test(raw) || dwRead(raw).ok;
-  if (!looks) return false;
+  const raw = String(text == null ? '' : text), r = dwRead(raw);
+  if (!(r.ok || /draw=/i.test(raw) || /^\s*DRAW-/i.test(raw))) return false;
+  if (!dwCanOpen()) {
+    if (r.ok) { prefs.dwWait = { c: r.code, t: Date.now(), h: 1 }; savePrefs(); }
+    const m = box && box.isConnected ? $('#pmMsg', box) : null, line = r.ok ? tt('dw.held', 'Got it! This drawing opens for you as soon as the Sketchbook can.') : dwKindLine(r.why || 'bad');
+    if (m) { m.textContent = line; m.dataset.kind = r.ok ? 'good' : ''; } else toast(line);
+    return true;
+  }
   if (!modal.hidden) closeModal();
   setTimeout(() => dwCode(raw), 60); return true;
 }
@@ -652,7 +738,7 @@ function dwExpose() {
     ed: () => (DRW.ed ? { i: DRW.ed.i, cells: DRW.ed.cells, item: DRW.ed.item, tool: DRW.ed.tool, stamp: DRW.ed.stamp, crayon: DRW.ed.crayon, undo: DRW.ed.undo.length, guide: DRW.ed.guide, tryOn: DRW.ed.tryOn } : null),
     done: () => dwDone(), undo: () => dwUndo(), tool: (k) => dwTool(k), pick: (k) => dwPick(k), stampKey: (k) => { if (DRW.ed) { DRW.ed.tool = 'stamp'; DRW.ed.stamp = k; dwEdSync(); } },
     cellsOf: (id) => { const d = S && dogById(id); return d ? dwDogCells(d) : null; }, key: (id) => { const d = S && dogById(id); return d ? dwKey(d) : ''; }, flagCells: () => dwFlagCells(), tryHTML: (c, it) => dwTryHTML(c, it),
-    shareText: (i) => { const pg = S && S.dw.pg[i]; return pg ? dwShareText(dwEnc(pg.c, pg.k)) : ''; }, promo: (t) => dwPromoCatch(t), dogArt: () => dwDogArt(), canOpen: () => dwCanOpen(), optsDw: (d) => dogOpts(d, { outfit: d.outfit }).dw || null, frFlag: () => (typeof frDecorArt === 'function' ? frDecorArt('Doodle Flag') : ''), tour: (v) => { prefs.gdTest = !!v; }, mail: (id) => openMailbox(id),
+    shareText: (i) => dwShareTextOf(i), promo: (t, box) => dwPromoCatch(t, box), drafts: () => JSON.parse(JSON.stringify(dwDrafts())), dogArt: () => dwDogArt(), canOpen: () => dwCanOpen(), optsDw: (d) => dogOpts(d, { outfit: d.outfit }).dw || null, frFlag: () => (typeof frDecorArt === 'function' ? frDecorArt('Doodle Flag') : ''), tour: (v) => { prefs.gdTest = !!v; }, mail: (id) => openMailbox(id),
     consts: { PAL: DW_HEX.slice(), ALPH: DW_ALPH, LENS: DW_LENS.slice(), BAND: DW_BAND, FLAG: DW_FLAG, LINK: DW_LINK, STAMPS: Object.assign({}, DW_STAMPS), UNDO: DW_UNDO }
   };
 }

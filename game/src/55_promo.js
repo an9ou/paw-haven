@@ -200,7 +200,7 @@ async function pmSubmit(box) {
 }
 // one redeem: the card on success, a kind line in the box otherwise. Resolves the grant (or null)
 async function pmRedeem(code, box) {
-  if (typeof dwPromoCatch === 'function' && dwPromoCatch(code)) return null; // v2.36: a drawing code opens the drawing here and never goes to the server (63_draw.js, V236.md 2)
+  if (typeof dwPromoCatch === 'function' && dwPromoCatch(code, box)) return null; // v2.36: a drawing code opens the drawing here and never goes to the server (63_draw.js, V236.md 2)
   if (pmMode() !== 'ok' || !pmWorker()) { if (box) pmSay(box, pmMode() === 'ok' ? 'offline' : 'login'); return null; }
   if (S && pmFields(S).promo.used.includes(pmKey(code))) { if (box && box.isConnected) pmSay(box, 'had'); return null; } // asked nothing: no account's slot is spent
   let r = null; try { r = await clApi('POST', '/promo/redeem', { code: String(code).slice(0, 80) }); } catch (e) { r = null; }

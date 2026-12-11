@@ -126,7 +126,7 @@ async function dcApi(method, path, body) { const r = await clApi(method, path, b
 /* ---------------- my card (the payload) ---------------- */
 function dcOwnNameIdx(d) { const i = DC_DOG_NAMES.findIndex((n) => n.toLowerCase() === String(d.name || '').trim().toLowerCase()); return dcNameOk(i) ? i : -1; }
 function dcDefaultNm(d) { const own = dcOwnNameIdx(d); if (own >= 0) return own; const b = dcBreeds().indexOf(d.key); return b >= 0 && b < DC_BREED_WORDS.length ? DC_PET_NAMES.length + b : 0; }
-function dcOutfitIdx(d) { const o = d.outfit || {}; for (const s of ['body', 'neck', 'head', 'eyes', 'feet']) { const i = DC_OUTFITS.indexOf(o[s]); if (i >= 0 && i < dcOutfitCap()) return i; } return -1; }
+function dcOutfitIdx(d, cap) { const o = d.outfit || {}, lim = Math.min(cap || Infinity, dcOutfitCap()); for (const s of ['body', 'neck', 'head', 'eyes', 'feet']) { const i = DC_OUTFITS.indexOf(o[s]); if (i >= 0 && i < lim) return i; } return -1; } // cap: an older yard Worker's limit (50_friends.js FR_YARD_STEPS)
 function dcCoat(d) {
   const g = d.genes; if (!g || typeof g !== 'object') return null;
   const out = {}; Object.keys(DC_LOCI).forEach((k) => { const v = g[k]; if (Array.isArray(v) && v.length === 2 && v.every((a) => DC_LOCI[k].includes(a))) out[k] = [v[0], v[1]]; });

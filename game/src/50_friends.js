@@ -15,7 +15,7 @@ function frOn() {
 }
 // hp (v2.33, 60_helps.js): the Worker said hp: 1 in GET /friends (memory only, false on every load until the first answer); hpOld: it refused a
 // snapshot with hp, so the yard goes without it for the rest of the load
-const FR = { pick: [0, 0], invite: null, inviteShown: false, wantAdd: false, offline: false, decorOld: false, hp: false, hpOld: false, pending: 0, inAt: 0, yardAt: 0, menu: '', gen: 0, loadDay: '', sent: {} };
+const FR = { pick: [0, 0], invite: null, inviteShown: false, wantAdd: false, offline: false, step: -1, hp: false, hpOld: false, pending: 0, inAt: 0, yardAt: 0, menu: '', gen: 0, loadDay: '', sent: {} };
 
 /* append only, never reorder: the Worker validates indices */
 const FR_NOTES = [
@@ -46,9 +46,14 @@ const FR_DECOR = [
   'Doodle Flag' // v2.36 Draw your own (42; 63_draw.js, the Worker's FR_LIM.decor 43): the index only, a friend always sees the plain flag (V236.md 6)
 ];
 // the length of FR_DECOR that the deployed gift-codes Worker takes (its FR_LIM.decor 32: no older Worker is live). It refuses the whole snapshot
-// when one index is past it, so if PUT /friends/yard says bad while newer items are out (a v2.26 toy, index 32+), frAfterPush sends the same yard once
-// more without them (FR.decorOld) until the next load.
+// when one index is past it, so if PUT /friends/yard says bad while newer items are out, frAfterPush sends the same yard again without them.
 const FR_DECOR_OLD = 32;
+// v2.36 (code review 1): the [decor, outfit] limits of the yard Workers that have been live, newest first (v2.35.1, v2.34, v2.30, the oldest). On a refusal
+// frAfterPush steps down one at a time, each step only when the yard holds something past it (FR.step until the next load), so one Doodle Flag in the
+// yard leaves out the flag alone and a newer look leaves out that look alone. Dog Cards step on their own (DC_OUTFITS_STEPS, 40_dogcards.js)
+const FR_YARD_STEPS = [[42, 75], [42, 70], [36, 59], [FR_DECOR_OLD, DC_OUTFITS_OLD]];
+const frStepLim = () => (FR.step >= 0 ? FR_YARD_STEPS[FR.step] : null);
+const frPast = (y, st) => y.decor.some((d) => d.i >= st[0]) || y.dogs.some((x) => x && x.o >= st[1]);
 // an item from a later release shows in friend yards (mine sent, theirs drawn) only once its feature is live here: before the v2.26 news date no toy
 function frDecorLive(n) {
   const c = typeof HM_DECOR !== 'undefined' ? HM_DECOR[n] : null; if (!c) return false;
@@ -139,6 +144,7 @@ function frCardOf(d) {
   const x = dcWireDog(d);
   if (!x || !Number.isInteger(x.b) || x.b < 0) return null;
   if (x.c && x.c.M && x.c.M[0] === 'M' && x.c.M[1] === 'M') return null;
+  const lim = frStepLim(); if (lim && x.o >= lim[1]) x.o = dcOutfitIdx(d, lim[1]); // an older yard Worker: the newest look it takes, or none
   const o = { b: x.b, c: x.c, o: x.o, a: x.a, s: x.s, sp: x.sp ? 1 : 0, n: x.n };
   if (Number.isInteger(x.e)) o.e = x.e; if (Number.isInteger(x.p)) o.p = x.p; // v2.23: its eyes and coat pattern (40_dogcards.js dcLook)
   return o;
@@ -161,7 +167,7 @@ function frYard() {
   Object.keys((S && S.decor) || {}).forEach((n) => {
     if (decor.length >= 40) return;
     const rec = S.decor[n]; if (!rec || !rec.out) return;
-    const i = FR_DECOR.indexOf(n); if (i < 0 || !frDecorLive(n) || (FR.decorOld && i >= FR_DECOR_OLD)) return;
+    const i = FR_DECOR.indexOf(n); if (i < 0 || !frDecorLive(n) || (frStepLim() && i >= frStepLim()[0])) return;
     const cat = typeof HM_DECOR !== 'undefined' ? HM_DECOR[n] : null;
     const at = Array.isArray(rec.at) && rec.at.length >= 2 ? rec.at : (cat && cat.at) || null;
     if (!at) return;
@@ -193,11 +199,16 @@ function frAfterPush() {
       if (r && !r.ok && frErr(r) === 'bad' && yard.hp && !FR.hpOld) { noHp = true; const y1 = Object.assign({}, yard); delete y1.hp; return put(y1).then((r1) => { if (r1 && r1.ok) FR.hpOld = true; return r1; }); }
       return r;
     }).then((r) => {
-      // an older Worker (FR_LIM.decor 31) refuses a snapshot with a newer decoration: send it again without the newer items, the rest of the yard still shows
-      // v2.30 (code review 8): the same for a card dog in a newer outfit (an older Worker's DC_LIM.outfit 58 refuses the Friendship Bandana): those dogs go in no outfit (DC.outfitOld, 40_dogcards.js)
-      const newer = (y) => y.decor.some((d) => d.i >= FR_DECOR_OLD) || y.dogs.some((x) => x && x.o >= DC_OUTFITS_OLD);
-      if (r && !r.ok && frErr(r) === 'bad' && !FR.decorOld && newer(yard)) { FR.decorOld = true; if (typeof DC !== 'undefined') DC.outfitOld = true; const y2 = frYard(); if (y2 && noHp) delete y2.hp; return y2 ? put(y2) : r; } // (v2.33: without hp too when that was tried; the next push sends it again)
-      return r;
+      // an older Worker refuses a snapshot with a newer decoration or a card dog in a newer look: send it again a step older (FR_YARD_STEPS), the rest of the
+      // yard still shows (v2.30 code review 8, v2.36 code review 1). Without hp too when that was tried (v2.33; the next push sends it again)
+      const down = (r1, sent) => {
+        if (!(r1 && !r1.ok && frErr(r1) === 'bad')) return r1;
+        let k = FR.step + 1; while (k < FR_YARD_STEPS.length && !frPast(sent, FR_YARD_STEPS[k])) k++;
+        if (k >= FR_YARD_STEPS.length) return r1;
+        FR.step = k; const y2 = frYard(); if (!y2) return r1; if (noHp) delete y2.hp;
+        return put(y2).then((r2) => down(r2, y2));
+      };
+      return down(r, yard);
     }).then((r) => { if (!r || !r.ok) { FR.yardAt = 0; return false; } if (JSON.stringify(S.fr.snap) !== JSON.stringify(ids)) { S.fr.snap = ids; markDirty(); } return true; }).catch(() => { FR.yardAt = 0; return false; });
   } catch (e) { FR.yardAt = 0; return Promise.resolve(false); }
 }
@@ -1731,7 +1742,7 @@ function frExpose() {
       const decor = Object.keys(HM_DECOR).filter((n) => (HM_DECOR[n].room || 'yard') === 'yard');
       return { gifts: FR_GIFTS.join('|') === want.join('|') && !FR_GIFTS.includes('Golden Bone') && !FR_GIFTS.includes('Fresh Water'), decor: FR_DECOR.join('|') === decor.join('|'), houses: FR_HOUSES.join('|') === HOUSES.map((h) => h.n).join('|'), /* v2.24: the Supporter House is in (FR_HOUSES and the Worker's FR_LIM.houses grow together) */ notes: FR_NOTES.length === 13 && FR_NOTES_OLD === 12, n: { notes: FR_NOTES.length, gifts: FR_GIFTS.length, decor: FR_DECOR.length, houses: FR_HOUSES.length } };
     },
-    decorLive: (n) => frDecorLive(n), decorOld: (v) => { if (v !== undefined) FR.decorOld = !!v; return FR.decorOld; }, decorOldN: FR_DECOR_OLD, yvTest: (v) => { prefs.yvTest = !!v; return frDecorLive('Tug Post'); }, clean: (y) => frYardClean(y),
+    decorLive: (n) => frDecorLive(n), decorOld: (v) => { if (v !== undefined) FR.step = v === true ? FR_YARD_STEPS.length - 1 : Number.isInteger(v) ? v : -1; return FR.step >= 0; }, decorOldN: FR_DECOR_OLD, step: () => frStepLim(), steps: FR_YARD_STEPS.map((x) => x.slice()), yvTest: (v) => { prefs.yvTest = !!v; return frDecorLive('Tug Post'); }, clean: (y) => frYardClean(y),
     lim: () => ({ notes: FR_NOTES.length, gifts: FR_GIFTS.length, decor: FR_DECOR.length, houses: FR_HOUSES.length }),
     inviteSet: (c) => { FR.invite = c; return FR.invite; }, add: () => frAdd(), fillCode: (c) => frFillCode(c), // v2.30 tests: an add from an invite link
     yard: () => frYard(), walkMine: () => frWalkMine(), pushYard: (force) => { if (force) FR.yardAt = 0; return frAfterPush(); },
