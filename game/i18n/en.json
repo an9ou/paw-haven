@@ -9157,6 +9157,7 @@
  "qt.dreams_n": "Dream book: {n} of {all}",
  "qt.go": "Go on",
  "qt.hint_lock": "The music stops when the screen locks. The clock keeps going.",
+ "qt.hint_play": "You can lock the screen. The music plays on.",
  "qt.home": "Quiet time happens at home.",
  "qt.jar": "The Dream book is full! {name} gets a Dream Jar for the house.",
  "qt.keep": "Keep going",
