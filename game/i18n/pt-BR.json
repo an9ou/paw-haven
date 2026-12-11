@@ -9164,6 +9164,8 @@
  "qt.label": "Hora do sossego · {n} min",
  "qt.lead": "{name} tira uma soneca do seu lado enquanto você estuda ou trabalha. Música, um relógio e nada mais.",
  "qt.left": "Faltam {time}",
+ "qt.loop": "Música com a tela bloqueada",
+ "qt.loop_sub": "Também toca com o celular no silencioso.",
  "qt.menu": "Hora do sossego",
  "qt.min": "{n} min",
  "qt.mins": "{m} min",
