@@ -48,6 +48,6 @@ No must-fix. Ten should-fix findings, all fixed; two of the three nice-to-haves 
 One suite at a time on a busy machine. `v236_draw` 151 (then again with the translation-round rows), `smoke` 35, `promo` 90,
 `sec_client` 70, `share_dog` 60, `wardrobe_tidy` 65, `v230_together` 88, `i18n`, `copy`: all pass. `v211_cards` and `v219_friends`:
 the one row each that waits for the Worker lists (part C) fails as expected. `v219_friends` also ran past the runner's watchdog twice under
-the load (different rows each time) and was run again on its own. `v233_helps`: one row ("arrays are cut to their caps", guests) fails
+the load (different rows each time); run on its own it gave 439 of 440 (the Worker row). `v233_helps`: one row ("arrays are cut to their caps", guests) fails
 because its planted guests carry no id, which the save cleaning of the 2 Dec security round drops; not touched here.
 Screenshots: the code sheet with an 11- and a 42-character code and the share sheet at 360 x 640, the drawing screen at 1280 x 720.
