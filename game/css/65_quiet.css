@@ -11,19 +11,27 @@
 #stage.qt-on #visitorG{display:none}
 #qtLayer{position:absolute;inset:0;z-index:18;display:flex;flex-direction:column;align-items:center;gap:6px;box-sizing:border-box;
   padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));color:var(--ink);font-family:var(--font-read)}
-#qtLayer .qt-top{width:100%;max-width:760px;display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;z-index:2}
-#qtLayer .qt-lbl{font-family:var(--font-hand);font-weight:700;font-size:26px;line-height:1.1;padding:2px 12px;border-radius:12px;background:rgba(255,251,243,.82);
-  border:2px solid rgba(91,61,50,.55)}
-#qtLayer .qt-dimb{width:48px;height:48px;--wash:var(--w-lilac)}
-#qtLayer .qt-dimb svg{width:30px;height:30px}
-#qtLayer .qt-card{position:relative;z-index:2;width:330px;height:330px;flex:none;display:grid;place-items:center;border-radius:50%;
-  filter:drop-shadow(0 3px 0 rgba(91,61,50,.18))}
-#qtLayer .qt-ring{position:absolute;inset:0}
+/* v2.35.3 the clock (V235.md 10c, owner's pick C "Ring Round Moon"): a taped paper sign at the top left (.qt-card: the label small on top, the
+   digits under it), the moon button in a crayon ring that fills at the top right (.qt-moon), one quiet line under the sign (.qt-hint) */
+#qtLayer .qt-top{width:100%;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;position:relative;z-index:2}
+#qtLayer .qt-card{position:relative;flex:0 1 auto;min-width:190px;max-width:min(380px,calc(100% - 106px));box-sizing:border-box;padding:13px 18px 15px;
+  display:flex;flex-direction:column;align-items:center;text-align:center}
+#qtLayer .qt-signart{position:absolute;inset:0;pointer-events:none}
+#qtLayer .qt-signart svg{width:100%;height:100%;display:block;overflow:visible}
+#qtLayer .qt-lbl{position:relative;display:block;font-family:var(--font-hand);font-weight:700;font-size:22px;line-height:1.15;padding:0 2px 3px;color:var(--ink);
+  overflow-wrap:anywhere}
+#qtLayer .qt-dig{position:relative;font-family:var(--font-hand);font-weight:700;font-size:60px;line-height:1;font-variant-numeric:tabular-nums;
+  letter-spacing:1px;color:var(--ink);white-space:nowrap;margin-top:3px}
+#qtLayer .qt-pz{position:relative;font-size:16px;font-weight:700;line-height:1.2;margin-top:2px}
+#qtLayer.paused .qt-dig{color:var(--muted,#7A6A62)} /* paused: the digits rest a little lighter, "Paused" under them */
+#qtLayer .qt-moon{position:relative;flex:none;width:96px;height:96px;display:grid;place-items:center}
+#qtLayer .qt-ring{position:absolute;inset:0;pointer-events:none}
 #qtLayer .qt-ring svg{width:100%;height:100%;display:block}
-#qtLayer .qt-dig{position:relative;font-family:var(--font-hand);font-weight:700;font-size:110px;line-height:1;font-variant-numeric:tabular-nums;
-  letter-spacing:1px;color:var(--ink);white-space:nowrap;transform:translate(-.11em,-.07em)} /* Caveat's ink sits right of and below its box: the nudge centres it in the ring */
-#qtLayer .qt-pz{position:absolute;left:0;right:0;bottom:22%;text-align:center;font-size:20px;font-weight:700}
-#qtLayer .qt-hint{position:relative;z-index:2;margin:0;max-width:300px;text-align:center;font-size:15px;padding:2px 10px;border-radius:10px;background:var(--paper,#FFFBF3)} /* solid: the Zzz do not drift through it */
+#qtLayer .qt-dimb{position:relative;width:50px;height:50px;--wash:var(--w-lilac)}
+#qtLayer .qt-dimb svg{width:30px;height:30px}
+/* the note: small and quiet, no card; a soft paper halo keeps it readable on the sky, the fence or the wall (the Zzz drift behind it) */
+#qtLayer .qt-hint{position:relative;z-index:2;align-self:flex-start;margin:2px 0 0 6px;max-width:min(100%,430px);text-align:left;font-size:15px;line-height:1.25;
+  color:var(--ink);opacity:.88;text-shadow:0 0 2px var(--paper,#FFFBF3),0 0 4px var(--paper,#FFFBF3),0 0 7px var(--paper,#FFFBF3),0 0 10px var(--paper,#FFFBF3)}
 #qtLayer .qt-btns{margin-top:auto;position:relative;z-index:2;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
 #qtLayer .qt-btns .btn{min-width:150px;min-height:50px;font-size:19px}
 #qtLayer .qt-bubs{position:absolute;inset:0;z-index:2;pointer-events:none}
@@ -38,37 +46,34 @@ html[data-motion="off"] #qtLayer .qt-bub{animation:qtFade .8s ease both}
 @media (prefers-reduced-motion:reduce){html:not([data-motion="on"]) #qtLayer .qt-bub{animation:qtFade .8s ease both}}
 /* Dim: music only. A near-black veil (a tap anywhere brightens), the digits grey, the bubbles kept, the buttons hidden */
 #qtLayer .qt-veil{position:absolute;inset:0;z-index:1;border:0;margin:0;padding:0;background:rgba(8,10,22,.9);cursor:pointer;border-radius:0}
-#qtLayer.dim .qt-top,#qtLayer.dim .qt-btns,#qtLayer.dim .qt-hint{visibility:hidden}
-#qtLayer.dim .qt-card{pointer-events:none;filter:none}
-#qtLayer.dim .qt-ring{opacity:0}
+#qtLayer.dim .qt-moon,#qtLayer.dim .qt-btns,#qtLayer.dim .qt-hint,#qtLayer.dim .qt-signart,#qtLayer.dim .qt-lbl{visibility:hidden}
+#qtLayer.dim .qt-card{pointer-events:none}
 #qtLayer.dim .qt-dig{color:#8C90A8}
 #qtLayer.dim .qt-pz{color:#8C90A8}
-/* the way back, under the digits (the ring is not shown while dim, so the line may be wider than the card) */
-#qtLayer .qt-undim{display:none;position:absolute;left:50%;bottom:3%;transform:translateX(-50%);width:max-content;max-width:min(90vw,420px);margin:0;
-  text-align:center;font-size:15px;line-height:1.3;color:#8C90A8}
+/* the way back, under the digits (the paper is not shown while dim, so the line may be wider than the sign) */
+#qtLayer .qt-undim{display:none;position:relative;width:max-content;max-width:min(80vw,420px);margin:4px 0 0;text-align:center;font-size:15px;line-height:1.3;color:#8C90A8}
 #qtLayer.dim .qt-undim{display:block}
 /* phones (360 x 640 first) */
 html[data-layout="phone"] #qtLayer{padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));gap:4px}
-html[data-layout="phone"] #qtLayer .qt-lbl{font-size:21px}
-html[data-layout="phone"] #qtLayer .qt-card{width:212px;height:212px}
-html[data-layout="phone"] #qtLayer .qt-dig{font-size:64px}
-html[data-layout="phone"] #qtLayer .qt-pz{font-size:16px;bottom:20%}
+html[data-layout="phone"] #qtLayer .qt-card{min-width:158px;max-width:calc(100% - 94px);padding:12px 15px 14px}
+html[data-layout="phone"] #qtLayer .qt-lbl{font-size:18px}
+html[data-layout="phone"] #qtLayer .qt-dig{font-size:44px;margin-top:2px}
+html[data-layout="phone"] #qtLayer .qt-pz{font-size:15px}
+html[data-layout="phone"] #qtLayer .qt-moon{width:84px;height:84px;margin:-2px -4px 0 0}
+html[data-layout="phone"] #qtLayer .qt-dimb{width:48px;height:48px}
+html[data-layout="phone"] #qtLayer .qt-hint{max-width:100%;margin-left:4px}
 html[data-layout="phone"] #qtLayer .qt-btns{gap:10px;width:100%}
 html[data-layout="phone"] #qtLayer .qt-btns .btn{flex:1;min-width:0;max-width:180px;min-height:48px;font-size:17px}
-/* fix round 2: short screens (a 1280 x 720 game at 200 %, a phone sideways): the clock card shrinks, the hint goes, every button in view.
+/* fix round 2: short screens (a 1280 x 720 game at 200 %, a phone sideways): the sign a little smaller, the note goes, every button in view.
    html[data-layout] in each selector: these win over the phone rules above */
 @media (max-height:520px){
-  html #qtLayer .qt-card,html[data-layout="phone"] #qtLayer .qt-card{width:46vh;height:46vh}
-  html #qtLayer .qt-dig,html[data-layout="phone"] #qtLayer .qt-dig{font-size:14vh}
+  html #qtLayer .qt-dig,html[data-layout="phone"] #qtLayer .qt-dig{font-size:42px}
+  html #qtLayer .qt-lbl,html[data-layout="phone"] #qtLayer .qt-lbl{font-size:18px}
   html #qtLayer .qt-hint,html[data-layout="phone"] #qtLayer .qt-hint{display:none}
 }
-/* sideways (phone layout, short): the clock on the left, the label and the moon along the top, the buttons at the bottom right, beside the dog */
+/* sideways (phone layout, short): the sign and the moon along the top, the buttons at the bottom right, beside the dog */
 @media (orientation:landscape) and (max-height:520px){
-  html[data-layout="phone"] #qtLayer{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:18px;row-gap:6px;align-items:start}
-  html[data-layout="phone"] #qtLayer .qt-top{grid-column:1 / 3;grid-row:1;max-width:none}
-  html[data-layout="phone"] #qtLayer .qt-card{grid-column:1;grid-row:2 / 4;align-self:center;width:min(260px,calc(100vh - 84px));height:min(260px,calc(100vh - 84px))}
-  html[data-layout="phone"] #qtLayer .qt-dig{font-size:min(80px,calc(28vh - 24px))}
-  html[data-layout="phone"] #qtLayer .qt-btns{grid-column:2;grid-row:3;margin:0;width:auto;justify-self:end;flex-wrap:nowrap}
+  html[data-layout="phone"] #qtLayer .qt-btns{width:auto;align-self:flex-end;flex-wrap:nowrap}
   html[data-layout="phone"] #qtLayer .qt-btns .btn{flex:0 1 160px;min-width:120px}
   /* the end card: the art beside the words, so it fits above the phone bar without scrolling */
   html[data-layout="phone"] .qt-endpop .qt-end{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:center;text-align:left}

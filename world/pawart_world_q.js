@@ -9,7 +9,12 @@
    PawArt.prop('qtring', { p, night })   240x240: a paper card, a wobbly pencil ring (a track between two pencil circles, radii 96 and 78
                                           round (120, 120)) and a crayon arc in the track from 12 o'clock, clockwise, for p 0-1 (its own outline;
                                           the arc only grows: each point keeps its wobble as p rises, so a redraw never shimmers). A small star
-                                          marks 12 o'clock. The centre is clear for the game's digits: PawArt.QT.ringIn [x, y, w, h].
+                                          marks 12 o'clock. Since v2.35.3 only the end card and What's new show it (the running clock is
+                                          the sign and the moon ring below).
+   PawArt.prop('qtsign', { w, h, ry, night }) w x h (1 unit = 1 px, even sizes): the running clock's taped paper sign, a faint pencil rule
+                                          at ry under the label (none without ry). The game's words go inside PawArt.QT.signPad [l, t, r, b].
+   PawArt.prop('qtmoon', { p, night })   100x100: a pencil track round the moon button (radii 48 and 35.5, a paper middle) and the
+                                          crayon band in it from 12 o'clock, clockwise, for p 0-1 (as the ring's arc), a crayon star on top.
                                           night: a softer, cooler paper and softer pencil (the card is not tinted by the game).
    PawArt.prop('qtbubble', { w })        200x180: a white crayon thought cloud, three trailing circles to the lower left (the smallest at
                                           about (7, 171), towards the dog). The clear box for the dream: PawArt.QT_BUBBLE_IN [x, y, w, h], the
@@ -23,7 +28,7 @@
                                           tag, twelve crayon stars inside. lit: a soft glow round the jar, a warm light inside the glass and the
                                           stars bright, all in <g class="pa-wb-glow"> (the Moon Lamp's way: shown at night, kept by PawArt.tint).
    PawArt.item('Dream Jar')               the 64x64 item card.
-   PawArt.QT = { dreams, ringIn, bubbleIn, VB }, PawArt.QT_BUBBLE_IN. */
+   PawArt.QT = { dreams, bubbleIn, signPad, VB }, PawArt.QT_BUBBLE_IN. */
 window.PawArt = window.PawArt || {};
 (function(){
 'use strict';
@@ -322,8 +327,8 @@ function bubble(b,v){
 }
 
 /* ---------- 3. the clock ring (240x240: the pencil card and ring, the crayon arc) ---------- */
-// 3 Dec 2026 (art fix): the ring a little wider (radii 100 and 85.5) so its inner pencil line stays out of the digits' box RING_IN at every corner
-const RCX=120,RCY=120,RO=100,RI=85.5,RING_IN=[48,82,144,76],ARO=96.1,ARI=89.3;
+// 3 Dec 2026 (art fix): the ring a little wider (radii 100 and 85.5). Since v2.35.3 the card is only the small finished ring on the end card and in What's new
+const RCX=120,RCY=120,RO=100,RI=85.5,ARO=96.1,ARI=89.3;
 // night: the indoor night tint of the day paper, so the card is not the brightest thing in a dark yard (the game's ink digits stay at 5.9:1 on it)
 const RPAL={day:{paper:'#FFFBF3',base:'#FFFFFF',shadow:'#EADDCB',track:'#F2EEFA',ink:INK,tape:'#D3C6F1',arc:'#A68CEA',arcL:'#CDBDF7',star:'#FFD56B'},
   night:{paper:'#CEC9CD',base:'#D9D4DA',shadow:'#A9A2B0',track:'#C7C0D0',ink:'#4F465E',tape:'#ADA1CB',arc:'#8C79CC',arcL:'#B2A5DE',star:'#E6C676'}};
@@ -344,24 +349,27 @@ function ringBase(night){const k=night?'night':'day';if(RBASE[k])return RBASE[k]
 // the random stream), so as p rises the arc only grows at its end. Shorter than the band is wide: a round crayon dot at 12 o'clock.
 // From p .985: the whole band, an outer and an inner loop (even-odd), with no seam.
 const hj=(i,s)=>{let h=Math.imul(i+1,0x9E3779B1)^Math.imul(s+7,0x85EBCA77);h^=h>>>15;h=Math.imul(h,0x2C1B3C6D);h^=h>>>12;return((h>>>0)/4294967296)-.5};
-function ringArc(p,pp){if(!(p>0))return '';p=Math.min(1,p);const a0=-Math.PI/2,a1=a0+Math.PI*2*p,ro=ARO,ri=ARI,rm=(ro+ri)/2,hw=(ro-ri)/2,st=4.2/rm,full=p>=.985;
-  const at=(a,R,i,s)=>{const w=hj(i,s)*.9,R2=R+w;return[RCX+Math.cos(a)*R2,RCY+Math.sin(a)*R2]};
+// G: the band's geometry and crayon (RING_G for the old ring card, MOON_G for the ring round the moon button)
+function arcBand(p,pp,G){if(!(p>0))return '';p=Math.min(1,p);const X=G.cx,Y=G.cy,a0=-Math.PI/2,a1=a0+Math.PI*2*p,ro=G.ro,ri=G.ri,rm=(ro+ri)/2,hw=(ro-ri)/2,st=G.st/rm,full=p>=.985;
+  const at=(a,R,i,s)=>{const w=hj(i,s)*G.jw,R2=R+w;return[X+Math.cos(a)*R2,Y+Math.sin(a)*R2]};
   // a round cap of the band at angle a, k from 1 to 7: dir 1 bulges forward (clockwise, outer to inner), -1 backward (inner to outer)
-  const cap=(a,dir)=>{const ex=Math.cos(a),ey=Math.sin(a),tx=-ey,ty=ex,c=[RCX+ex*rm,RCY+ey*rm],q=[];
+  const cap=(a,dir)=>{const ex=Math.cos(a),ey=Math.sin(a),tx=-ey,ty=ex,c=[X+ex*rm,Y+ey*rm],q=[];
     for(let k=1;k<8;k++){const t=k/8*Math.PI,u=Math.cos(t)*dir,v=Math.sin(t)*dir;q.push([c[0]+ex*u*hw+tx*v*hw,c[1]+ey*u*hw+ty*v*hw])}return q};
   let d,evo='';
   if((a1-a0)*rm<2*hw){// a dot of the band's half-width
-    const c=[RCX,RCY-rm],P=[];for(let i=0;i<12;i++){const a=i/12*Math.PI*2,R=hw+.3+hj(i,8)*.5;P.push([c[0]+Math.cos(a)*R,c[1]+Math.sin(a)*R])}d=poly(P)}
+    const c=[X,Y-rm],P=[];for(let i=0;i<12;i++){const a=i/12*Math.PI*2,R=hw+.3+hj(i,8)*G.dj;P.push([c[0]+Math.cos(a)*R,c[1]+Math.sin(a)*R])}d=poly(P)}
   else if(full){const A=[];for(let i=0;a0+i*st<a0+Math.PI*2-st*.25;i++)A.push(a0+i*st);
     d=poly(A.map((a,i)=>at(a,ro,i,1)))+poly(A.map((a,i)=>at(a,ri,i,2)).reverse());evo=' fill-rule="evenodd" clip-rule="evenodd"'}
   else{const n=Math.max(1,Math.floor((a1-a0)/st)),A=[];for(let i=0;i<=n;i++)A.push(a0+i*st);if(a1-A[A.length-1]>st*.25)A.push(a1);else A[A.length-1]=a1;
     d=poly(A.map((a,i)=>at(a,ro,i,1)).concat(cap(a1,1),A.map((a,i)=>at(a,ri,i,2)).reverse(),cap(a0,-1)))}
-  let sk='';// the light crayon strokes, slanted across the band, one every 9 degrees
-  for(let i=0;i*9*Math.PI/180<(a1-a0);i++){const a=a0+i*9*Math.PI/180+.04,r0=ri+1.5+(hj(i,5)+.5)*2,r1=ro-1.5-(hj(i,6)+.5)*2;
-    sk+=`M${R1(RCX+Math.cos(a)*r0)} ${R1(RCY+Math.sin(a)*r0)}L${R1(RCX+Math.cos(a+.07)*r1)} ${R1(RCY+Math.sin(a+.07)*r1)}`}
-  return `<g class="qt-arc"><defs><clipPath id="${IDT}arc"><path d="${d}"${evo}/></clipPath></defs><path d="${d}" fill="${pp.arc}"${evo}/>`
-    +(sk?`<g clip-path="url(#${IDT}arc)"><path d="${sk}" stroke="${pp.arcL}" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".9"/></g>`:'')
-    +`<path d="${d}" fill="none" stroke="${CK}" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/></g>`}
+  let sk='';// the light crayon strokes, slanted across the band, one every G.sk degrees
+  for(let i=0;i*G.sk*Math.PI/180<(a1-a0);i++){const a=a0+i*G.sk*Math.PI/180+.04,r0=ri+G.si+(hj(i,5)+.5)*G.sr,r1=ro-G.si-(hj(i,6)+.5)*G.sr;
+    sk+=`M${R1(X+Math.cos(a)*r0)} ${R1(Y+Math.sin(a)*r0)}L${R1(X+Math.cos(a+.07)*r1)} ${R1(Y+Math.sin(a+.07)*r1)}`}
+  return `<g class="${G.cls}"><defs><clipPath id="${IDT}${G.id}"><path d="${d}"${evo}/></clipPath></defs><path d="${d}" fill="${pp.arc}"${evo}/>`
+    +(sk?`<g clip-path="url(#${IDT}${G.id})"><path d="${sk}" stroke="${pp.arcL}" stroke-width="${G.sw}" stroke-linecap="round" fill="none" opacity=".9"/></g>`:'')
+    +`<path d="${d}" fill="none" stroke="${CK}" stroke-width="${G.ow}" stroke-linejoin="round" stroke-linecap="round"/></g>`}
+const RING_G={cx:RCX,cy:RCY,ro:ARO,ri:ARI,st:4.2,jw:.9,dj:.5,sk:9,si:1.5,sr:2,sw:2.6,ow:2.3,id:'arc',cls:'qt-arc'};
+const ringArc=(p,pp)=>arcBand(p,pp,RING_G);
 // {mini: true} (the small NEWS icon): a little crayon crescent moon in the middle, so the ring does not read as an empty frame
 let MINI='';
 function miniMoon(){if(MINI)return MINI;const r=rng(hashS('qt:ring:mini')),P=[];
@@ -373,6 +381,36 @@ function miniMoon(){if(MINI)return MINI;const r=rng(hashS('qt:ring:mini')),P=[];
 function ring(o){const night=!!(o&&o.night),p=Math.max(0,Math.min(1,+(o&&o.p)||0)),pp=RPAL[night?'night':'day'];
   if(!RBASE['s'+night])RBASE['s'+night]=ringBase(night).svg('0 0 240 240',' data-qt="ring"'+(night?' data-night="1"':''),'Quiet time clock');
   const s=RBASE['s'+night].replace(/<\/svg>$/,(o&&o.mini?miniMoon():'')+ringArc(p,pp)+'</svg>').replace(' data-qt="ring"',` data-qt="ring" data-p="${R1(p*1000)/1000}"`);
+  const u='pwq'+(++UID).toString(36);return s.split(IDT).join(u)}
+
+/* ---------- 3b. the clock since v2.35.3 ("Ring Round Moon", owner, 10 Dec 2026): a taped paper sign and a crayon ring round the moon button ---------- */
+// the sign: w x h at 1 unit = 1 css px, so its pencil line keeps one weight at any size; ry (optional): a faint pencil rule the label sits on.
+// The paper is (4, 4)-(w-4, h-6), its shadow 4 right and 5 down; two bits of tape on the top corners. The game keeps its words inside PawArt.QT.signPad.
+const SIGN_PAD=[14,13,14,13];
+function signArt(w,h,ry,night){const pp=RPAL[night?'night':'day'],b=mk('prop','qt:sign:'+w+'x'+h+':'+ry+':'+(night?1:0));
+  b.raw(`<rect x="8" y="9" width="${w-8}" height="${h-10}" rx="16" fill="${pp.shadow}" opacity=".9"/>`,'under');
+  b.sh(RR(4,4,w-8,h-10,16,3),pp.paper,{base:pp.base,hatch:0,hl:0,lw:.95,ink:pp.ink});
+  [[22,8,-.55],[w-22,8,.55]].forEach(([x,y,a])=>b.sh(rot(RR(x-15,y-5,30,10,1.5,1),a,x,y),pp.tape,{k:0,hatch:0,hl:0,lw:.5,op:.75,base:mix(pp.tape,'#FFFFFF',.5),ink:pp.ink}));
+  if(ry>12&&ry<h-14)b.ln([[20,ry+.8],[w/2,ry-.6],[w-20,ry+.8]],{w:.8,col:mix(pp.ink,pp.paper,.45)});
+  return b.svg(`0 0 ${w} ${h}`,` data-qt="sign"${night?' data-night="1"':''}`,'Quiet time sign')}
+function sign(o){const n=(v,lo,hi)=>Math.max(lo,Math.min(hi,Math.round((+v||0)/2)*2)),w=n(o&&o.w,96,640),h=n(o&&o.h,56,320),ry=o&&o.ry?n(o.ry,0,h):0,night=!!(o&&o.night);
+  return serve('qs:'+w+':'+h+':'+ry+':'+(night?1:0),()=>signArt(w,h,ry,night))}
+// the ring round the moon button (100x100, the button on its paper middle): a pencil track between radii 48 and 35.5 and the crayon band in it
+// from 12 o'clock, clockwise, for p 0-1, made as the old ring's (it only grows: each point keeps its wobble as p rises). A small star at 12 o'clock.
+const MCX=50,MCY=50,MRO=48,MRI=35.5,MOON_G={cx:MCX,cy:MCY,ro:46.3,ri:37.2,st:4.2,jw:.7,dj:.4,sk:12,si:1.1,sr:1.2,sw:2.2,ow:2,id:'marc',cls:'qt-marc'};
+const MBASE={};
+function moonBase(night){const k=night?'night':'day';if(MBASE[k])return MBASE[k];const pp=RPAL[k],b=mk('prop','qt:moonring:'+k),O=E(MCX,MCY,MRO,MRO,44),I=E(MCX,MCY,MRI,MRI,40);
+  // as the old ring card: the track (the outer circle's fill), a clear paper middle behind the button (the inner circle's), each with its own pencil line
+  b.sh(O,pp.track,{base:mix(pp.track,'#FFFFFF',.4),hatch:0,hl:0,lw:.9,ink:pp.ink});
+  b.sh(I,pp.paper,{base:pp.base,hatch:0,hl:0,lw:.8,ink:pp.ink});
+  return MBASE[k]=b.svg('0 0 100 100',' data-qt="moonring"'+(night?' data-night="1"':''),'Quiet time ring')}
+// the star goes on top of the band (12 o'clock is where the band starts and ends)
+const MSTAR={};
+function moonStar(night){const k=night?'night':'day';if(MSTAR[k])return MSTAR[k];const pp=RPAL[k],b=mk('prop','qt:moonstar:'+k);
+  cy(b,starP(MCX,4.4,4.2,2,5),pp.star,{w:1.3,strokes:0,step:3,j:.3,ink:CK});
+  return MSTAR[k]=b.L.join('')}
+function moonRing(o){const night=!!(o&&o.night),p=Math.max(0,Math.min(1,+(o&&o.p)||0)),pp=RPAL[night?'night':'day'];
+  const s=moonBase(night).replace(/<\/svg>$/,arcBand(p,pp,MOON_G)+moonStar(night)+'</svg>').replace(' data-qt="moonring"',` data-qt="moonring" data-p="${R1(p*1000)/1000}"`);
   const u='pwq'+(++UID).toString(36);return s.split(IDT).join(u)}
 
 /* ---------- 4. the Dream Jar (100x140, pencil; the stars crayon) ---------- */
@@ -414,11 +452,13 @@ const jarItem=()=>serve('qi:jar',()=>{const b=mk('item','qt:Dream Jar');fitCard(
 {const _p=PA.prop,_i=PA.item;
  PA.prop=function(name,o){
    if(name==='qtring')return ring(o);
+   if(name==='qtsign')return sign(o);
+   if(name==='qtmoon')return moonRing(o);
    if(name==='qtbubble'){const w=Math.abs(Math.floor(+(o&&o.w)||0))%3;return bubbleSvg(w)}
    if(name==='qtdream'&&o&&Object.prototype.hasOwnProperty.call(DREAM,o.id))return dream(o.id);
    if(name==='qtjar')return jarSvg(!!(o&&o.lit));
    return _p?_p.apply(this,arguments):''};
  PA.item=function(name){if(name==='Dream Jar')return jarItem();return _i?_i.apply(this,arguments):''}}
 PA.QT_BUBBLE_IN=BUB_IN.slice();
-PA.QT={dreams:Object.keys(DREAM),ringIn:RING_IN.slice(),bubbleIn:BUB_IN.slice(),VB:{qtring:'0 0 240 240',qtbubble:'0 0 200 180',qtdream:DVB,qtjar:'0 0 100 140'}};
+PA.QT={dreams:Object.keys(DREAM),bubbleIn:BUB_IN.slice(),signPad:SIGN_PAD.slice(),VB:{qtring:'0 0 240 240',qtmoon:'0 0 100 100',qtbubble:'0 0 200 180',qtdream:DVB,qtjar:'0 0 100 140'}};
 })();

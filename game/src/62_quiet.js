@@ -1,9 +1,10 @@
 /* ======================= v2.35 QUIET TIME (V235.md, tag qt, test hook window.__paw.qt) =======================
-   A study and work timer: pick 15, 25 or 50 minutes, the dog naps in its own yard (or on its own bed inside) with the calm music and a big crayon
-   clock. Stopping early is always kind: the whole 5-minute steps done count. No coins: a small capped Bond gift, the nap counts, and keepsakes (12
+   A study and work timer: pick 15, 25 or 50 minutes, the dog naps in its own yard (or on its own bed inside) with the calm music and a small
+   clock (V235.md 10c: the time on a taped paper sign at the top left, a crayon ring round the moon button at the top right). Stopping early is
+   always kind: the whole 5-minute steps done count. No coins: a small capped Bond gift, the nap counts, and keepsakes (12
    dreams in a Dream book, the Dream Jar, a diary line, the minutes). Nothing leaves the device: device choices live in prefs, the run in the save.
    Under the test harness it needs prefs.qtTest (the older suites never see a tile, a button, a card or a hold).
-   Art (world/pawart_world_q.js, PawArt.prop 'qtring' | 'qtbubble' | 'qtdream' | 'qtjar', PawArt.item('Dream Jar')) may not be there yet: every call is
+   Art (world/pawart_world_q.js, PawArt.prop 'qtsign' | 'qtmoon' | 'qtring' | 'qtbubble' | 'qtdream' | 'qtjar', PawArt.item('Dream Jar')) may not be there yet: every call is
    guarded with a plain fallback drawing (no words in any drawing: the game writes the digits and every word).
    API
      qtOn()             the feature is there (prefs.qtTest under the harness)
@@ -97,14 +98,22 @@ function qtBubbleSVG(w) { // w picks one of the art's three wobbles (w % 3)
   const a = artReal('prop', 'qtbubble', { w: w == null ? 0 : w }); if (a) return a;
   return `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg" data-qtfb="1"><path d="M58 116 C28 118 24 82 50 76 C42 46 78 28 100 42 C114 16 162 22 162 52 C190 52 196 94 170 106 C166 126 132 128 118 116 C104 130 72 130 58 116 Z" fill="#FFFBF3" stroke="${QT_INK}" stroke-width="4" stroke-linejoin="round"/><circle cx="42" cy="132" r="10" fill="#FFFBF3" stroke="${QT_INK}" stroke-width="3.5"/><circle cx="25" cy="146" r="6.5" fill="#FFFBF3" stroke="${QT_INK}" stroke-width="3"/><circle cx="12" cy="155" r="3.8" fill="#FFFBF3" stroke="${QT_INK}" stroke-width="2.5"/></svg>`;
 }
-function qtRingIn() { const q = window.PawArt && PawArt.QT, b = q && q.ringIn; return Array.isArray(b) && b.length >= 4 && artReal('prop', 'qtring', { p: 0 }) ? b.slice(0, 4) : null; }
-function qtFitDigits(L) { // with the art: the digits sit in the ring's clear box ([x, y, w, h] of its 240 x 240 card), shrunk until they fit
-  const dig = $('.qt-dig', L), card = $('.qt-card', L), b = qtRingIn(); if (!dig || !card) return;
-  if (!b) { dig.style.cssText = ''; return; }
-  const vbw = (window.PawArt.QT.VB && +String(PawArt.QT.VB.qtring || '0 0 240 240').split(/\s+/)[2]) || 240, k = card.clientWidth / vbw;
-  dig.style.cssText = `position:absolute;left:${(b[0] * k).toFixed(1)}px;top:${(b[1] * k).toFixed(1)}px;width:${(b[2] * k).toFixed(1)}px;height:${(b[3] * k).toFixed(1)}px;display:flex;align-items:center;justify-content:center;overflow:hidden;letter-spacing:0`;
-  let f = Math.floor(b[3] * k * 0.92); dig.style.fontSize = f + 'px';
-  while (f > 12 && dig.scrollWidth > dig.clientWidth) { f -= 2; dig.style.fontSize = f + 'px'; }
+// the running clock (V235.md 10c): the taped paper sign (w x h px, the label's pencil rule at ry) and the crayon ring round the moon button (it fills)
+function qtSignSVG(w, h, ry, night) {
+  const a = artReal('prop', 'qtsign', { w, h, ry, night: !!night }); if (a) return a;
+  return `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" data-qtfb="1"><rect x="4" y="4" width="${w - 8}" height="${h - 10}" rx="16" fill="${night ? '#CEC9CD' : '#FFFBF3'}" stroke="${QT_INK}" stroke-width="2.6"/></svg>`;
+}
+function qtMoonRingSVG(p, night) {
+  p = clamp(+p || 0, 0, 1);
+  const a = artReal('prop', 'qtmoon', { p, night: !!night }); if (a) return a;
+  const arc = p > 0.004 ? `<circle cx="50" cy="50" r="41.7" fill="none" stroke="#A68CEA" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="${(p * 100).toFixed(2)} 100" transform="rotate(-90 50 50)"/>` : '';
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" data-qtfb="1"><circle cx="50" cy="50" r="41.7" fill="none" stroke="${night ? '#C7C0D0' : '#F2EEFA'}" stroke-width="12.5"/>${arc}<circle cx="50" cy="50" r="48" fill="none" stroke="${QT_INK}" stroke-width="2.4"/><circle cx="50" cy="50" r="35.5" fill="none" stroke="${QT_INK}" stroke-width="2.2"/></svg>`;
+}
+// the sign's paper follows its words (a language, a paused line, a turned phone): redrawn only when its size changes
+function qtSignFit(L) {
+  const c = $('.qt-card', L), art = $('.qt-signart', L), lbl = $('.qt-lbl', L); if (!c || !art || !lbl || QT.dim) return;
+  const w = c.offsetWidth, h = c.offsetHeight, ry = lbl.offsetTop + lbl.offsetHeight + 1, night = isNight(), k = [w, h, ry, night].join(':'); if (!w || !h || art.dataset.k === k) return;
+  art.dataset.k = k; art.innerHTML = qtSignSVG(w, h, ry, night);
 }
 function qtBubbleIn() { const b = window.PawArt && PawArt.QT_BUBBLE_IN; return Array.isArray(b) && b.length >= 4 && artReal('prop', 'qtbubble', { w: 0 }) ? b.slice(0, 4) : QT_BUB_FB_IN.slice(); }
 const qtBubbleVB = () => { const s = artReal('prop', 'qtbubble', { w: 0 }), m = s && /viewBox="([\d.\s-]+)"/.exec(s); const v = m ? m[1].trim().split(/\s+/).map(Number) : [0, 0, 200, 160]; return v.length === 4 && v[2] > 0 && v[3] > 0 ? v : [0, 0, 200, 160]; };
@@ -213,7 +222,7 @@ function qtTuck(anim) {
    one behind. Every dog faces the way the leader lies (right): spooned, a nose by the next dog's back, touching or tucked in by QT_TUCK of the smaller
    one, and drawn in front of the dog whose back it tucks into (a feet y QT_TILT lower for each unit further left), so no face is covered. A dog of
    another row covers only the bottom QT_LEGS of the dog behind it and never its face (the QT_FACE of its width on the side it faces). Every drawing
-   stays inside the screen, clear of the clock, the hint, the label, the moon and the buttons; on a phone the camera centres on the group. The feet stay
+   stays inside the screen, clear of the clock's sign, the note, the moon ring and the buttons (qtKeep); on a phone the camera centres on the group. The feet stay
    on the floor and out of the hard boxes (then out of the house, the bowl and the buttons only, then on the floor). rmFixed (37_roam.js) takes the spot
    while the run is on screen (qtNapAt); when it ends each dog walks back to where it stood (rmApplyFixed). Where four dogs do not fit (a 360 px phone
    inside, the leader's bed across the crop) the camera tries further left and right and the rows are filled from one side, then the pack curls up a
@@ -239,6 +248,13 @@ function qtPairOk(a, b) {
   const [bk, fr] = a.y < b.y ? [a, b] : [b, a], h = bk.b[3] - bk.b[1], w = bk.b[2] - bk.b[0]; if (fr.lead) return false; // nobody behind the leader (in the dog house, on its bed)
   return fr.b[1] >= bk.b[3] - QT_LEGS * h && fr.b[2] <= bk.b[2] - QT_FACE * w; // the row in front: over the legs and the back half only
 }
+// the clock's parts the dogs keep clear of (screen px): the sign (measured with its "Paused" line, so a pause never puts it on a dog), the note under
+// it, the moon and its ring, the buttons
+function qtKeep(L) {
+  const pz = $('.qt-pz', L), was = pz && pz.hidden; if (was) pz.hidden = false;
+  const r = [...L.querySelectorAll('.qt-card, .qt-hint, .qt-moon, .qt-btns .btn')].filter((e) => !e.hidden && e.getClientRects().length && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden').map((e) => e.getBoundingClientRect());
+  if (was) pz.hidden = true; return r;
+}
 function qtGroup() {
   QT.grp = null;
   if (!S || !qtHold() || cur.mode !== 'yard' || !$('#pack')) return null;
@@ -252,7 +268,7 @@ function qtGroup() {
   const props = [...svg.querySelectorAll('#pack > .gr-prop')].map((e) => ({ b: wbox(e), fy: +e.dataset.fy || 0 })).filter((p) => p.b && p.fy);
   const bed = S.place === 'house' && typeof hoBedFor === 'function' && hoBedFor(S.dog) && $('#bedG', svg); // in its own bed the leader is fitted inside the bed (fbNapFit): the bed is its place
   const bb = bed && wbox(bed); if (bb) lbox = [Math.min(bb[0], lbox[0]), Math.min(bb[1], lbox[1]) - (lbox[3] - lbox[1]), Math.max(bb[2], lbox[2]), Math.max(bb[3], lbox[3])]; // lying on the mattress, it shows above the bed
-  const lr = L.getBoundingClientRect(), keep = [...L.querySelectorAll('.qt-card, .qt-hint, .qt-lbl, .qt-dimb, .qt-btns .btn')].filter((e) => !e.hidden && e.getClientRects().length && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden').map((e) => e.getBoundingClientRect());
+  const lr = L.getBoundingClientRect(), keep = qtKeep(L);
   const vb = svg.viewBox.baseVal, W = grW(), cam = isPhone() && vb && vb.width && vb.width < W; // a phone shows a crop of the scene: its camera can move
   const z = rmZoneOf(S.place), floor = [(x, y) => (z.poly ? grIn(z.poly, x, y) : y >= z.y0 && y <= z.y1 && x >= z.x0 && x <= z.x1) && !rmHard(x, y), (x, y) => (z.poly ? grIn(z.poly, x, y) : y >= z.y0 && y <= z.y1) && !rmHardLite(x, y), (x, y) => (z.poly ? grIn(z.poly, x, y) : y >= z.y0 && y <= z.y1)];
   const ys = [LY]; for (let j = 1; j <= 24; j++) ys.push(LY + 6 * j); for (let j = 1; j <= 12; j++) ys.push(LY - 6 * j);
@@ -260,7 +276,7 @@ function qtGroup() {
   const lay = (cx, q, mode) => { // q: the pack a little curled up (smaller) when nothing else lets them all fit; mode 1 or 2: the rows filled from the left or the right
     const sh = cam ? clamp(cx - vb.width / 2, 0, W - vb.width) - vb.x : 0, scr = (b) => [M.a * (b[0] - sh) + M.e, M.d * b[1] + M.f, M.a * (b[2] - sh) + M.e, M.d * b[3] + M.f];
     const seen = (b) => { const s = scr(b); return s[0] >= lr.left + QT_EDGE && s[2] <= lr.right - QT_EDGE && s[1] >= lr.top + QT_EDGE && s[3] <= lr.bottom - QT_EDGE && keep.every((k) => s[2] <= k.left - 4 || s[0] >= k.right + 4 || s[3] <= k.top - 4 || s[1] >= k.bottom + 4); };
-    const put = [{ b: lbox, y: LY, lead: true, bed: !!bb }], at = {}, rows = new Set([LY]);
+    const put = [{ b: lbox, y: LY, lead: true, bed: !!bb }], at = {}, rows = new Set([LY]); let hn = 0; // hn: dogs that could only lie behind a prop
     const xin = (b) => { const s = scr(b); return s[0] >= lr.left + QT_EDGE && s[2] <= lr.right - QT_EDGE; };
     if (!xin(lart)) return { at, n: -1, mid: LX }; // this camera would leave the leader out
     const hid = (B, y) => props.some((p) => p.fy > y + 1 && p.b[0] < B[2] && B[0] < p.b[2] && p.b[1] < B[3] && B[1] < p.b[3]);
@@ -272,17 +288,20 @@ function qtGroup() {
       c.sort((p, q) => p.v - q.v);
       for (const [lv, fl] of floor.entries()) {
         const hit = c.find((p) => { if (!fl(p.x, p.y)) return false; const B = { b: [p.x + p.k * b[0], p.y + p.k * b[1], p.x + p.k * b[2], p.y + p.k * b[3]], y: p.y }; return seen(B.b) && (lv > 1 || !hid(B.b, p.y)) && put.every((q) => qtPairOk(B, q)); });
-        if (hit) { put.push({ b: [hit.x + hit.k * b[0], hit.y + hit.k * b[1], hit.x + hit.k * b[2], hit.y + hit.k * b[3]], y: hit.y }); rows.add(hit.y); at[d.id] = [hit.x, hit.y - QT_TILT * (hit.x - LX), 'right', hit.s]; break; }
+        if (hit) { const B = [hit.x + hit.k * b[0], hit.y + hit.k * b[1], hit.x + hit.k * b[2], hit.y + hit.k * b[3]]; put.push({ b: B, y: hit.y }); rows.add(hit.y); if (hid(B, hit.y)) hn++; at[d.id] = [hit.x, hit.y - QT_TILT * (hit.x - LX), 'right', hit.s]; break; }
       }
     });
-    const xs = put.map((p) => p.b[0]).concat(put.map((p) => p.b[2])); return { at, n: Object.keys(at).length, mid: (Math.min(...xs) + Math.max(...xs)) / 2 };
+    const xs = put.map((p) => p.b[0]).concat(put.map((p) => p.b[2])); return { at, n: Object.keys(at).length, hn, mid: (Math.min(...xs) + Math.max(...xs)) / 2 };
   };
-  // a phone: the camera where the most dogs fit (the leader in view), then centred on the group when they all still fit there; nearest the leader's first
+  // a phone: the camera where the most dogs fit (the leader in view), then centred on the group when they all still fit there; nearest the leader's first.
+  // A dog that could only lie behind the dog house (or another prop drawn in front of it) counts as a lesser fit: other cameras, rows and a
+  // curled-up pack are tried first (v2.35.3: at 390 x 844 one dog lay behind the dog house)
   const c1 = cam ? clamp(typeof phCamHome === 'number' ? phCamHome : LX, vb.width / 2, W - vb.width / 2) : 0; let g = null, c = c1;
-  for (const q of [1, 0.92, 0.85]) for (const mode of cam ? [0, 1, 2] : [0]) { if (g && g.n === order.length) break; for (const f of cam ? [0, -0.22, 0.22, -0.4, 0.4] : [0]) {
+  const better = (h, o) => !o || h.n > o.n || (h.n === o.n && h.hn < o.hn), done = () => g && g.n === order.length && !g.hn;
+  for (const q of [1, 0.92, 0.85]) for (const mode of cam ? [0, 1, 2] : [0]) { if (done()) break; for (const f of cam ? [0, -0.22, 0.22, -0.4, 0.4] : [0]) {
     const cc = cam ? clamp(c1 + f * vb.width, vb.width / 2, W - vb.width / 2) : 0; let h = lay(cc, q, mode), hc = cc; if (h.n < 0) continue;
-    if (cam) { const c2 = clamp(h.mid, vb.width / 2, W - vb.width / 2); if (Math.abs(c2 - cc) > 2) { const h2 = lay(c2, q, mode); if (h2.n >= h.n) { h = h2; hc = c2; } } }
-    if (!g || h.n > g.n) { g = h; c = hc; } if (g.n === order.length) break;
+    if (cam) { const c2 = clamp(h.mid, vb.width / 2, W - vb.width / 2); if (Math.abs(c2 - cc) > 2) { const h2 = lay(c2, q, mode); if (h2.n > h.n || (h2.n === h.n && h2.hn <= h.hn)) { h = h2; hc = c2; } } }
+    if (better(h, g)) { g = h; c = hc; } if (done()) break;
   } }
   if (!g) g = { at: {}, n: 0 };
   QT.grp = { place: S.place, at: g.at, cam: cam ? c : null, lead: lbox.map(f1), n: order.length };
@@ -301,13 +320,15 @@ function qtShow(fresh) {
   let L = $('#qtLayer'); if (L) L.remove();
   L = document.createElement('div'); L.id = 'qtLayer'; L.setAttribute('role', 'region'); L.setAttribute('aria-label', tt('qt.menu', 'Quiet time'));
   const phone = isPhone(), hint = phone && !QT.hint;
-  L.innerHTML = `<div class="qt-top"><span class="qt-lbl">${esc(tt('qt.label', 'Quiet time · {n} min', { n: r.len }))}</span><button class="iconbtn qt-dimb" type="button" aria-label="${esc(tt('qt.dim', 'Dim the screen'))}" title="${esc(tt('qt.dim', 'Dim the screen'))}">${qtMoonSVG()}</button></div>`
-    + `<div class="qt-card"><div class="qt-ring" aria-hidden="true"></div><div class="qt-dig" role="timer"></div><div class="qt-pz small"${r.pz ? '' : ' hidden'}>${esc(tt('qt.paused', 'Paused'))}</div><p class="qt-undim" aria-hidden="true">${esc(tt('qt.undim', 'Tap to brighten'))}</p></div>`
+  // v2.35.3 (V235.md 10c): the sign (.qt-card: the label, the digits, "Paused") at the top left, the moon button in its crayon ring at the top right
+  L.innerHTML = `<div class="qt-top"><div class="qt-card"><span class="qt-signart" aria-hidden="true"></span><span class="qt-lbl">${esc(tt('qt.label', 'Quiet time · {n} min', { n: r.len }))}</span><div class="qt-dig" role="timer"></div><div class="qt-pz small"${r.pz ? '' : ' hidden'}>${esc(tt('qt.paused', 'Paused'))}</div><p class="qt-undim" aria-hidden="true">${esc(tt('qt.undim', 'Tap to brighten'))}</p></div>`
+    + `<div class="qt-moon"><span class="qt-ring" aria-hidden="true"></span><button class="iconbtn qt-dimb" type="button" aria-label="${esc(tt('qt.dim', 'Dim the screen'))}" title="${esc(tt('qt.dim', 'Dim the screen'))}">${qtMoonSVG()}</button></div></div>`
     + (hint ? `<p class="qt-hint small">${esc(tt('qt.hint_lock', 'The music stops when the screen locks. The clock keeps going.'))}</p>` : '')
     + `<div class="qt-bubs" aria-hidden="true"></div>`
     + `<div class="qt-btns"><button class="btn qt-pause" type="button"></button><button class="btn yes qt-stop" type="button">${esc(tt('yard.wake_up', 'Wake up'))}</button></div>`
     + `<button class="qt-veil" type="button" aria-label="${esc(tt('qt.undim', 'Tap to brighten'))}" hidden></button>`;
   stage.appendChild(L);
+  qtDraw(true); // the digits and the sign in place before the dogs lie down round them
   try { qtGroup(); } catch (e) { QT.grp = null; } // the pack naps together beside the leader, clear of the clock and the buttons
   qtInert(true); // fix round 2: Tab and the screen reader stay on the quiet-time screen (00_core.js a11yTop keeps Tab inside #qtLayer too)
   if (hint) QT.hint = true;
@@ -340,15 +361,15 @@ function qtDraw(force) {
   const r = S && S.qt && S.qt.run, L = $('#qtLayer'); if (!r || !L) return;
   const now = qtNow(), left = qtLeft(r, now), u = qtU(r), shown = Math.ceil(left * (60000 / u) / 1000 - 1e-6), mm = Math.floor(shown / 60), ss = shown % 60;
   const dig = $('.qt-dig', L), txt = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
-  if (dig.textContent !== txt) { dig.textContent = txt; QT.fit = 0; }
-  if (QT.fit !== L.clientWidth + ':' + dig.textContent.length) { QT.fit = L.clientWidth + ':' + dig.textContent.length; qtFitDigits(L); }
+  if (dig.textContent !== txt) dig.textContent = txt;
   const minLeft = Math.ceil(left / u - 1e-9);
   if (force || minLeft !== QT.aria) { QT.aria = minLeft; dig.setAttribute('aria-label', tt('qt.left', '{time} left', { time: qtTime(minLeft) })); } // once a minute, never aria-live
   const p = qtDoneMs(r, now) / qtLenMs(r), step = Math.floor(qtDoneMs(r, now) / (10000 * u / 60000));
-  if (force || step !== QT.ring) { QT.ring = step; $('.qt-ring', L).innerHTML = qtRingSVG(p, isNight()); } // the ring every 10 seconds
+  if (force || step !== QT.ring) { QT.ring = step; $('.qt-ring', L).innerHTML = qtMoonRingSVG(p, isNight()); } // the ring round the moon fills, a step every 10 seconds (no animation)
   const pb = $('.qt-pause', L), pl = r.pz ? tt('qt.go', 'Go on') : tt('qt.pause', 'Pause'); if (pb.textContent !== pl) pb.textContent = pl;
   const pz = $('.qt-pz', L); if (pz.hidden === !!r.pz) pz.hidden = !r.pz;
   L.classList.toggle('paused', !!r.pz);
+  qtSignFit(L);
 }
 // one timer lined up to the next second of the digits (no animation loop of its own)
 function qtSched() {
@@ -416,7 +437,7 @@ function qtBubSpot(L, w, h) {
   let hx = W * 0.55, hy = H * 0.7;
   try { const svg = $('svg.world', view), hd = rmHead(D()); if (svg && hd) { const p = worldToStage(svg, hd.x, hd.y), sr = stage.getBoundingClientRect(); hx = p.x - (lay.left - sr.left); hy = p.y - (lay.top - sr.top); } } catch (e) { /* the middle */ }
   const ix = clamp(hx + 6, 8, Math.max(8, W - w - 8)), iy = clamp(hy - h - 4, 8, Math.max(8, H - h - 8));
-  for (const K of [keep(['.qt-card', '.qt-btns .btn', '.qt-lbl', '.qt-dimb', '.qt-hint']), keep(['.qt-card', '.qt-btns .btn', '.qt-lbl', '.qt-dimb'])]) {
+  for (const K of [keep(['.qt-card', '.qt-btns .btn', '.qt-moon', '.qt-hint']), keep(['.qt-card', '.qt-btns .btn', '.qt-moon'])]) {
     const free = (x, y) => K.every((k) => x + w + 6 <= k[0] || x - 6 >= k[2] || y + h + 6 <= k[1] || y - 6 >= k[3]);
     if (free(ix, iy)) return [ix, iy];
     let best = null, bd = Infinity;
@@ -440,11 +461,11 @@ function qtBubble(id) {
   B.appendChild(b);
   setTimeout(() => b.classList.add('out'), QT_BUB_MS - 1200); setTimeout(() => b.remove(), QT_BUB_MS);
 }
-// a turned phone or a resized window: the digits fit again and the bubble finds a clear spot again (or goes)
+// a turned phone or a resized window: the sign fits its words again and the bubble finds a clear spot again (or goes)
 window.addEventListener('resize', () => {
   if (!QT.shown) return;
   clearTimeout(QT.rz); QT.rz = setTimeout(() => {
-    if (!qtHold()) return; QT.fit = 0; qtDraw(false);
+    if (!qtHold()) return; qtDraw(false);
     try { qtGroup(); } catch (e) { /* the spots they have */ } // a new screen: the group fits it again
     const L = $('#qtLayer'), b = L && $('.qt-bub', L); if (!b) return;
     const at = qtBubSpot(L, b.offsetWidth, b.offsetHeight); if (!at) { b.remove(); return; }
