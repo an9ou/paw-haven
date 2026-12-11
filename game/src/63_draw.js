@@ -6,8 +6,7 @@
    picture (dwShare, through shareDog in 58_share.js). Gerald's crayon letter (dwLetter) and a link code (#draw=, dwLinkRead) wait for a calm yard.
    Under the test harness nothing of it shows without prefs.dwTest (dwOn). Save S.dw by v236Fields (migrate, freshState; cleaned first by dwClean).
    Art: dwSVG (the page picture) is game code. The Doodle Bandana on the dog (NECK2 in dogs/pawart_dogs.js, option dw), the Doodle Flag
-   (PawArt.prop('dwflag', { c })) and the two item cards (PawArt.item) are the art part's: until they are in, the plain stand-ins below
-   (DW_STANDIN: dwArtOpts, dwFlagStandIn, dwItemStandIn) draw in their place.
+   (PawArt.prop('dwflag', { c }) in world/pawart_world_w.js) and the two item cards (PawArt.item) are art (V236.md 9).
    Test hook: window.__paw.dw. */
 function dwOn() { return !navigator.webdriver || !!(typeof prefs !== 'undefined' && prefs && prefs.dwTest); }
 
@@ -24,7 +23,7 @@ const DW_BLANK = '0'.repeat(64);
 // the four stamps, 3 x 3 cells row by row (1 = the current crayon), placed with their middle on the tapped cell and cut at the edges
 const DW_STAMPS = { heart: '101111010', paw: '101010111', star: '010111101', bone: '101111101' };
 const DW_STAMP_KEYS = Object.keys(DW_STAMPS);
-const DRW = { calm: 0, ed: null, flagOver: null, letters: 0, keyOn: false, dogArt: null, exposed: false };
+const DRW = { calm: 0, ed: null, flagOver: null, letters: 0, keyOn: false, exposed: false };
 
 const dwBits = (v, n) => v.toString(2).padStart(n, '0');
 // FNV-1a 32 over the bits packed into bytes, most significant first, the last byte padded with 0
@@ -141,38 +140,8 @@ function dwDogCells(d, outfit) {
 function dwKey(d, outfit) { const c = dwDogCells(d, outfit); return c ? '|dw:' + c : ''; }
 const dwFlagCells = () => { const D0 = S && S.dw; if (DRW.flagOver) return DRW.flagOver.c || null; const pg = D0 && D0.flag >= 0 ? D0.pg[D0.flag] : null; return pg ? pg.c : null; };
 
-/* ---------------- DW_STANDIN: plain, clearly temporary drawings until the art part (V236.md 9, part B) is in ----------------
-   1. dwArtOpts: while dogs/pawart_dogs.js has no NECK2['Doodle Bandana'], a dog in it is drawn in the Red Bandana (the cells stay in the options and keys)
-   2. dwFlagStandIn: the flag when PawArt.prop('dwflag') draws nothing
-   3. dwItemStandIn: the two item cards when PawArt.item draws nothing (through ITEM_FB, 05_market_shops.js itemArt) */
-function dwDogArt() {
-  if (DRW.dogArt !== null) return DRW.dogArt;
-  try {
-    const P = window.PawArt; if (!P || typeof P.dog !== 'function') return false;
-    const o = (n) => ({ anim: false, pose: 'idle', seed: 1, outfit: { head: null, eyes: null, neck: n, body: null, feet: null } });
-    DRW.dogArt = P.dog('shiba', o(DW_BAND)) !== P.dog('shiba', o(null));
-  } catch (e) { return false; }
-  return DRW.dogArt;
-}
-function dwArtOpts(o) {
-  if (!o || !o.outfit || o.outfit.neck !== DW_BAND || dwDogArt()) return o;
-  return Object.assign({}, o, { outfit: Object.assign({}, o.outfit, { neck: 'Red Bandana' }) }); // STAND-IN (part B replaces it)
-}
-function dwFlagStandIn(cells) {
-  const x0 = 30, y0 = 26, w = 66, h = 86, cw = w / 8, ch = h / 8;
-  let g = ''; if (cells) for (let i = 0; i < 64; i++) g += `<rect x="${f1(x0 + (i % 8) * cw)}" y="${f1(y0 + Math.floor(i / 8) * ch)}" width="${f1(cw + 0.3)}" height="${f1(ch + 0.3)}" fill="${DW_HEX[+cells[i]]}"/>`;
-  return `<svg viewBox="0 0 110 170" xmlns="http://www.w3.org/2000/svg"><ellipse cx="28" cy="164" rx="22" ry="4" fill="#5B3D32" opacity=".18"/><path d="M20 162 L19.4 18 L24.6 18 L24 162 Z" fill="#C98E5A" stroke="#5B3D32" stroke-width="1.6" stroke-linejoin="round"/>`
-    + `<path d="M16 19 L100 17 L100 23 L16 25 Z" fill="#C98E5A" stroke="#5B3D32" stroke-width="1.4" stroke-linejoin="round"/><circle cx="22" cy="13" r="5" fill="#F2C14E" stroke="#5B3D32" stroke-width="1.4"/>`
-    + `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#FFF6E4"/>${g}<path d="M${x0 + 3} ${y0 + 4} H${x0 + w - 3} M${x0 + 3} ${y0 + h - 4} H${x0 + w - 3}" stroke="#FFFBF2" stroke-width="1" stroke-dasharray="2.6 2.4" opacity=".8"/>`
-    + `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="none" stroke="#5B3D32" stroke-width="2" stroke-linejoin="round"/><path d="M6 164 Q22 150 40 164 Z" fill="#8FC06A" stroke="#5B3D32" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
-}
-function dwItemStandIn(n) {
-  if (n === DW_FLAG) return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M30 92 L29 12 L34 12 L33 92 Z" fill="#C98E5A" stroke="#5B3D32" stroke-width="2.4" stroke-linejoin="round"/><path d="M26 14 L82 13 L82 18 L26 19 Z" fill="#C98E5A" stroke="#5B3D32" stroke-width="2" stroke-linejoin="round"/><path d="M38 19 L80 18 L81 70 L37 72 Z" fill="#FFF6E4" stroke="#5B3D32" stroke-width="2.6" stroke-linejoin="round"/><path d="M42 24 L76 23 M42 66 L76 65" stroke="#C9B79E" stroke-width="1.6" stroke-dasharray="3 3"/><path d="M14 94 Q32 80 50 94 Z" fill="#8FC06A" stroke="#5B3D32" stroke-width="2" stroke-linejoin="round"/></svg>`;
-  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M14 30 Q50 22 86 30 L52 84 Q50 87 48 84 Z" fill="#FFF6E4" stroke="#5B3D32" stroke-width="3" stroke-linejoin="round"/><path d="M22 35 Q50 28 78 35" fill="none" stroke="#C9B79E" stroke-width="2" stroke-dasharray="3 3"/><path d="M10 28 Q4 20 12 16 Q18 22 16 30 Z M90 28 Q96 20 88 16 Q82 22 84 30 Z" fill="#FFF6E4" stroke="#5B3D32" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
-}
-if (typeof ITEM_FB === 'object' && ITEM_FB) { ITEM_FB[DW_BAND] = () => dwItemStandIn(DW_BAND); ITEM_FB[DW_FLAG] = () => dwItemStandIn(DW_FLAG); }
-// the flag in the yard: the art part's prop with the page's cells, else the stand-in; no cells: the plain cream flag
-function dwFlagArt(cells) { return artReal('prop', 'dwflag', cells ? { c: cells } : {}) || dwFlagStandIn(cells); }
+// the flag in the yard: world W's prop with the page's cells (world/pawart_world_w.js); no cells: the plain cream flag
+function dwFlagArt(cells) { return artReal('prop', 'dwflag', cells ? { c: cells } : {}); }
 const dwItemArt = (n) => (typeof itemArt === 'function' ? itemArt(n) : art('item', n));
 
 /* ---------------- the page picture: dwSVG(cells, size) (pure: crayon cells, waxy strokes, a faint pencil grid; no ids) ---------------- */
@@ -652,7 +621,7 @@ function dwExpose() {
     ed: () => (DRW.ed ? { i: DRW.ed.i, cells: DRW.ed.cells, item: DRW.ed.item, tool: DRW.ed.tool, stamp: DRW.ed.stamp, crayon: DRW.ed.crayon, undo: DRW.ed.undo.length, guide: DRW.ed.guide, tryOn: DRW.ed.tryOn } : null),
     done: () => dwDone(), undo: () => dwUndo(), tool: (k) => dwTool(k), pick: (k) => dwPick(k), stampKey: (k) => { if (DRW.ed) { DRW.ed.tool = 'stamp'; DRW.ed.stamp = k; dwEdSync(); } },
     cellsOf: (id) => { const d = S && dogById(id); return d ? dwDogCells(d) : null; }, key: (id) => { const d = S && dogById(id); return d ? dwKey(d) : ''; }, flagCells: () => dwFlagCells(), tryHTML: (c, it) => dwTryHTML(c, it),
-    shareText: (i) => { const pg = S && S.dw.pg[i]; return pg ? dwShareText(dwEnc(pg.c, pg.k)) : ''; }, promo: (t) => dwPromoCatch(t), dogArt: () => dwDogArt(), canOpen: () => dwCanOpen(), optsDw: (d) => dogOpts(d, { outfit: d.outfit }).dw || null, frFlag: () => (typeof frDecorArt === 'function' ? frDecorArt('Doodle Flag') : ''), tour: (v) => { prefs.gdTest = !!v; }, mail: (id) => openMailbox(id),
+    shareText: (i) => { const pg = S && S.dw.pg[i]; return pg ? dwShareText(dwEnc(pg.c, pg.k)) : ''; }, promo: (t) => dwPromoCatch(t), canOpen: () => dwCanOpen(), optsDw: (d) => dogOpts(d, { outfit: d.outfit }).dw || null, frFlag: () => (typeof frDecorArt === 'function' ? frDecorArt('Doodle Flag') : ''), tour: (v) => { prefs.gdTest = !!v; }, mail: (id) => openMailbox(id),
     consts: { PAL: DW_HEX.slice(), ALPH: DW_ALPH, LENS: DW_LENS.slice(), BAND: DW_BAND, FLAG: DW_FLAG, LINK: DW_LINK, STAMPS: Object.assign({}, DW_STAMPS), UNDO: DW_UNDO }
   };
 }

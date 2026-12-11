@@ -2387,6 +2387,41 @@ BODY2['Palm Bomber Jacket']=function(h,s,L,B,p){const b=s.body,f=s.fluff?1.12:1.
   const ed=[];for(let a=-64;a<=-6;a+=8)ed.push([Math.cos(a*D2R)*b.rx*f*.88,Math.sin(a*D2R)*b.ry*f*.88]);h.line(ed.map(B).map(hmCl),7,INK,.5);h.line(ed.map(B).map(hmCl),3.8,NC.teal,.4)};
 
 [HAT2,NECK2,BODY2,EYES2].forEach(R=>['Pastel Blazer','Aviator Shades','Gold Chain Collar','Palm Bucket Hat','Palm Bomber Jacket'].forEach(n=>{const fn=R[n];if(fn)R[n]=function(h,...a){const st=h.r.st();fn(h,...a);h.r.st(st)}}));
+
+/* ---------- v2.36 "Draw your own" (V236.md 9, docs/design/draw-your-own.md): the Doodle Bandana, the player's own 8 x 8 crayon page ----------
+   neck 'Doodle Bandana': the Tokyo bandanas' crude triangle and knot (tkBand). PA.dog(key, { dw: '<64 digits 0-7>' }) draws a page on it (the game's
+   crayons, DW_PAL's order, row by row from the top left): the cloth (and the knot) is the page's most used colour; every other cell is the page laid
+   flat over the triangle's box (the top row on the top edge, the bottom middle at the tip), cells of one colour side by side in a row as one shape,
+   cut to the triangle pulled in by half its line width (a plain polygon cut, no clipPath), a fill with no line of its own (famp .15); then the ink
+   edge and the knot over them. Bold cells, no fine texture: at play size the page reads as its colours. No dw (or not 64 digits 0-7): the plain
+   bandana, cream with a dashed pencil hem. Like every bandana it hangs under the chin in every pose (tkBand's tip folds up for howl, roll over and
+   play dead). New name only (dog option dw is read by nothing else), and the draw hands the dog back its random stream (the v2.18.1 rule). */
+const DWP=['#FFF6E4','#F47C9C','#E8322B','#FFD84A','#3FA45A','#4FA8E6','#A98BE3','#5B3D32'],DW_RE=/^[0-7]{64}$/;
+let DW_C=null;// dog() sets it round the frames: the page the Doodle Bandana shows (null: the plain bandana)
+// a convex polygon P cut to the convex polygon K (Sutherland-Hodgman; both counter-clockwise or both clockwise)
+function dwCut(P,K){let out=P;const n=K.length,sg=Math.sign(K.reduce((a,p,i)=>{const q=K[(i+1)%n];return a+p[0]*q[1]-q[0]*p[1]},0))||1;
+  for(let i=0;i<n&&out.length;i++){const a=K[i],b=K[(i+1)%n],side=p=>((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]))*sg,inp=out;out=[];
+    for(let j=0;j<inp.length;j++){const p=inp[j],q=inp[(j+1)%inp.length],sp=side(p),sq=side(q);if(sp>=0)out.push(p);
+      if((sp>=0)!==(sq>=0)){const t=sp/(sp-sq);out.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])}}}
+  return out}
+// the triangle a, b, c pulled in by d (each side moved in by d, the corners where the moved sides meet)
+function dwIn(T,d){const n=T.length,sg=Math.sign(T.reduce((a,p,i)=>{const q=T[(i+1)%n];return a+p[0]*q[1]-q[0]*p[1]},0))||1,
+  L=T.map((p,i)=>{const q=T[(i+1)%n],ex=q[0]-p[0],ey=q[1]-p[1],m=Math.hypot(ex,ey)||1,nx=-ey/m*sg,ny=ex/m*sg;return[[p[0]+nx*d,p[1]+ny*d],[ex,ey]]});
+  return L.map((A,i)=>{const B=L[(i+n-1)%n],cr=B[1][0]*A[1][1]-B[1][1]*A[1][0];if(Math.abs(cr)<1e-9)return A[0];
+    const t=((A[0][0]-B[0][0])*A[1][1]-(A[0][1]-B[0][1])*A[1][0])/cr;return[B[0][0]+B[1][0]*t,B[0][1]+B[1][1]*t]})}
+NECK2['Doodle Bandana']=function(h,s,L,HT){
+  const c=DW_C&&DW_RE.test(DW_C)?DW_C:null;
+  if(!c){tkBand(h,s,L,HT,DWP[0],(Q,z)=>{const w=Math.max(1.1,z*.24);for(let i=0;i<9;i++){const u=.1+i*.094;h.line([Q(u,.14),Q(u+.05,.14)],w,'#B39C80',.15)}});return}
+  const N=[0,0,0,0,0,0,0,0];for(let i=0;i<64;i++)N[+c[i]]++;let bg=0;for(let k=1;k<8;k++)if(N[k]>N[bg])bg=k;
+  tkBand(h,s,L,HT,DWP[bg],Q=>{
+    const l=Q(0,0),r=Q(1,0),t=Q(0,1),m=[(l[0]+r[0])/2,(l[1]+r[1])/2],U=[r[0]-l[0],r[1]-l[1]],V=[t[0]-m[0],t[1]-m[1]],
+      lu=Math.hypot(U[0],U[1])||1,lv=Math.hypot(V[0],V[1])||1,eu=.3/lu,ev=.3/lv,P=(u,v)=>[l[0]+U[0]*u+V[0]*v,l[1]+U[1]*u+V[1]*v],K=dwIn([l,r,t],2);
+    for(let y=0;y<8;y++)for(let x=0;x<8;){const k=+c[y*8+x];let x1=x;while(x1<7&&+c[y*8+x1+1]===k)x1++;
+      if(k!==bg){const u0=x/8-eu,u1=(x1+1)/8+eu,v0=y/8-ev,v1=(y+1)/8+ev,q=dwCut([P(u0,v0),P(u1,v0),P(u1,v1),P(u0,v1)],K);
+        if(q.length>2)h.shape(q,DWP[k],{noline:1,step:30,ox:0,oy:0,sc:1,famp:.15})}
+      x=x1+1}})};
+OUT.neck.push('Doodle Bandana');
+{const fn=NECK2['Doodle Bandana'];NECK2['Doodle Bandana']=function(h,...a){const st=h.r.st();fn(h,...a);h.r.st(st)}}
 function drawEyewear(h,s,L,HT,e){if(EYES2[e])return EYES2[e](h,s,L,HT);(e==='Explorer Goggles'?drawGoggles:drawGlasses)(h,s,L,HT)}
 
 function newbornL(s,L){// eyes shut, ears folded, everything soft and curled
@@ -2837,7 +2872,9 @@ function dog(key,o={}){
   const ex=exOk(o.expr,pose,lk.age);// v2.13: a face expression over the pose (null = none: the render is exactly the old one)
   const seed=hashS('pa'+key+pose)*5+3;
   const fr=[];const bb=[1e9,1e9,-1e9,-1e9];
+  DW_C=typeof o.dw==='string'&&DW_RE.test(o.dw)?o.dw:null;// v2.36: the Doodle Bandana's page (read only by NECK2['Doodle Bandana'])
   for(let k=0;k<nF;k++){const f=frame(key,s,pose,o.outfit,k,seed,ex);fr.push(f);const b=f.h.bb;bb[0]=Math.min(bb[0],b[0]);bb[1]=Math.min(bb[1],b[1]);bb[2]=Math.max(bb[2],b[2]);bb[3]=Math.max(bb[3],b[3])}
+  DW_C=null;
   // keep everything inside the canvas: shrink around the feet anchor if anything pokes out (puppies: scale to size first)
   const ps=s.pupScale||1,pdr=ps===1?0:(s.pupDx||0)*ps,pdx=left?-pdr:pdr,bx=ps===1?bb:[120+(bb[0]-120)*ps+pdr,GY+(bb[1]-GY)*ps,120+(bb[2]-120)*ps+pdr,GY+(bb[3]-GY)*ps];
   const m=3,sc=Math.min(1,(GY-m)/(GY-bx[1]),(120-m)/(120-bx[0]),(240-m-120)/(bx[2]-120),bx[3]>GY?(199.5-GY)/(bx[3]-GY):1),tot=sc*ps;

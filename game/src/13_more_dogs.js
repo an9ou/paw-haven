@@ -66,7 +66,7 @@ function lookOpts(d, c, outfit) { const L = dogLook(d), o = {}; if (c) { o.coat 
 function dogOpts(d, o) {
   const r = Object.assign({}, o || {}, lookOpts(d, coatInfo(d), o && o.outfit));
   if (o && 'dw' in o) { if (o.dw) r.dw = o.dw; else delete r.dw; } // v2.36: a caller's own page (Try on, the share picture) wins; dw: null draws the plain bandana
-  return typeof dwArtOpts === 'function' ? dwArtOpts(r) : r; // v2.36: the bandana's stand-in until the dog art draws it (63_draw.js DW_STANDIN)
+  return r;
 }
 // v2.19 (owner, 2 Nov 2026: no twisted necks eating and drinking): the eating dog's head hangs in front of its chest (dogs/pawart_dogs.js eatHead), so its nose
 // lands at PawArt.eatNose (x in the 240 box facing right), no longer at 170 for every dog. The bowl errand (facing left) stands the leader that much further
