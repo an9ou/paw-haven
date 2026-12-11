@@ -371,3 +371,8 @@ game/i18n/es.json (v2.14 phase 2, 7366/7366 keys). Shared choices: Bond = cariñ
 
 `qt.*`, `nw.v235.*`, `data.hm_decor.dream_jar.*`: Quiet time **Rato tranquilo**, Dream book **Libro de sueños**, Dream Jar **Frasco de Sueños** (item name; also in the glossary `terms`). Break is "Descanso", Pause "Pausa".
 - TODO(native): "Rato tranquilo" as a feature name, "Frasco" (neutral) rather than "Tarro".
+
+## v2.36 "Draw your own"
+
+`dw.*`, `nw.v236.*`, `data.clothes.doodle_bandana.*`, `data.hm_decor.doodle_flag.*`, `data.dc_outfits.75`: Doodle Bandana **Bandana de Garabatos**, Doodle Flag **Bandera de Garabatos** (item names), Sketchbook **Cuaderno de dibujo** (lower case "cuaderno de dibujo" in running text), Draw your own **Dibuja el tuyo** (also in the glossary `terms`). A drawing code is "código de dibujo"; crayons are "ceras" (tool labels "Cera" and "Estampa": the v236 word check reads "Sello" as "sell"). The code `DRAW-...` stays Latin. Gerald is a duck (pato) in the letter.
+- TODO(native): "Dibuja el tuyo" as a feature name, "Garabatos" for doodle.

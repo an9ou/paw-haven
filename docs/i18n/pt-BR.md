@@ -363,3 +363,8 @@ TODO(native) (lines to check with a native speaker):
 
 `qt.*`, `nw.v235.*`, `data.hm_decor.dream_jar.*`: Quiet time **Hora do sossego** (short "sossego" in running text), Dream book **Livro dos sonhos**, Dream Jar **Pote de Sonhos** (item name; also in the glossary `terms`). Break is "Intervalo", Pause "Pausar".
 - TODO(native): "Hora do sossego" as a feature name.
+
+## v2.36 "Draw your own"
+
+`dw.*`, `nw.v236.*`, `data.clothes.doodle_bandana.*`, `data.hm_decor.doodle_flag.*`, `data.dc_outfits.75`: Doodle Bandana **Bandana de Rabiscos**, Doodle Flag **Bandeira de Rabiscos** (item names), Sketchbook **Caderno de desenho** (lower case in running text), Draw your own **Desenhe o seu** (also in the glossary `terms`). A drawing code is "código do desenho"; the tool labels are "Giz" and "Balde" (the paint bucket: "Preencher" fills the whole button at 360 px). The code `DRAW-...` stays Latin. Gerald is a duck (pato) in the letter.
+- TODO(native): "Desenhe o seu" as a feature name, "Rabiscos" for doodle.

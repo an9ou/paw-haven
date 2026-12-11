@@ -739,3 +739,8 @@ v2.33 "Helping paws" (`hp.*`, `nw.v233.*`, `data.fr_notes.12`): sleepover **過�
 
 `qt.*`, `nw.v235.*`, `data.hm_decor.dream_jar.*`: Quiet time **靜靜時間**, Dream book **發夢簿**, Dream Jar **好夢樽** (also in the glossary `terms`). Short break 抖一陣 (chip 抖下{time}), done title 靜靜時間搞掂, Keep going in the wake question 繼續瞓, study 溫書.
 - TODO(native): 發夢簿 (發夢 can also mean daydreaming) and 好夢樽 for a glass jar.
+
+## v2.36 "Draw your own"
+
+`dw.*`, `nw.v236.*`, `data.clothes.doodle_bandana.*`, `data.hm_decor.doodle_flag.*`, `data.dc_outfits.75`: Doodle Bandana **塗鴉三角巾**, Doodle Flag **塗鴉旗**, Sketchbook **畫簿** (the glossary word), Draw your own **自己畫** (also in the glossary `terms`). A drawing code is 畫碼. The code `DRAW-...` stays Latin. Gerald is a duck (鴨仔) in the letter.
+- TODO(native): 畫碼 for a drawing code, 忌廉色 for the Cream crayon.

@@ -386,3 +386,8 @@ Game strings: 7362 / 7362 keys (v2.14), site strings 865 / 865 (incl. the new /g
 
 `qt.*`, `nw.v235.*`, `data.hm_decor.dream_jar.*`: Quiet time **Temps calme** (as in French schools), Dream book **Carnet de rêves**, Dream Jar **Bocal à rêves** (also in the glossary `terms`). Break is "Petite pause", Pause "Pause", Go on "Reprendre".
 - TODO(native): "Carnet de rêves" next to "Carnet" (the Journal): clear enough?
+
+## v2.36 "Draw your own"
+
+`dw.*`, `nw.v236.*`, `data.clothes.doodle_bandana.*`, `data.hm_decor.doodle_flag.*`, `data.dc_outfits.75`: Doodle Bandana **Bandana gribouillis**, Doodle Flag **Drapeau gribouillis** (item names, sentence case), Sketchbook **Carnet de croquis** (the glossary word), Draw your own **Dessine le tien** (also in the glossary `terms`). A drawing code is "code de dessin". The code `DRAW-...` stays Latin. Gerald is a duck (canard) in the letter.
+- TODO(native): "Carnet de croquis" next to "Carnet" (the Journal) and "Carnet de rêves": clear enough? "Dessine le tien" as a feature name.

@@ -367,3 +367,8 @@ TODO(native): `pool.splsh` and the pool lines use "byur" for the splash sound, `
 
 `qt.*`, `nw.v235.*`, `data.hm_decor.dream_jar.*`: Quiet time **Waktu Tenang**, Dream book **Buku Mimpi**, Dream Jar **Toples Mimpi** (feature names, every word capitalized; also in the glossary `terms`). Minutes "mnt" on buttons.
 - TODO(native): "Toples Mimpi" for a glass jar.
+
+## v2.36 "Draw your own"
+
+`dw.*`, `nw.v236.*`, `data.clothes.doodle_bandana.*`, `data.hm_decor.doodle_flag.*`, `data.dc_outfits.75`: Doodle Bandana **Bandana Coretan**, Doodle Flag **Bendera Coretan**, Sketchbook **Buku Sketsa** (feature names, every word capitalized; lower case "buku sketsa" in running text), Draw your own **Gambar Sendiri** (also in the glossary `terms`). A drawing code is "kode gambar". The Undo tool is "Batal" ("Urungkan" fills the whole button at 360 px). "halaman" is both a page and the yard: the yard is "halaman rumah" in these lines. The code `DRAW-...` stays Latin. Gerald is a duck (bebek) in the letter.
+- TODO(native): "Coretan" for doodle.
