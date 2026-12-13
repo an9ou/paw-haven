@@ -61,6 +61,12 @@
 .dw-bprev{grid-area:prev;width:150px;aspect-ratio:100/84;pointer-events:none}
 .dw-bprev svg{width:100%;height:100%;display:block;overflow:visible}
 .dw-ed:not([data-item="0"]) .dw-bprev{visibility:hidden}
+/* a computer (fit round, 13 Dec 2026, V236.md 19.9): the little bandana takes only the height left beside the canvas under the tools (up to its
+   126 px), never more, so no language's longer tool labels or notes can make the sheet scroll; its drawing keeps its shape inside that box. When
+   less than 56 px is left (dwFit), it sits at the end of the Bandana/Flag row instead, at the phone size */
+html:not([data-layout="phone"]) .dw-bprev{position:relative;align-self:stretch;aspect-ratio:auto;min-height:0;max-height:126px}
+html:not([data-layout="phone"]) .dw-bprev svg{position:absolute;left:0;top:0}
+html:not([data-layout="phone"]) .dw-ed.dw-bpup .dw-bprev{grid-area:chips;justify-self:end;align-self:center;width:54px;height:46px}
 .dw-ed:not([data-mir="1"]) .dw-mirl{display:none}
 .dw-guide{pointer-events:none}
 .dw-try{position:absolute;inset:0;border:2.4px solid var(--ink);border-radius:10px;overflow:hidden;background:#D3E9F6}

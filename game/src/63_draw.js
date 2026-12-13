@@ -604,6 +604,9 @@ function dwFit(p) {
   const ph = isPhone(), w0 = ph ? body.clientWidth - 8 : 400;
   let side = Math.max(200, Math.min(400, w0)); can.style.setProperty('--dwside', side + 'px');
   for (let k = 0; k < 3; k++) { const over = body.scrollHeight - body.clientHeight; if (over <= 1) break; side = Math.max(200, side - over - 2); can.style.setProperty('--dwside', side + 'px'); }
+  // a computer: the little bandana has only the height left beside the canvas (66_draw.css); too little, and it goes up beside the Bandana/Flag chips
+  const ed = $('.dw-ed', p), bp = $('#dwBPrev', p);
+  if (!ph && ed && bp) { ed.classList.remove('dw-bpup'); if (bp.getBoundingClientRect().height < 56) ed.classList.add('dw-bpup'); }
 }
 window.addEventListener('resize', () => { try { if (dwEdP()) dwFit(); } catch (e) { /* closed */ } });
 // phones: the drawing screen takes the whole screen (the phone bar steps aside while it is open)
