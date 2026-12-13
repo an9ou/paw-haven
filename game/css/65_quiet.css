@@ -11,7 +11,7 @@
 #stage.qt-on #visitorG{display:none}
 #qtLayer{position:absolute;inset:0;z-index:18;display:flex;flex-direction:column;align-items:center;gap:6px;box-sizing:border-box;
   padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));color:var(--ink);font-family:var(--font-read)}
-/* v2.35.3 the clock (V235.md 10c, owner's pick C "Ring Round Moon"): a taped paper sign at the top left (.qt-card: the label small on top, the
+/* v2.35.2 the clock (V235.md 10c, owner's pick C "Ring Round Moon"): a taped paper sign at the top left (.qt-card: the label small on top, the
    digits under it), the moon button in a crayon ring that fills at the top right (.qt-moon), one quiet line under the sign (.qt-hint) */
 #qtLayer .qt-top{width:100%;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;position:relative;z-index:2}
 #qtLayer .qt-card{position:relative;flex:0 1 auto;min-width:190px;max-width:min(380px,calc(100% - 106px));box-sizing:border-box;padding:17px 18px 15px;
