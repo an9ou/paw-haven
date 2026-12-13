@@ -9,6 +9,7 @@
 //   F  the share picture: feed and story sizes, the card and the code (gone with Show the code off), the share text, no request, S.dw.sh
 //   G  the link and the first day: #draw= read once, waits through adoption and the tour, Gerald's letter on the 2nd day once, after What's new
 //   H  What's new: the 2.36 entry first, shown once, its button; off without prefs.dwTest (the older suites see nothing)
+//   S  the Sketchbook sticker page (V236.md 19): the gate, the page last in the book, each sticker by its act, the chip, an old save at load once
 //   P  phone (iPhone 15 at 360 x 640): the Sketchbook, the page menu, the drawing screen, the code sheet, Try on, the share sheet
 // Rows that look at the art (the bandana on the dog, the flag, the item cards) hold with the part A stand-ins and with the art part's drawings.
 // DW_SHOTS=<dir> writes screenshots there (never into the repo).
@@ -64,6 +65,7 @@ run('v236_draw', async (t) => {
   const coins0 = async () => ev(() => window.__paw.S.coins);
 
   if (process.env.DW_ONLY !== 'P') { // DW_ONLY=P: the phone part only (a quick look)
+  if (process.env.DW_ONLY !== 'S') { // DW_ONLY=S: the sticker page only
   sec('W. the words and the sources');
   const W = wordsNode();
   ok(W.n >= 70 && !W.fails.length, `no dw.* / nw.v236.* string says error, invalid, wrong, fail, delete or only, or a banned word (${W.n} strings)` + (W.fails.length ? ': ' + W.fails.slice(0, 4).join(' | ') : ''));
@@ -84,7 +86,7 @@ run('v236_draw', async (t) => {
   await fresh();
   const c0 = await coins0();
   const A0 = await ev(() => { const P = window.__paw, d = P.S.dw; return { d: JSON.parse(JSON.stringify(d)), fresh: P.dw.fresh(), on: P.dw.on() }; });
-  const DEF = JSON.stringify({ pg: [null, null, null, null, null, null, null, null], band: {}, flag: -1, n: 0, sh: 0, got: 0, gift: '', fr: 0 });
+  const DEF = JSON.stringify({ pg: [null, null, null, null, null, null, null, null], band: {}, flag: -1, n: 0, sh: 0, got: 0, gift: '', fr: 0, sp: 0 });
   ok(A0.on && JSON.stringify(A0.d) === DEF && JSON.stringify(A0.fresh) === DEF, 'a new save and freshState hold the defaults: ' + JSON.stringify(A0.d));
   const A1 = await ev(() => {
     const P = window.__paw; P.saveNow(); const raw = JSON.parse(localStorage.getItem('pawhaven_proto_v1')); const before = JSON.parse(JSON.stringify(raw)); delete raw.dw;
@@ -596,6 +598,106 @@ run('v236_draw', async (t) => {
   ok(!(await ev(() => !!document.querySelector('#modal [data-dw="open"]'))), 'and no Draw your own tile in the Wardrobe');
 
   }
+  sec('S. the Sketchbook sticker page (V236.md 19)');
+  {
+    const SP = Object.assign({ ddTest: true }, PREFS), IDS = ['dw_first', 'dw_band', 'dw_flag', 'dw_share', 'dw_pal', 'dw_full'];
+    const NAMES = /New sticker: (A first doodle|Dressed up|Flag day|Show and tell|Pen pal|Full sketchbook)!/;
+    const stk = () => ev(() => window.__paw.dw.stk());
+    const meters = () => ev(() => { const S = window.__paw.S; return JSON.stringify({ c: S.coins, b: S.bond, x: S.lv && S.lv.xp }); });
+    const toasts = () => ev(() => (window.__toasts || []).slice());
+    // the gate shut: drawings in the save, the blanks given, and still no page
+    if (t.ctx) await t.ctx.close();
+    await t.newGame({ prefs: { ddTest: true } }, { dw: { pg: [{ c: HEART, k: 0, f: 0 }, null, null, null, null, null, null, null], n: 1, gift: '2026-12-01' } });
+    await t.until(() => !!(window.__paw && window.__paw.dw && window.__paw.msb), null, 8000);
+    const G0 = await ev(() => { window.__paw.dw.pagesNow(); return window.__paw.dw.stk(); });
+    ok(!G0.on && !G0.pages.includes('draw') && !G0.got.length && G0.chip === '', 'gate off (no prefs.dwTest): no Sketchbook page in the sticker book, no stickers, no chip');
+    // a new player: no page before the blanks; with them, the page is last in the book, nothing given yet
+    await fresh({ prefs: SP });
+    await t.until(() => !!window.__paw.msb, null, 8000);
+    const m0 = await meters();
+    const N0 = await ev(() => { window.__paw.dw.pagesNow(); return window.__paw.dw.stk(); });
+    ok(!N0.on && !N0.want, 'before the blanks (day 1): no Sketchbook page in the book');
+    const pg0 = await ev(() => JSON.stringify(window.__paw.S.dd.pg || {}));
+    await ev(() => window.__paw.dw.give());
+    const N1 = await stk(), last = N1.pages.length - 1;
+    ok(N1.on && N1.pages[last] === 'draw' && N1.pages[last - 1] !== 'draw' && N1.sp === 1 && !N1.got.length, 'the blanks bring the page, last in the book (after the Badges pages: ' + N1.pages.slice(-4).join(', ') + '), nothing given yet, S.dw.sp 1');
+    ok(N1.chip.includes('Stickers 0/6') && N1.chip.includes('Draw a page and tap Done.'), 'the chip: Stickers 0/6 and the first hint');
+    ok((await ev(() => JSON.stringify(window.__paw.S.dd.pg || {}))) === pg0, 'no page gift moved when the page came in');
+    await ev(() => window.__paw.dw.book()); await t.until(() => !!document.querySelector('#modal #dwStk'), null, 3000); await shot('S_book_chip_desk');
+    const CH = await ev(() => { const r = document.getElementById('dwStk').getBoundingClientRect(), b = document.querySelector('#modal .panel-body'); return { h: r.height, w: r.width, scroll: b.scrollHeight - b.clientHeight }; });
+    ok(CH.h >= 44 && CH.scroll <= 1, 'the Sketchbook shows the chip (44 px or more, the sheet does not scroll): ' + JSON.stringify(CH));
+    await t.p.click('#dwStk');
+    const BK = await t.until(() => { const s = document.querySelector('#modal .dd-bookpop .dd-spage'); return !!s && /^Sketchbook/.test(s.querySelector('h3').textContent); }, null, 3000);
+    ok(BK, 'a tap on the chip opens the sticker book at the Sketchbook page'); await shot('S_page_empty_desk');
+    await closeAll();
+    // each sticker by its own act, with the book's own toast
+    const got = async (id) => { await t.until((id) => window.__paw.dw.stk().got.includes(id), id, 4000); return stk(); };
+    await ev(() => { const S = window.__paw.S; S.dog.outfit.neck = 'Red Bandana'; if (!S.inv.clothes.includes('Red Bandana')) S.inv.clothes.push('Red Bandana'); window.__toasts = []; }); // a taken neck: Done puts nothing on
+    await ev(() => window.__paw.dw.draw(0)); await t.until(() => !!document.querySelector('#dwCan'), null, 3000); await t.sleep(300);
+    await t.p.click('#dwCan'); await ev(() => window.__paw.dw.done());
+    let A = await got('dw_first');
+    ok(A.got.join() === 'dw_first', 'A first doodle: Done on a new page (and nothing else): ' + A.got.join());
+    ok(await t.until(() => (window.__toasts || []).some((x) => /New sticker: A first doodle!/.test(x)), null, 3000), 'its toast says so once: "New sticker: A first doodle!"');
+    await closeAll();
+    const dogId = await ev(() => window.__paw.S.dog.id);
+    await ev((id) => window.__paw.dw.wear(id, 0), dogId); A = await got('dw_band');
+    ok(A.got.includes('dw_band') && !A.got.includes('dw_flag'), 'Dressed up: Put on (the dog wears page 1)');
+    await ev(() => window.__paw.dw.fly(0)); A = await got('dw_flag');
+    ok(A.got.includes('dw_flag') && !A.got.includes('dw_share'), 'Flag day: Fly on the flag');
+    await closeAll();
+    await ev(() => window.__paw.dw.share(0)); await t.until(() => !!document.querySelector('#modal .sh-img'), null, 12000);
+    A = await got('dw_share');
+    ok(A.got.includes('dw_share') && !A.got.includes('dw_pal'), 'Show and tell: the first share picture of a drawing (S.dw.sh)');
+    await shot('S_half_toast_desk'); await closeAll();
+    await ev((H) => window.__paw.dw.keep(window.__paw.dw.enc(H, 0)), HEART); A = await got('dw_pal');
+    ok(A.got.includes('dw_pal') && !A.got.includes('dw_full'), 'Pen pal: a friend\'s drawing kept from its code');
+    await ev(() => window.__paw.dw.stOpen()); await t.sleep(400); await shot('S_page_half_desk'); await closeAll();
+    await ev(() => { for (let d = 1; d <= 6; d++) window.__paw.dw.keep(window.__paw.dw.enc(String(d).repeat(32) + '0'.repeat(32), 1)); });
+    A = await got('dw_full');
+    ok(IDS.every((id) => A.got.includes(id)), 'Full sketchbook: all 8 pages hold a drawing; all six are in');
+    const PGI = A.pages.indexOf('draw');
+    ok(await t.until((i) => !!window.__paw.S.dd.pg[i], PGI, 4000), 'a full page gives the book\'s usual page gift (' + (await ev((i) => window.__paw.S.dd.pg[i], PGI)) + ')');
+    ok((await meters()) === m0, 'no coins, Bond or town XP moved through all six stickers');
+    ok(await ev(() => { const P = window.__paw; return ['first', 'band', 'flag', 'share', 'pal', 'full'].every((k) => /^<svg/.test(P.dw.stArt(k))); }), 'every sticker has its crayon face (world W, or the paw stamp while the rest file loads)');
+    const C6 = await stk(); ok(C6.chip.includes('Stickers 6/6') && C6.chip.includes('Every Sketchbook sticker is yours!'), 'the chip: Stickers 6/6, every Sketchbook sticker is yours');
+    await ev(() => window.__paw.dw.book()); await t.until(() => !!document.querySelector('#modal #dwStk'), null, 3000); await shot('S_book_full_desk');
+    await t.p.click('#dwStk'); await t.until(() => document.querySelectorAll('#modal .dd-spage .dd-st.on').length === 6, null, 3000);
+    ok((await ev(() => document.querySelectorAll('#modal .dd-spage .dd-st.on .dd-sa > svg').length)) === 6, 'the page shows six stickers, each with its face'); await shot('S_page_full_desk');
+    await closeAll();
+    // an old save that did it all before the update: at load, quietly, one kind line (it names the page gift too); never again
+    const others = await ev((i) => { const S = window.__paw.S, o = {}; Object.keys(S.dd.pg).forEach((k) => { if (+k !== i) o[k] = S.dd.pg[k]; }); ['first', 'band', 'flag', 'share', 'pal', 'full'].forEach((k) => delete S.dd.st['dw_' + k]); delete S.dd.pg[i]; S.dw.sp = 0; window.__paw.saveNow(); return JSON.stringify(o); }, PGI);
+    await t.reloadKeepingSave();
+    await t.p.waitForSelector('#tContinue, #tPlay'); await t.p.click('#tContinue, #tPlay'); await t.untilMode('yard');
+    await t.until(() => !!(window.__paw && window.__paw.dw && window.__paw.msb && window.__paw.S.dw.sp === 1), null, 9000); await t.sleep(6000);
+    const O = await stk(), OT = await toasts();
+    ok(IDS.every((id) => O.got.includes(id)) && O.pages[O.pages.length - 1] === 'draw', 'an old save: the six are given at load');
+    const back = OT.filter((x) => /Sketchbook page now/.test(x));
+    ok(!OT.some((x) => NAMES.test(x)) && back.length === 1 && /6 stickers/.test(back[0]) && /full sticker page/i.test(back[0]), 'quietly: no sticker toasts, one kind line that names the page gift: ' + JSON.stringify(back));
+    ok((await ev((i) => { const S = window.__paw.S, o = {}; Object.keys(S.dd.pg).forEach((k) => { if (+k !== i) o[k] = S.dd.pg[k]; }); return JSON.stringify(o); }, PGI)) === others && (await ev((i) => !!window.__paw.S.dd.pg[i], PGI)), 'the other pages keep their gifts; the Sketchbook page has its own');
+    await ev(() => { window.__toasts = []; window.__paw.hp.pgLoad(); }); await t.sleep(5500);
+    ok(!(await toasts()).some((x) => /Sketchbook page now/.test(x) || NAMES.test(x)), 'once: a later load says nothing');
+    // phone (360 x 640): the Sketchbook with the chip fits, and the sticker page empty, half full and full
+    if (t.ctx) await t.ctx.close();
+    await t.newGame({ prefs: SP, device: 'iPhone 15' }, { coins: 1000 });
+    await t.p.setViewportSize({ width: 360, height: 640 }); await t.sleep(500); await hook(); await t.until(() => !!window.__paw.msb, null, 8000);
+    await ev(() => window.__paw.dw.give());
+    await ev(() => window.__paw.dw.book()); await t.until(() => !!document.querySelector('#modal #dwStk'), null, 3000); await t.sleep(700); await shot('S_book_chip_phone');
+    const PF = await ev(() => { const P = document.querySelector('#modal .panel'), b = P.querySelector('.panel-body'), c = document.getElementById('dwStk').getBoundingClientRect(), bar = document.getElementById('bar'), br = bar && getComputedStyle(bar).display !== 'none' ? bar.getBoundingClientRect() : null;
+      return { h: c.height, scroll: b.scrollHeight - b.clientHeight, inView: c.top >= 0 && c.bottom <= innerHeight && c.left >= 0 && c.right <= innerWidth, under: br ? P.getBoundingClientRect().bottom > br.top + 1 : false, hs: document.documentElement.scrollWidth > innerWidth }; });
+    ok(PF.h >= 44 && PF.scroll <= 1 && PF.inView && !PF.under && !PF.hs, 'phone 360 x 640: the Sketchbook with the chip fits, the chip 44 px and in view: ' + JSON.stringify(PF));
+    await t.p.click('#dwStk'); await t.until(() => !!document.querySelector('#modal .dd-bookpop .dd-spage'), null, 3000); await t.sleep(500); await shot('S_page_empty_phone'); await closeAll();
+    await ev((H) => { const P = window.__paw, D = P.S.dw; D.pg[0] = { c: H, k: 0, f: 0 }; D.n = 1; D.sh = 1; D.got = 1; D.pg[1] = { c: H.replace(/5/g, '3'), k: 0, f: 1 }; P.dw.stick(); }, HEART);
+    await ev(() => window.__paw.dw.stOpen()); await t.sleep(600); await shot('S_page_half_phone'); await closeAll();
+    await ev((H) => { const P = window.__paw, D = P.S.dw; for (let i = 2; i < 8; i++) D.pg[i] = { c: H.replace(/5/g, String(i % 7)), k: 1, f: 0 }; P.dw.wear(P.S.dog.id, 0); P.dw.fly(1); P.dw.stick(); }, HEART);
+    await t.sleep(400); await ev(() => window.__paw.dw.stOpen()); await t.until(() => document.querySelectorAll('#modal .dd-spage .dd-st.on').length === 6, null, 3000); await t.sleep(500); await shot('S_page_full_phone');
+    const PB = await ev(() => { const b = document.querySelector('#modal .panel-body'); return { on: document.querySelectorAll('#modal .dd-spage .dd-st.on').length, scroll: b.scrollHeight - b.clientHeight }; });
+    ok(PB.on === 6, 'phone: the full page shows its six stickers: ' + JSON.stringify(PB));
+    await closeAll();
+    ok((await ev(() => { const s = { dw: { sp: 5 } }; window.__paw.dw.clean(s); const u = { dw: { sp: 1 } }; window.__paw.dw.clean(u); return s.dw.sp === 0 && u.dw.sp === 1; })), 'dwClean: S.dw.sp is 0 or 1');
+  }
+
+  }
+  if (process.env.DW_ONLY === 'S') { ok(!errs.length, 'no page errors in the suite' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : '')); return; }
   sec('P. phone (iPhone 15 at 360 x 640)');
   if (t.ctx) await t.ctx.close();
   await t.newGame({ prefs: PREFS, device: 'iPhone 15' }, { coins: 1000 });

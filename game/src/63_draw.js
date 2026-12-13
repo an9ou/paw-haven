@@ -123,7 +123,7 @@ function dwKindLine(why) {
 }
 
 /* ---------------- save (V236.md 7): additive, S.v stays 1 ---------------- */
-const dwDefault = () => ({ pg: new Array(DW_PAGES).fill(null), band: {}, flag: -1, n: 0, sh: 0, got: 0, gift: '', fr: 0 }); // fr: the "Show a friend" chip was shown (playtest P2b)
+const dwDefault = () => ({ pg: new Array(DW_PAGES).fill(null), band: {}, flag: -1, n: 0, sh: 0, got: 0, gift: '', fr: 0, sp: 0 }); // fr: the "Show a friend" chip was shown (playtest P2b); sp: the Sketchbook sticker page has been in this save's book (V236.md 19)
 const dwWhole = (v) => (Number.isInteger(v) && v >= 0 && v <= DW_MAXN ? v : 0);
 // at the top of migrate(), right after the security round: every field checked, a bad one gets its default; keys S.dw does not know are kept as they are
 function dwClean(s) {
@@ -139,6 +139,7 @@ function dwClean(s) {
   o.n = dwWhole(o.n); o.sh = dwWhole(o.sh); o.got = dwWhole(o.got);
   o.gift = typeof o.gift === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.gift) ? o.gift : '';
   o.fr = o.fr === 1 ? 1 : 0;
+  o.sp = o.sp === 1 ? 1 : 0;
   return s;
 }
 // from migrate() (after v235Fields) and freshState(): defaults, then the bandana pages of dogs that are not in the save go
@@ -323,9 +324,10 @@ function dwGiveBlanks() {
   if (typeof hmDecorFields === 'function') hmDecorFields();
   if (!S.decor[DW_FLAG]) { S.decor[DW_FLAG] = { got: localISO(), out: false }; try { dwFlagOut(S.decor[DW_FLAG]); } catch (e) { /* put away: it comes out when there is room */ } got = true; }
   if (!S.dw.gift) S.dw.gift = jstISO(); // the letter then stays unsent: the blanks are here already
-  if (got) { markDirty(); dwYardRedraw(); }
+  if (got) { markDirty(); dwYardRedraw(); dwPagesNow(); } // the Sketchbook sticker page comes into the book before anything is drawn (V236.md 19)
   return got;
 }
+const dwPagesNow = () => { try { if (typeof msPagesSync === 'function') msPagesSync(); } catch (e) { /* the book is not ready */ } };
 function dwYardRedraw() { try { if (cur.mode === 'yard' && S.place === 'yard' && !(typeof HO !== 'undefined' && HO.pl)) hmDecorRedraw(); } catch (e) { /* not on the yard */ } }
 function dwDogsRedraw() {
   try {
@@ -342,12 +344,13 @@ function dwTileHTML(i) {
   return `<button class="dw-tile${pg ? '' : ' dw-empty'}" type="button" data-dwpage="${i}" aria-label="${esc(lbl)}">${pg ? dwSVG(pg.c, 72) : `<span class="dw-plus">${DW_IC.plus}</span>`}${pg && pg.f ? `<span class="dw-clip" title="${esc(tt('dw.from_code', 'From a code'))}">${DW_IC.clip}</span>` : ''}<span class="dw-pn" aria-hidden="true">${n}</span></button>`;
 }
 function dwBook() {
-  if (!dwCanOpen()) return null; dwS(); dwGiveBlanks();
+  if (!dwCanOpen()) return null; dwS(); dwGiveBlanks(); dwPagesNow();
   const body = `<div class="dw-book"><button class="btn dw-type" type="button" id="dwType"><span class="dw-bic">${DW_IC.code}</span>${esc(tt('dw.type_code', 'Type a code'))}</button>`
     + `<div class="dw-pages" role="group" aria-label="${esc(tt('dw.book', 'Sketchbook'))}">${S.dw.pg.map((_, i) => dwTileHTML(i)).join('')}</div>`
-    + `<p class="small dw-short">${esc(tt('dw.short', 'Fewer crayons, shorter code.'))}</p></div>`;
+    + `<p class="small dw-short">${esc(tt('dw.short', 'Fewer crayons, shorter code.'))}</p>${dwStChip()}</div>`;
   const p = openModal(esc(tt('dw.book', 'Sketchbook')), body, { cls: 'dw-pop dw-bookpop' });
   $('#dwType', p).onclick = () => { SFX.click(); dwCode('', {}); };
+  const sk = $('#dwStk', p); if (sk) sk.onclick = () => { SFX.page ? SFX.page() : SFX.click(); dwStOpen(); }; // V236.md 19: the sticker page
   p.querySelectorAll('[data-dwpage]').forEach((b) => { b.onclick = () => { SFX.click(); const i = +b.dataset.dwpage; if (S.dw.pg[i]) dwPage(i); else dwDraw(i); }; });
   return p;
 }
@@ -411,7 +414,7 @@ function dwWear(id, i, quiet) {
   const was = d.outfit ? d.outfit.neck || null : null;
   if (!(D0.band[d.id] === i && was === DW_BAND)) DRW.prev[d.id] = was === DW_BAND && Number.isInteger(D0.band[d.id]) ? { neck: DW_BAND, pg: D0.band[d.id] } : { neck: was }; // what "Take it off" gives back (this visit only)
   D0.band[d.id] = i; if (d.outfit && d.outfit.neck !== DW_BAND) d.outfit.neck = DW_BAND;
-  markDirty(); saveNow(); dwDogsRedraw();
+  markDirty(); saveNow(); dwDogsRedraw(); dwStick();
   if (!quiet) toast(tt('dw.worn', '{name} is wearing your drawing!', { name: d.name }), 'good');
   return true;
 }
@@ -434,7 +437,7 @@ function dwFly(i, quiet) {
   if (!S.decor[DW_FLAG]) S.decor[DW_FLAG] = { got: localISO(), out: false };
   const r = S.decor[DW_FLAG]; let up = true;
   if (!r.out) { if (Array.isArray(r.at) && dwFlagClear(r.at[0], r.at[1], 0, dwFlagBoxes())) r.out = true; else { try { up = dwFlagOut(r); } catch (e) { up = false; } } }
-  D0.flag = i; markDirty(); saveNow(); dwYardRedraw();
+  D0.flag = i; markDirty(); saveNow(); dwYardRedraw(); dwStick();
   if (!quiet) toast(dwFlySaid(), 'good'); return true;
 }
 // Take it down: the flag stays where it is, plain again
@@ -579,6 +582,7 @@ function dwDone() {
   // phone review 13: the first step is obvious. From the Bandana chip: a leader with a bare neck or the blank Doodle Bandana puts it on (a happy line
   // says so, Take it off is one tap); else its Put on comes first, raised. From the Flag chip the same with the flag when no page flies on it
   const go = dwAfterDone(i, E.item === 1 ? 1 : 0);
+  dwStick(); // a first doodle, a full sketchbook, and what Done put on or flew (V236.md 19)
   DRW.ed = null; closeModal();
   if (worn) dwDogsRedraw(); if (flown) dwYardRedraw();
   setTimeout(() => dwPage(i, { first: firstEver, said: go.said, hl: go.hl, worn: go.said ? 1 : 0 }), 40);
@@ -604,6 +608,9 @@ function dwFit(p) {
   const ph = isPhone(), w0 = ph ? body.clientWidth - 8 : 400;
   let side = Math.max(200, Math.min(400, w0)); can.style.setProperty('--dwside', side + 'px');
   for (let k = 0; k < 3; k++) { const over = body.scrollHeight - body.clientHeight; if (over <= 1) break; side = Math.max(200, side - over - 2); can.style.setProperty('--dwside', side + 'px'); }
+  // a computer: the little bandana has only the height left beside the canvas (66_draw.css); too little, and it goes up beside the Bandana/Flag chips
+  const ed = $('.dw-ed', p), bp = $('#dwBPrev', p);
+  if (!ph && ed && bp) { ed.classList.remove('dw-bpup'); if (bp.getBoundingClientRect().height < 56) ed.classList.add('dw-bpup'); }
 }
 window.addEventListener('resize', () => { try { if (dwEdP()) dwFit(); } catch (e) { /* closed */ } });
 // phones: the drawing screen takes the whole screen (the phone bar steps aside while it is open)
@@ -728,7 +735,7 @@ function dwKeep(code, item, at, quiet) {
   if (D0.pg[i]) dwClear(i);
   dwGiveBlanks();
   D0.pg[i] = { c: r.cells, k: it, f: 1 }; D0.got = Math.min(DW_MAXN, D0.got + 1);
-  markDirty(); saveNow();
+  markDirty(); saveNow(); dwStick();
   if (!quiet) toast(tt('dw.kept', 'Kept on page {n} of your sketchbook.', { n: i + 1 }), 'good');
   return i;
 }
@@ -798,7 +805,86 @@ function dwTypeLine(t, cx, y, max) {
   return `<text xml:space="preserve" x="${f1(cx)}" y="${f1(y)}" text-anchor="middle" font-size="${f1(fs)}" font-weight="400" fill="#8A7468" style="font-family:${FR_FONT}">${esc(t)}</text>`;
 }
 // what the dog wears and the yard while a picture with a page is drawn: the flag shows the page when it flies it
-function dwShareCount() { const D0 = dwS(); if (D0) { D0.sh = Math.min(DW_MAXN, D0.sh + 1); markDirty(); } }
+function dwShareCount() { const D0 = dwS(); if (D0) { D0.sh = Math.min(DW_MAXN, D0.sh + 1); markDirty(); dwStick(); } }
+
+/* ---------------- the Sketchbook sticker page (V236.md 19) ----------------
+   One page, key 'draw', six stickers in the v2.17 sticker book (48_dogdays.js asks dwStickerAdd, its art prefix 'd:' asks dwStArt). Stickers only: no
+   coins, no Bond, no XP; a full page gives the book's usual page gift (ddPageReward), as every page does. Each is earned from what S.dw already holds.
+   dwPagesSync (24c_badges.js msPagesSync, after it has put the Badges pages at the end) keeps the page last in the book, so no page that was in the book
+   before moves and no page gift (S.dd.pg, by page number) changes hands when it comes in. In the book while dwOn(), with a dog, once the blanks are given
+   (S.dw.gift, the items, or a page), so a new player never sees a page for something not reachable yet. The first time the page is in a save's book
+   (S.dw.sp 0), what was done before is given quietly with at most one kind line (dwPagesKeep). */
+const DW_PG = 'draw', DW_STK = ['first', 'band', 'flag', 'share', 'pal', 'full'];
+const DW_STK_COL = ['#F47C9C', '#FFD84A', '#4FA8E6', '#3FA45A', '#A98BE3', '#E8322B']; // the fallback paw stamps while the rest file (world W) loads
+// the six stickers in the page's order: name, the one-line hint (the Sketchbook's chip shows the next one) and the test, all from the save alone
+function dwStList() {
+  const D0 = () => (S && S.dw && typeof S.dw === 'object' && Array.isArray(S.dw.pg) ? S.dw : dwDefault()), dogs = () => (S && Array.isArray(S.dogs) ? S.dogs.filter((d) => d && typeof d === 'object') : []);
+  return [
+    { k: 'first', label: () => tt('dw.st_first', 'A first doodle'), hint: () => tt('dw.sh_first', 'Draw a page and tap Done.'), test: () => D0().n >= 1 || D0().pg.some((p) => p && !p.f) },
+    { k: 'band', label: () => tt('dw.st_band', 'Dressed up'), hint: () => tt('dw.sh_band', 'Put one of your drawings on your dog.'), test: () => dogs().some((d) => d.outfit && d.outfit.neck === DW_BAND && Number.isInteger(D0().band[d.id]) && !!D0().pg[D0().band[d.id]]) },
+    { k: 'flag', label: () => tt('dw.st_flag', 'Flag day'), hint: () => tt('dw.sh_flag', 'Fly a drawing on your Doodle Flag.'), test: () => D0().flag >= 0 && !!D0().pg[D0().flag] },
+    { k: 'share', label: () => tt('dw.st_share', 'Show and tell'), hint: () => tt('dw.sh_share', 'Make a share picture of a drawing.'), test: () => D0().sh >= 1 },
+    { k: 'pal', label: () => tt('dw.st_pal', 'Pen pal'), hint: () => tt('dw.sh_pal', 'Keep a friend\'s drawing from their code.'), test: () => D0().got >= 1 || D0().pg.some((p) => p && p.f) },
+    { k: 'full', label: () => tt('dw.st_full', 'Full sketchbook'), hint: () => tt('dw.sh_full', 'Fill all {n} pages of your Sketchbook.', { n: DW_PAGES }), test: () => D0().pg.every(Boolean) }
+  ];
+}
+const dwPageWant = () => !!S && dwOn() && Array.isArray(S.dogs) && S.dogs.length > 0 && !!S.dw && typeof S.dw === 'object' && (!!S.dw.gift || dwHas() || (Array.isArray(S.dw.pg) && S.dw.pg.some(Boolean)));
+const dwPageOn = () => typeof DD_PAGES !== 'undefined' && DD_PAGES.includes(DW_PG);
+// msPagesSync (24c_badges.js): the page last in the book while wanted, else out
+function dwPagesSync() {
+  if (typeof DD_PAGES === 'undefined' || !S || !S.dd) return;
+  const want = dwPageWant(), i = DD_PAGES.indexOf(DW_PG), last = DD_PAGES.length - 1;
+  if (i >= 0 && (!want || i !== last)) { DD_PAGES.splice(i, 1); DD.defs = null; }
+  if (want && DD_PAGES[DD_PAGES.length - 1] !== DW_PG) { DD_PAGES.push(DW_PG); DD.defs = null; }
+}
+// 48_dogdays.js ddStickerDefs: the six stickers, only while the page is in the book
+function dwStickerAdd(add) {
+  if (!S || !S.dw || !dwPageOn()) return;
+  const pg = DD_PAGES.indexOf(DW_PG);
+  dwStList().forEach((s) => add('dw_' + s.k, pg, 'd:' + s.k, s.label, s.test));
+}
+function dwPageTitle() { return tt('dw.book', 'Sketchbook'); }
+// a sticker face (48_dogdays.js ddStArt, art prefix 'd:'): PawArt.DW_ART.stk (world W), else a paw stamp in the sticker's colour
+function dwStArt(k) {
+  let a = ''; try { const P = window.PawArt; if (P && P.DW_ART && typeof P.DW_ART.stk === 'function') a = P.DW_ART.stk(k); } catch (e) { a = ''; }
+  if (a) return a;
+  const c = DW_STK_COL[Math.max(0, DW_STK.indexOf(k))];
+  return typeof fwPawSVG === 'function' ? fwPawSVG(c) : ICON('pet');
+}
+// end of msPagesSync: the first time the page is in this save's book, what was done before the update is given quietly, with one kind line (and a full
+// page's gift named in it, msbHush), never a toast a sticker
+function dwPagesKeep() {
+  if (!S || !S.dd || !S.dd.st || !S.dw || typeof S.dw !== 'object' || S.dw.sp === 1 || !dwPageOn() || !(typeof ddReady === 'function' && ddReady())) return;
+  S.dw.sp = 1; markDirty();
+  let n = 0;
+  dwStList().forEach((s) => { const id = 'dw_' + s.k; if (S.dd.st[id]) return; let yes = false; try { yes = !!s.test(); } catch (e) { yes = false; } if (yes) { S.dd.st[id] = 1; n++; } });
+  if (!n) return;
+  let line = tt('dw.st_back', '{n, plural, one {Your sticker book has a Sketchbook page now, and # sticker on it is already yours.} other {Your sticker book has a Sketchbook page now, and # stickers on it are already yours.}}', { n });
+  const pg = DD_PAGES.indexOf(DW_PG);
+  if (S.dd.pg && !S.dd.pg[pg] && typeof ddPageCount === 'function' && ddPageCount(pg) === 6 && typeof ddPageGift === 'function') {
+    const had = typeof MSB !== 'undefined' ? MSB.hush : null;
+    try { if (typeof MSB !== 'undefined') MSB.hush = []; ddPageGift(pg); if (typeof MSB !== 'undefined' && MSB.hush) MSB.hush.forEach((g) => { line += ' ' + g; }); } catch (e) { /* the gift waits for the book's own check */ }
+    if (typeof MSB !== 'undefined') MSB.hush = had;
+  }
+  setTimeout(() => { try { toast(line, 'good'); } catch (e) { /* no toasts yet */ } }, 900);
+}
+// an act that may earn one (Done, Put on, Fly, a kept code, a share picture): the page first, then the book's own check with its toast ("New sticker: ...")
+function dwStick() {
+  if (!S || !dwOn()) return [];
+  try { if (typeof msPagesSync === 'function') msPagesSync(); return typeof ddStickers === 'function' ? ddStickers(false) : []; } catch (e) { return []; } // the book is not ready
+}
+// the Sketchbook's chip: "Stickers n/6" and the next sticker's hint (or that all six are in); a tap opens the book at the page
+function dwStChip() {
+  if (!dwPageOn() || !(typeof ddReady === 'function' && ddReady())) return '';
+  const L = dwStList(), got = L.filter((s) => S.dd.st['dw_' + s.k]).length, nx = L.find((s) => !S.dd.st['dw_' + s.k]);
+  const line = nx ? nx.hint() : tt('dw.st_all', 'Every Sketchbook sticker is yours!');
+  return `<button class="btn dw-stk" type="button" id="dwStk"><span class="dw-sic" aria-hidden="true">${typeof ddBookIcon === 'function' ? ddBookIcon() : ''}</span><span class="dw-stt"><b>${esc(tt('dw.st_chip', 'Stickers {n}/{all}', { n: got, all: L.length }))}</b><span class="small">${esc(line)}</span></span></button>`;
+}
+function dwStOpen() {
+  if (!dwPageOn() || typeof ddBookOpen !== 'function') return null;
+  if (!modal.hidden) closeModal(); DD.spg = DD_PAGES.indexOf(DW_PG); ddBookOpen();
+  return $('#modal .dd-bookpop');
+}
 
 /* ---------------- Gerald's crayon letter (V236.md 8) and a friend's link code ---------------- */
 // late: the letter comes later in a session (the Japan day turned while playing): it lands quietly and its own toast carries a Draw button
@@ -906,6 +992,9 @@ function dwExpose() {
     done: () => dwDone(), undo: () => dwUndo(), tool: (k) => dwTool(k), pick: (k) => dwPick(k), stampKey: (k) => { if (DRW.ed) { DRW.ed.tool = 'stamp'; DRW.ed.stamp = k; dwEdSync(); } },
     cellsOf: (id) => { const d = S && dogById(id); return d ? dwDogCells(d) : null; }, key: (id) => { const d = S && dogById(id); return d ? dwKey(d) : ''; }, flagCells: () => dwFlagCells(), tryHTML: (c, it) => dwTryHTML(c, it),
     shareText: (i) => dwShareTextOf(i), promo: (t, box) => dwPromoCatch(t, box), drafts: () => JSON.parse(JSON.stringify(dwDrafts())), canOpen: () => dwCanOpen(), optsDw: (d) => dogOpts(d, { outfit: d.outfit }).dw || null, frFlag: () => (typeof frDecorArt === 'function' ? frDecorArt('Doodle Flag') : ''), flagArt: (c) => dwFlagArt(c || null), flagSpot: () => dwFlagSpot(), flySaid: () => dwFlySaid(), flagSettle: () => dwFlagSettle(), frKeep: (l) => dwFrDecorKeep(l).map((d) => d.n), tour: (v) => { prefs.gdTest = !!v; }, mail: (id) => openMailbox(id), ready: (t) => { DRW.readyAt = t; },
+    // V236.md 19: the Sketchbook sticker page (the book's page keys, the six ids, those given, the chip, an act's check, the faces, the backfill again)
+    stk: () => ({ on: dwPageOn(), want: dwPageWant(), pages: typeof DD_PAGES !== 'undefined' ? DD_PAGES.slice() : [], ids: DW_STK.map((k) => 'dw_' + k), got: DW_STK.filter((k) => !!(S && S.dd && S.dd.st && S.dd.st['dw_' + k])).map((k) => 'dw_' + k), sp: S && S.dw ? S.dw.sp : null, chip: dwStChip() }),
+    stick: () => dwStick().map((x) => x.id), stArt: (k) => dwStArt(k), stOpen: () => !!dwStOpen(), pagesNow: () => { dwPagesNow(); return typeof DD_PAGES !== 'undefined' ? DD_PAGES.slice() : []; },
     consts: { PAL: DW_HEX.slice(), ALPH: DW_ALPH, LENS: DW_LENS.slice(), BAND: DW_BAND, FLAG: DW_FLAG, LINK: DW_LINK, STAMPS: Object.assign({}, DW_STAMPS), UNDO: DW_UNDO }
   };
 }

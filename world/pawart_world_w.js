@@ -11,7 +11,8 @@
                                   Cache key p:dwflag:<c>.
    PawArt.item('Doodle Bandana')  the 64x64 card: the Red Bandana's card in cream with a pencil hem (the plain item).
    PawArt.item('Doodle Flag')     the 64x64 card: the plain flag.
-   PawArt.DW_ART = { flagVB, ground, items }. The Doodle Bandana on the dog is in dogs/pawart_dogs.js (NECK2, dog option dw). */
+   PawArt.DW_ART.stk(k)          the 64x64 faces of the six "Sketchbook" stickers (V236.md 19), k in first, band, flag, share, pal, full; any other k: ''.
+   PawArt.DW_ART = { flagVB, ground, items, stk, stickers }. The Doodle Bandana on the dog is in dogs/pawart_dogs.js (NECK2, dog option dw). */
 window.PawArt = window.PawArt || {};
 (function(){
 'use strict';
@@ -229,8 +230,54 @@ const ITEM={
   'Doodle Flag'(b){fitCard(b,flagSvg(null),[4,6,106,124]);crayonOn(b,58,58,-160,16,DWP[5]);b.ex('spark',56,10,3,'#FFE07A')}
 };
 const itemSvg=n=>serve('i:'+n,()=>{const b=mk('item','dw:'+n);ITEM[n](b);return b.svg('0 0 64 64','',n)});
+
+/* ---------- the six "Sketchbook" sticker faces (V236.md 19), item 64x64; the sticker book draws the round frame ----------
+   first a page with a crayon heart in squares and a red crayon; band a yellow bandana with pink checks and a heart; flag the Doodle Flag flying a red
+   heart on blue; share a taped picture card with a heart under a sun; pal an envelope with a drawing peeking out, sealed with a heart; full a spiral
+   sketchbook with a gold star and the edges of its pages. Every fill through b.sh (inside its own pencil line), the squares and checks as marks
+   clipped to their shape. */
+const DW_STK=['first','band','flag','share','pal','full'];
+const heartP=(cx,cy,s,n=26)=>{const p=[];for(let i=0;i<n;i++){const t=i/n*Math.PI*2,x=16*Math.pow(Math.sin(t),3),y=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t));p.push([cx+x*s/32,cy+y*s/32])}return p};
+const starP=(cx,cy,R,r)=>{const p=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r:R;p.push([cx+Math.cos(a)*q,cy+Math.sin(a)*q])}return p};
+const sq=(x,y,s)=>[[x,y],[x+s,y],[x+s,y+s],[x,y+s]];
+// squares of a little drawing laid on the grid at (x0, y0), cell s: rows of digits, 0 left out
+const cellMarks=(rows,x0,y0,s,op)=>{const M=[];rows.forEach((r,y)=>[...r].forEach((d,x)=>{if(d!=='0')M.push({pts:sq(x0+x*s-.2,y0+y*s-.2,s+.4),fill:DWP[+d],k:0,op})}));return M};
+const DW_FLAG_HEART=['55555555','52255225','52222225','52222225','55222255','55522555','55555555','55555555'].join('');
+const STK={
+  first(b){b.shadow(32,56,22,3);
+    b.sh([[9,10],[50,7],[53,49],[11,52]],'#FFFBF2',{k:0,hl:0,hatch:0,lw:.95,base:'#FFFBF2',marks:cellMarks(['01010','11111','01110','00100'],17,15,6.2).concat([{pts:[[9,10],[50,7],[50.4,13],[9.3,16]],fill:'#F3E6CF',k:0,op:.7}])});
+    b.ln([[14,46],[24,45.4]],{w:.7,col:GRAPH,op:.8});b.ln([[28,45.2],[44,44.4]],{w:.7,col:GRAPH,op:.8});
+    crayonOn(b,58,58,-128,17,DWP[2]);b.ex('spark',54,9,3.6,'#FFE59A');b.ex('spark',8,58,2.6,'#F9C7D6')},
+  band(b){const Y=DWP[3];
+    b.sh([[3,13],[9,17],[3,21]],'#F2C14E',{k:0,hatch:0,hl:0,lw:.7});b.sh([[61,13],[55,17],[61,21]],'#F2C14E',{k:0,hatch:0,hl:0,lw:.7});
+    const ck=[];for(let y=0;y<5;y++)for(let x=0;x<9;x++)if((x+y)%2)ck.push({pts:sq(5+x*6,15+y*6,6),fill:DWP[1],k:0,op:.85});
+    b.sh([[6,16],[58,16],[32,58]],Y,{k:.05,hl:0,ho:.35,base:'#FFE9A8',marks:ck});
+    b.sh(heartP(32,27.5,13),DWP[2],{k:.1,hatch:0,hl:0,lw:.8,base:'#F7A3A0'});
+    b.ex('spark',53,48,3.4,'#FFE59A');b.ex('spark',10,44,2.6,'#FFE59A')},
+  flag(b){fitCard(b,flagSvg(DW_FLAG_HEART),[2,4,108,128],62);b.ex('spark',57,12,3.6,'#FFE07A');b.ex('heart',7,14,2.8)},
+  share(b){b.shadow(31,58,22,3);const a=.07,R=pts=>pts.map(([x,y])=>{const dx=x-32,dy=y-33;return[R1(32+dx*Math.cos(a)-dy*Math.sin(a)),R1(33+dx*Math.sin(a)+dy*Math.cos(a))]});
+    b.sh(R([[11,8],[53,8],[53,57],[11,57]]),'#FFFBF2',{k:0,hl:0,hatch:0,lw:.95,base:'#FFFBF2',marks:[{pts:R([[15.5,12.5],[48.5,12.5],[48.5,44],[15.5,44]]),fill:'#CBE0F4',k:0},{pts:R([[15.5,37],[48.5,35],[48.5,44],[15.5,44]]),fill:'#BFE3B1',k:.2}]});
+    b.sh(R(E(42,20,4.2,4.2,12)),'#FFD84A',{k:.1,hatch:0,hl:0,lw:.65,base:'#FFF0B8'});
+    b.sh(R(heartP(27,28,15)),DWP[1],{k:.1,hatch:0,hl:0,lw:.75,base:'#F9C9D4'});
+    b.sh([[24,3.5],[40,4.5],[39.4,11],[23.6,10]],'#FFE9A8',{k:0,hatch:0,hl:0,lw:.55,op:.85,base:'#FFF4CC'});
+    b.ln(R([[18,50],[34,49.6]]),{w:.8,col:GRAPH});b.ex('spark',58,40,3.2,'#FFE59A')},
+  pal(b){b.shadow(32,58,24,3);
+    b.sh([[15,8],[47,5],[49,38],[17,40]],'#FFFBF2',{k:0,hl:0,hatch:0,lw:.85,base:'#FFFBF2',marks:cellMarks(['3434','4343','3434','4343'],20,9.5,6.4)});
+    b.sh([[7,27],[57,27],[57,57],[7,57]],'#F6E4C8',{k:0,hl:0,lw:1,base:'#FFF4E2',det:[[[8.5,55.4],[27,41]],[[55.5,55.4],[37,41]]],dw:1.1});
+    b.sh([[8,28],[56,28],[32,45]],'#FCEFD9',{k:.04,hatch:0,hl:0,lw:.85});
+    b.sh(heartP(32,42.5,13),DWP[1],{k:.1,hatch:0,hl:0,lw:.75,base:'#F9C9D4'});
+    b.ex('spark',57,13,3.4,'#FFE59A');b.ex('heart',7,15,2.6)},
+  full(b){b.shadow(33,58,23,3);
+    b.sh([[14,13],[56,14],[56,57],[14,57]],'#FFFBF2',{k:0,hatch:0,hl:0,lw:.75,base:'#FFFBF2',marks:[{pts:[[50,14],[56,14],[56,57],[50,57]],fill:'#EADBC2',k:0,op:.7}]});
+    b.ln([[52,17],[52.4,55]],{w:.55,col:GRAPH});b.ln([[54,17],[54.2,55]],{w:.55,col:GRAPH});
+    b.sh([[9,10],[51,10],[51,54],[9,54]],DWP[6],{k:0,hl:0,ho:.35,base:'#D9CCF3',marks:[{pts:[[15,20],[45,20],[45,47],[15,47]],fill:'#FFF6E4',k:0}]});
+    b.sh(starP(30,33.5,11.5,5),'#F6CF57',{k:.04,hatch:0,hl:0,lw:.85,base:'#FFF1B8'});
+    [14,22,30,38,46].forEach(x=>b.loop(E(x,10,2.4,4,10),{w:1.1,top:1}));
+    b.ex('spark',55,61,2.6,'#FFE59A');b.ex('spark',7,59,2.4,'#F9C7D6')}
+};
+const stkSvg=k=>serve('dw:stk:'+k,()=>{const b=mk('item','dw:stk:'+k);STK[k](b);return b.svg('0 0 64 64','',k+' sticker')});
 {const _p=PA.prop,_i=PA.item;
  PA.prop=function(name,o){if(name==='dwflag'){const c=o&&typeof o.c==='string'&&DW_RE.test(o.c)?o.c:null;return flagSvg(c)}return _p?_p.apply(this,arguments):''};
  PA.item=function(name){if(Object.prototype.hasOwnProperty.call(ITEM,name))return itemSvg(name);return _i?_i.apply(this,arguments):''}}
-PA.DW_ART={flagVB:'0 0 110 170',ground:G,items:Object.keys(ITEM)};
+PA.DW_ART={flagVB:'0 0 110 170',ground:G,items:Object.keys(ITEM),stk:k=>DW_STK.includes(k)?stkSvg(k):'',stickers:DW_STK.slice()};
 })();

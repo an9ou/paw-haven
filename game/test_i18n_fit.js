@@ -387,7 +387,10 @@ async function worker(job) {
         if (r.scroll > 1) findings.push({ lang, size, screen, kind: 'fold', how: 'the sheet scrolls ' + r.scroll + ' px', sel: '#modal .panel-body', sev: 8, text: '', rect: null, states: 1, screens: [screen] });
       };
       const codeBtns = '#dwKeep, #dwTryOther, #dwNotNow, #dwCodeIn, #dwPaste, .x';
-      await ev(() => window.__paw.dw.book()); await modalUp(); await sleep(300); await measure('dw: sketchbook'); await dwFold('dw: sketchbook', '#dwType, [data-dwpage], .x');
+      // V236.md 19: the Sketchbook sticker page needs the sticker book (prefs.ddTest through its hook): the Sketchbook shows its chip, and the page itself
+      await ev(() => { const P = window.__paw; P.dd.test(true); P.dw.pagesNow(); });
+      await ev(() => window.__paw.dw.book()); await modalUp(); await sleep(300); await measure('dw: sketchbook'); await dwFold('dw: sketchbook', '#dwType, [data-dwpage], #dwStk, .x');
+      if (want('dw: sticker page')) { await ev(() => { const S = window.__paw.S; S.dd.st.dw_first = 1; S.dd.st.dw_band = 1; window.__paw.dw.stOpen(); }); await modalUp(); await sleep(300); await measure('dw: sticker page'); await closeAll(); } // measured as the dd step measures the book (no fold check: the v2.17 book scrolls on every page at 360 x 640 in ja and th)
       await ev(() => window.__paw.dw.page(0)); await modalUp(); await sleep(300); await measure('dw: page menu'); await dwFold('dw: page menu', '.dw-mb, #dwBack, .x');
       await ev(() => window.__paw.dw.draw(0)); await modalUp(); await sleep(300); await measure('dw: drawing screen'); await dwFold('dw: drawing screen', '#dwTryBtn, #dwDone, [data-dwitem], [data-dwcr], .dw-tools [data-dwtool], .x');
       await ev(() => window.__paw.dw.tool('mirror')); await sleep(200); await measure('dw: drawing screen, mirror on'); await ev(() => window.__paw.dw.tool('mirror'));
@@ -406,7 +409,7 @@ async function worker(job) {
         await sleep(400); await measure(nm); await dwFold(nm, '#shGo, #shBack, [data-shsize], #shName, #dwCodeSw, .sh-note, .x');
         await ev(() => { const b = document.querySelector('#modal [data-shsize="feed"]'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); }); // the picture size is a pref: back to Post
       }
-      await closeAll(); await ev(() => window.__paw.dw.test(false)); await t.home('yard');
+      await closeAll(); await ev(() => { window.__paw.dw.test(false); window.__paw.dd.test(false); window.__paw.dw.pagesNow(); }); await t.home('yard');
     }, 90000);
     if (phone) await step('yard HUD expanded', async () => { await jsClick('#meters'); await sleep(300); await measure('yard: HUD meters expanded'); await jsClick('#view').catch(() => {}); await ev(() => document.getElementById('hud').classList.remove('hexp')); });
     for (const a of ['feed', 'play', 'care']) await step(a + ' tray', async () => { await jsClick(`[data-act=${a}]`); if (!(await t.waitPop(true))) throw new Error('no tray'); await measure(a + ' tray'); await jsClick(`[data-act=${a}]`); await t.waitPop(false); });

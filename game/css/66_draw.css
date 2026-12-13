@@ -17,6 +17,13 @@
 .dw-clip svg{width:100%;height:100%;display:block}
 .dw-pn{position:absolute;left:4px;bottom:1px;font-family:var(--font-hand);font-size:15px;line-height:1;color:var(--muted);background:#FFFBF3;border-radius:6px;padding:1px 3px}
 .dw-short{margin:0;text-align:center;color:var(--muted)}
+/* the sticker page's chip (V236.md 19): "Stickers n/6" and the next sticker's hint, a 44 px tap that opens the sticker book at the page */
+.dw-stk{min-height:44px;max-width:min(100%,460px);display:inline-flex;align-items:center;gap:10px;padding:4px 14px 4px 8px;text-align:left;background:#FFF3B8;box-shadow:2px 3px 0 rgba(91,61,50,.18)}
+.dw-sic{width:36px;height:36px;flex:none;display:block}
+.dw-sic svg{width:100%;height:100%;display:block}
+.dw-stt{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.dw-stt b{font-size:17px}
+.dw-stt .small{color:var(--muted);overflow-wrap:anywhere}
 .dw-pickpop .dw-ask{margin:0 0 4px;text-align:center;font-size:19px}
 .dw-askpick{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:440px;margin:0 auto}
 .dw-askpick .dw-pic{width:120px;height:120px;transform:rotate(-2deg)}
@@ -61,6 +68,12 @@
 .dw-bprev{grid-area:prev;width:150px;aspect-ratio:100/84;pointer-events:none}
 .dw-bprev svg{width:100%;height:100%;display:block;overflow:visible}
 .dw-ed:not([data-item="0"]) .dw-bprev{visibility:hidden}
+/* a computer (fit round, 13 Dec 2026, V236.md 19.9): the little bandana takes only the height left beside the canvas under the tools (up to its
+   126 px), never more, so no language's longer tool labels or notes can make the sheet scroll; its drawing keeps its shape inside that box. When
+   less than 56 px is left (dwFit), it sits at the end of the Bandana/Flag row instead, at the phone size */
+html:not([data-layout="phone"]) .dw-bprev{position:relative;align-self:stretch;aspect-ratio:auto;min-height:0;max-height:126px}
+html:not([data-layout="phone"]) .dw-bprev svg{position:absolute;left:0;top:0}
+html:not([data-layout="phone"]) .dw-ed.dw-bpup .dw-bprev{grid-area:chips;justify-self:end;align-self:center;width:54px;height:46px}
 .dw-ed:not([data-mir="1"]) .dw-mirl{display:none}
 .dw-guide{pointer-events:none}
 .dw-try{position:absolute;inset:0;border:2.4px solid var(--ink);border-radius:10px;overflow:hidden;background:#D3E9F6}
