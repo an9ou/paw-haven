@@ -194,7 +194,7 @@ function shRedraw(p) {
     if (!b) { box.innerHTML = `<span class="sh-wait">${esc(tt('sh.fail', 'The picture got stuck. Try again.'))}</span>`; return; }
     rec.blob = b; rec.size = o.size; rec.name = o.name; if (rec.url) URL.revokeObjectURL(rec.url); rec.url = URL.createObjectURL(b); box.removeAttribute('aria-busy');
     box.innerHTML = `<img class="sh-img" alt="${esc(tt('sh.alt', 'A picture of your dog in your yard, ready to share'))}" src="${rec.url}">`;
-    if (go) go.removeAttribute('aria-disabled');
+    if (go) go.removeAttribute('aria-disabled'); shFit(p); // v2.36: fitted again once the picture is in (a size or a font may have changed the room)
     if (rec.o.dw && !rec.dwSh && typeof dwShareCount === 'function') { rec.dwSh = true; dwShareCount(); } // v2.36: S.dw.sh, once a sheet has made its picture
   }).catch((e) => { SH.err = String((e && e.message) || e); if (box) box.classList.remove('sh-busy'); });
 }
@@ -239,6 +239,7 @@ function shareDog(opts) {
     } finally { SH.busy = false; }
   };
   shRedraw(p); shFit(p); setTimeout(() => shFit(p), 350); // again once the pop-in and the fonts have settled
+  try { document.fonts.ready.then(() => shFit(p)); } catch (e) { /* no font api */ }
   return p;
 }
 
