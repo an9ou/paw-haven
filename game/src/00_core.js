@@ -1574,25 +1574,36 @@ function toastPlace() {
   // v2.7 phone review: in the shelter playroom the toasts sit low, just above the tray, so they never cover the "Doodle Doggo Shelter" sign or the Adopt me board
   const low = cur.mode === 'shelter' && modal.hidden && dock.firstElementChild;
   if (low) { let y = 0; for (let e = low; e && e !== stage; e = e.offsetParent) y += e.offsetTop; toasts.style.top = 'auto'; toasts.style.bottom = Math.max(8, stage.clientHeight - y + 8) + 'px'; }
+  // layout audit: a toast that would sit across the look-left / look-right buttons (39_roam.css) narrows to the space between them; QA 6 Nov 2026: so does
+  // one across the yard / place "Look right" button (#phPeek). (A function: the wish bubble step below measures the toast at the width it has where it goes)
+  const narrow = () => {
+    toasts.classList.remove('tnarrow');
+    const tr = modal.hidden && toasts.offsetHeight ? toasts.getBoundingClientRect() : null;
+    if (tr && [...view.querySelectorAll('.rm-look, #phPeek')].some((b) => { if (!b.offsetParent) return false; const r = b.getBoundingClientRect(); return r.top < tr.bottom + 4 && r.bottom > tr.top - 4; })) toasts.classList.add('tnarrow');
+  };
   // v2.33 overlap review S5: on a friend visit the toast starts under the Help out strip (phChipClear); when their leader's wish bubble (#hpWish,
-  // 60_helps.js) sits right there, it steps under the bubble too: above the visit buttons when it fits there, else (a long Thai line at 360) above the bar.
-  // The frame loop calls this again when the bubble moves (a camera pan for a help, 60_helps.js hpFrame)
-  const hw = modal.hidden && !modScr && $('#hpWish:not([hidden])', view), th = toastLive().reduce((a, e) => a + e.offsetHeight, 0); // (the column itself also has a bottom, so its own height is not the toasts')
-  if (hw && hw.offsetWidth && th) {
-    const sr = stage.getBoundingClientRect(), wr = hw.getBoundingClientRect(), y0 = parseFloat(toasts.style.top) || 0;
-    if (y0 < wr.bottom - sr.top && y0 + th > wr.top - sr.top) {
-      const y = Math.round(wr.bottom - sr.top + 16), pb = [...view.querySelectorAll('#placeBtns > *')].filter((e) => e.offsetWidth).map((e) => e.getBoundingClientRect().top - sr.top);
+  // 60_helps.js) sits right there, it steps under the bubble too, above the visit buttons. The frame loop calls this again when the bubble moves (a camera
+  // pan for a help, 60_helps.js hpFrame).
+  // Fix 13 Dec 2026: the toast's height is read at each spot it may take, after the narrowing for that spot. A toast narrowed beside the look-left
+  // arrow wraps to more lines (68 px in ja and th at 360 x 640) than the same toast under the bubble (43 px): measured with the last spot's width, one
+  // call stepped it under the bubble, the next one put it back over the bubble, and whichever call came last stayed. Under the bubble the toast keeps
+  // 24 px below its box (the tail and its little dot hang 21 px; the slide-in starts transparent). With no clear spot (a long line, their leader low
+  // enough that the toast would reach the visit buttons) it no longer lies over the buttons: it stays under the strip and the bubble steps out of
+  // sight while the toast shows, back when it goes (hpFrame keys on the toasts showing)
+  const hw = modal.hidden && !modScr && $('#hpWish:not([hidden])', view), live = toastLive();
+  if (hw && hw.offsetWidth && live.length) {
+    const sr = stage.getBoundingClientRect(), wr = hw.getBoundingClientRect(), wt = wr.top - sr.top, wb = wr.bottom - sr.top + 14, y0 = parseFloat(toasts.style.top) || 0;
+    const at = (y) => { toasts.style.top = y + 'px'; narrow(); return live.reduce((a, e) => a + e.offsetHeight, 0); }; // (the column itself also has a bottom, so its own height is not the toasts')
+    const h0 = at(y0);
+    if (y0 < wb && y0 + h0 + 4 > wt) {
+      const y = Math.round(wb + 10), h = at(y), pb = [...view.querySelectorAll('#placeBtns > *')].filter((e) => e.offsetWidth).map((e) => e.getBoundingClientRect().top - sr.top);
       const bt = !bar.hidden && bar.offsetHeight ? bar.getBoundingClientRect().top - sr.top : stage.clientHeight;
-      if (y + th <= (pb.length ? Math.min(...pb) : bt) - 6 || y + th <= bt - 6) toasts.style.top = y + 'px';
+      if (!(y + h <= (pb.length ? Math.min(...pb) : bt) - 6)) { at(y0); hw.hidden = true; }
     }
   }
   stage.classList.toggle('toast-map', cur.mode === 'map'); // the map's zoom and close buttons stay clear (20_phone_shell.css)
   if (!modal.hidden) toasts.style.setProperty('--toastTop', toastSheetTop() + 'px');
-  // layout audit: a toast that would sit across the look-left / look-right buttons (39_roam.css) narrows to the space between them; QA 6 Nov 2026: so does
-  // one across the yard / place "Look right" button (#phPeek)
-  toasts.classList.remove('tnarrow');
-  const tr = modal.hidden && toasts.offsetHeight ? toasts.getBoundingClientRect() : null;
-  if (tr && [...view.querySelectorAll('.rm-look, #phPeek')].some((b) => { if (!b.offsetParent) return false; const r = b.getBoundingClientRect(); return r.top < tr.bottom + 4 && r.bottom > tr.top - 4; })) toasts.classList.add('tnarrow');
+  narrow();
 }
 // stage y for the toast column while a sheet is open. Layout boxes (offsetTop), so the sheet's slide-in transform doesn't move the answer.
 function toastSheetTop() {

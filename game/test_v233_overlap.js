@@ -72,6 +72,32 @@ run('v233_overlap', async (t) => {
       const L = await ev(toastLook);
       ok(!L.none && !L.bad.length, tag + ': the toast is under the strip, clear of the strip, chip, wish bubble, buttons and bar: ' + JSON.stringify(L));
       await shot(t, 'S5_toast_' + tag.replace(/ /g, '_'));
+      // fix 13 Dec 2026 (the intermittent row above): the help's toast, narrowed beside the look-left arrow, wraps to more lines than under the bubble,
+      // and each new placement flipped it between the two spots. Their leader's wish bubble is put at every height from just under the strip down
+      // to the bar (their leader at the very front), 3 px apart (the worst spot is among them: the toast fits over the bubble when wide, not when narrow), and placed twice at each,
+      // as the frame loop does when the dog moves (a toast of a group calls toastPlace). In one go, so the frame loop does not move the bubble between.
+      // Each time: the toast is under the strip, clear of the visit buttons and the bar, and clear of the bubble and its tail or the bubble stepped out of sight
+      const L3 = await ev(() => {
+        const b = document.getElementById('hpWish'), s = document.getElementById('hpStrip'), tc = document.getElementById('toasts'); if (!b || !s) return { bad: ['no bubble or strip'] };
+        const R = (e) => e.getBoundingClientRect(), ov = (a, c) => Math.min(a.right, c.right) - Math.max(a.left, c.left) > 0.5 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 0.5;
+        const live = () => [...tc.querySelectorAll('.toast:not(.tq)')], bad = [], top0 = b.style.top, br = R(document.getElementById('bar')), bt = br.height ? br.top : innerHeight, sb = R(s).bottom;
+        // the help's own line (it may have gone, or another toast may show now): shown again, alone, without its slide-in, so every run measures the same toast
+        const nm = window.__paw.S.dog.name, line = window.__toasts.filter((x) => x.includes(nm) && /\+\s*1/.test(x)).slice(-1)[0]; if (!line) return { bad: ['no help toast in ' + JSON.stringify(window.__toasts)], nBad: 1 };
+        tc.querySelectorAll('.toast').forEach((e) => e.remove()); window.__paw.toast(line, 'good').style.animation = 'none';
+        let n = 0, hid = 0, hs = new Set();
+        const yMax = bt - R(document.getElementById('view')).top - b.offsetHeight; // (down to the bar: their leader at the very front)
+        for (let y = s.offsetTop + s.offsetHeight + 6; y <= yMax; y += 3) for (let k = 0; k < 2; k++) {
+          b.hidden = false; b.style.top = y + 'px';
+          window.__paw.toast('.', '', { group: 'ovl3' }); n++; // waits in the queue; the placement runs again
+          const tail = b.querySelector('.dd-tail');
+          live().forEach((q) => { const r = R(q); hs.add(Math.round(r.height)); if (r.top < sb - 1) bad.push(y + ': above the strip end'); if (r.bottom > bt) bad.push(y + ': on the bar'); document.querySelectorAll('#placeBtns .btn').forEach((e) => { if (e.getClientRects().length && ov(r, R(e))) bad.push(y + ': on the button ' + (e.id || '')); });
+            if (b.hidden) { hid++; return; } [b, tail].forEach((e) => { if (e && ov(r, R(e))) bad.push(y + '/' + k + ': on the ' + (e === b ? 'wish bubble' : 'tail') + ' ' + JSON.stringify([Math.round(r.top), Math.round(r.bottom), Math.round(R(e).top), Math.round(R(e).bottom)])); }); });
+        }
+        b.hidden = false; b.style.top = top0;
+        tc.querySelectorAll('.toast').forEach((e) => e.remove());
+        return { bad: bad.slice(0, 4), nBad: bad.length, n, hid, heights: [...hs], line: line.slice(0, 24) };
+      });
+      ok(!L3.nBad, tag + ': the wish bubble at every height under the strip, placed twice at each: the toast never on the bubble, its tail or the buttons: ' + JSON.stringify(L3));
       // a long toast (it wraps) and their leader's wish bubble pushed right under the strip (a tall leader): the toast steps under the bubble
       await ev(() => document.querySelectorAll('#toasts .toast').forEach((e) => e.remove()));
       // (in one go: the frame loop moves the bubble again when their leader moves; the toast column is placed when the toast comes)
@@ -81,10 +107,10 @@ run('v233_overlap', async (t) => {
         window.__paw.toast('Friends need an internet connection. Your dog is happy at home, and that is a long line to wrap.', 'good');
         const st = document.getElementById('stage').getBoundingClientRect(), y = st.top + parseFloat(tc.style.top), h = [...tc.querySelectorAll('.toast:not(.tq)')].reduce((a, e) => a + e.offsetHeight, 0), wr = b.getBoundingClientRect(), sr = s.getBoundingClientRect();
         const pb = [...document.querySelectorAll('#placeBtns .btn')].map((e) => e.getBoundingClientRect().top), bad = [];
-        if (y < sr.bottom) bad.push('on the strip'); if (y < wr.bottom && y + h > wr.top) bad.push('on the wish bubble'); const bt = document.getElementById('bar').getBoundingClientRect().top; if (y + h > bt) bad.push('on the bar'); // (a very long line may reach the visit buttons; never the bar)
-        return { bad, y: Math.round(y), h, btns: pb.length && y + h > Math.min(...pb), wish: [Math.round(wr.top), Math.round(wr.bottom)], strip: Math.round(sr.bottom) };
+        if (y < sr.bottom) bad.push('on the strip'); if (y < wr.bottom && y + h > wr.top) bad.push('on the wish bubble'); const bt = document.getElementById('bar').getBoundingClientRect().top; if (y + h > bt) bad.push('on the bar'); if (pb.length && y + h > Math.min(...pb)) bad.push('on the visit buttons'); // (a very long line that would reach the visit buttons under it: the bubble steps out of sight instead, fix 13 Dec 2026)
+        return { bad, y: Math.round(y), h, btns: pb.length && y + h > Math.min(...pb), away: b.hidden, wish: [Math.round(wr.top), Math.round(wr.bottom)], strip: Math.round(sr.bottom) };
       });
-      ok(!L2.bad.length && L2.h > 40, tag + ': a long toast with the wish bubble right under the strip: under both, above the bar: ' + JSON.stringify(L2));
+      ok(!L2.bad.length && L2.h > 40, tag + ': a long toast with the wish bubble right under the strip: under both (or the bubble out of sight), above the visit buttons and the bar: ' + JSON.stringify(L2));
       await ev(() => document.querySelectorAll('#toasts .toast').forEach((e) => e.remove()));
     }
     await t.ctx.close();
@@ -97,6 +123,10 @@ run('v233_overlap', async (t) => {
     await start(t, { vw: w, vh: h, lang });
     ok(await visit(t, SUNNY, { d: await today(), g: 2, w: 1 }), tag + ': a visit with a wish');
     await t.sleep(2600); // the greeting plays, the bubble settles
+    // (the Bond gift toasts of the patch above: with no clear spot for a long one the bubble steps out of sight while it shows (S5 fix, 13 Dec 2026);
+    // this part is about speech bubbles, so the toasts go and the bubble comes back first)
+    await ev(() => { document.querySelectorAll('#toasts .toast').forEach((e) => e.remove()); });
+    await t.until(() => { const b = document.getElementById('hpWish'); return !!b && !b.hidden; }, null, 3000);
     const sayAt = () => ev((txt) => { // the speaking point: their leader's head, just under the wish bubble's tail
       const b = document.getElementById('hpWish'); if (!b || b.hidden) return null;
       const r = b.getBoundingClientRect(), tail = parseFloat(b.style.getPropertyValue('--tail')) || 40, svg = document.querySelector('#view > svg.world'), pt = svg.createSVGPoint();
