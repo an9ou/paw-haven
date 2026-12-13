@@ -45,6 +45,10 @@ around `__paw.qt.group(true)`, five calls each, the old branch against the new o
 | 4 dogs inside, 1280 x 720 | 16-19 ms | 15-22 ms | 25-46 ms | 20-36 ms |
 | The same screen again (kept answer) | as above | 12-36 ms | | |
 
+Again on 13 Dec on a calmer machine (load about 9, after the merge of the music fixes), five calls each: the worst case 164-184 ms of
+CPU and 194-291 ms of wall time before, 28-41 ms of CPU and 55-79 ms of wall time after; the kept answer 12-29 ms of wall time.
+Three big dogs inside at 360 x 640: 33-38 ms of CPU before, 29-35 after.
+
 What changed, with the same rules and the same order of trying, so the same places: each dog's spots and their floor levels are
 worked out once per call (not once per camera); spots that would lie over the leader or its bed are dropped at once; each camera's
 visible spots are found once by a binary search over the spots sorted by x; spots are ranked with one numeric sort of the score and
@@ -100,4 +104,19 @@ look as a whole, so it is left for that.
 
 - `v235_quiet` P, "the end card's dream and small ring side by side" failed once (the two touched at x 216) in the first full run
   and passed in the second. It is the clock work's end card, not the nap group; worth a look if it comes back.
-- `v235_quiet` now takes about 12 minutes on this busy machine (736 s for 308 checks), close to its 900 s limit in `run_tests.js`.
+- `v235_quiet` took about 12 minutes on the busy machine (736 s), close to its 900 s limit in `run_tests.js`; on the calmer machine
+  of 13 Dec, 500 s for 311 checks. Once, right after a container restart, its page crashed in N ("Target crashed"); the next full run
+  passed.
+- Once each, under load or right after the restart, and green when run again: `v233_overlap` "en 390x844: none drawn over the guest's
+  tag", and `pack_spacing` "deep yard 768x1024: a resting Great Dane over the mailbox in 1 of 20 samples". Both are roaming, not a run.
+
+## Final runs (13 Dec, after merging `origin/claude/quiet-352` with the music fixes and the 2.35.2 What's new entry)
+
+| Suite | Result |
+|---|---|
+| `v235_quiet` | pass, 311 checks (G now expects 2.35.2 first in the list, Quiet time leading the sheet, the 2.35.2 page once for a player who saw 2.35) |
+| `quiet_audio` | pass, 109 |
+| `pack_spacing` | pass, 59 |
+| `yard_spacing` | pass, 208 (11 Dec) |
+| `v233_overlap` | pass, 75 |
+| `smoke` | pass, 35 |
