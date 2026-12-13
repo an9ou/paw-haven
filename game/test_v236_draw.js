@@ -708,7 +708,7 @@ run('v236_draw', async (t) => {
     // final review 8a and 4: a book with gifts on many pages (the Helping paws page and the three Badges pages among them): the Sketchbook page coming in
     // moves none of them, across a reload too, and the book's tick rebuilds nothing while nothing changes
     if (t.ctx) await t.ctx.close();
-    await t.mk({ prefs: Object.assign({ frTest: true, ddTest: true, hpTest: true }, PREFS) });
+    await t.mk({ prefs: Object.assign({ frTest: true, ddTest: true, hpTest: true, msTest: true }, PREFS) }); // msTest: the Badges pages under the harness (msAllowed)
     await t.ctx.addInitScript(mockInit, { hp: true });
     await t.p.goto(URL); await t.p.waitForSelector('#tNew, #tContinue, #tGuest, #tPlay');
     if (await t.p.locator('#tGuest').count()) { await t.p.click('#tGuest'); await t.p.waitForSelector('#tNew'); }
