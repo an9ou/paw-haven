@@ -126,6 +126,9 @@ require('./test_lib').run('v220_missions', async (t) => {
   await calmWishes();
 
   sec('B5. the free swap works on any one row, once a day for all three');
+  // the badge check runs 400 ms after the last act and every 3 s: the tiers the acts above earned are given now, before the sheet opens. Given while
+  // it is open, they redraw it (a row read just then is gone) and light the dot again (rightly), after the Badges tab was seen in B6
+  await ev(() => window.__paw.msb.check(false));
   await ev(() => { const P = window.__paw; P.S.missions.swap = ''; P.S.missions.help.sw = ''; window.__msf(['bath']); P.ms2.force(['h_pet', 'h_water']); window.__toasts.splice(0); });
   ok(await ev(() => window.__paw.ms2.swapFree(0) && window.__paw.ms2.swapFree(1) && window.__paw.ms2.swapFree('m')), 'each open row can be swapped');
   await ev(() => window.__paw.ms.open());
@@ -141,6 +144,7 @@ require('./test_lib').run('v220_missions', async (t) => {
   await t.closeX(); await t.modalGone();
 
   sec('B6. the tab strip: Today, Week, Badges, and Notebook for a new player (part E), crayon pills of 44 px');
+  await ev(() => window.__paw.msb.check(false)); // as in B5: nothing pending from the acts above when the sheet opens
   await ev(() => window.__paw.ms.open());
   await t.until(() => !!document.querySelector('#modal .ms-pop .ms-tabs'), null, 4000);
   const tb = await ev(() => ({ tabs: [...document.querySelectorAll('#modal .ms-tab')].map((b) => b.dataset.mstab + ':' + b.getAttribute('aria-selected')), hs: [...document.querySelectorAll('#modal .ms-tab')].map((b) => b.getBoundingClientRect().height), body: !!document.querySelector('#modal .ms-tabbody .ms-body'), title: (document.querySelector('#modal .panel h2') || {}).textContent || '', helps: document.querySelectorAll('#modal .ms2-helps li').length, pouch: !!document.querySelector('#modal .ms2-pouch'), li: document.querySelectorAll('#modal .ms-pop .ms-list li').length }));
@@ -181,6 +185,12 @@ require('./test_lib').run('v220_missions', async (t) => {
   ok(c2.dc === 0 && c2.dc2 === 0, 'no coins from the tiers (' + c2.dc + ', ' + c2.dc2 + ')');
   ok(c2.dot && (await t.until(() => document.querySelector('#msBtn').classList.contains('dot'), null, 3000)), 'a new tier lights the soft dot');
   ok(await t.waitToast(/^New badge: Walker, (bronze|silver)\.$|new badges/), 'toast "New badge: Walker, ..."');
+  // the sticker book's own tick counts the season once every 5 s (ddCalSync) and names that sticker in its own toast: it comes first, so the
+  // burst's window below holds only what the burst itself says
+  await t.until(() => Object.keys((window.__paw.S.dd && window.__paw.S.dd.cnt) || {}).some((k) => /^s_/.test(k)), null, 8000);
+  const pg0 = await ev(() => JSON.stringify(window.__paw.S.dd.pg || {}));
+  await ev(() => window.__paw.dd.stickers());
+  if ((await ev(() => JSON.stringify(window.__paw.S.dd.pg || {}))) !== pg0) await t.waitToast(/^A full sticker page/, 4000); // a page gift's toast comes 900 ms later
   await ev(() => { window.__toasts.splice(0); });
   const c3 = await ev(() => {
     const P = window.__paw, B = P.msb, S = P.S, L = S.missions.life, c = S.coins; const shelf0 = B.shelf();
@@ -199,7 +209,7 @@ require('./test_lib').run('v220_missions', async (t) => {
   await t.p.waitForTimeout(1300);
   const burst = await ev(() => window.__toasts.filter((x) => /new badges|^New badge|^New title|^A full sticker page|^New sticker/.test(x)));
   ok(burst.length === 1 && /Trophy Shelf/.test(burst[0]), 'a badge burst is one toast (no title, sticker or page toasts of its own), with the shelf: ' + burst.join(' | ').slice(0, 400));
-  const calmModals = async () => { await t.p.waitForTimeout(900); for (let i = 0; i < 8 && !(await ev(() => document.getElementById('modal').hidden)); i++) { await t.closeX(); await t.p.waitForTimeout(500); } }; // the silver Bond may bring level-up cards
+  const calmModals = async () => { await t.p.waitForTimeout(900); for (let i = 0; i < 8 && !(await ev(() => document.getElementById('modal').hidden || !!document.querySelector('#modal .msb-medalpop'))); i++) { await t.closeX(); await t.p.waitForTimeout(500); } }; // the silver Bond may bring level-up cards. The Crayon Medal popup may come up meanwhile (the badge tick, every 3 s): it is the one checked below, so it stays open (closed, it is gone for good)
   await calmModals();
   // the popup waits for a quiet yard: any level-up card (the silver Bond) is closed first, then the yard tick shows it
   ok(await t.until(() => { const m = document.getElementById('modal'); if (document.querySelector('#modal .msb-medalpop #msbWear')) return true; if (!m.hidden) { const x = m.querySelector('.panel .x'); if (x) x.click(); } else window.__paw.msb.medalTick(); return false; }, null, 10000), 'the Crayon Medal popup, with "Wear it"');
