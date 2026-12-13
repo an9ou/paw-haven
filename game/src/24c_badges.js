@@ -164,12 +164,14 @@ function msPagesSync() {
   const old = MSB.order || DD_PAGES.slice();
   if (!want && i0 >= 0) DD_PAGES.splice(i0, MSB_PAGES.length);
   else if (want && i0 !== end) { if (i0 >= 0) DD_PAGES.splice(i0, MSB_PAGES.length); DD_PAGES.push(...MSB_PAGES); }
+  try { if (typeof dwPagesSync === 'function') dwPagesSync(); } catch (e) { /* v2.36: the Sketchbook page, last of all, after the Badges pages (63_draw.js) */ }
   if (old.join() !== DD_PAGES.join()) {
     DD.defs = null;
     if (MSB.order && S.dd.pg && typeof S.dd.pg === 'object') { const g = {}; old.forEach((k, i) => { const j = DD_PAGES.indexOf(k); if (S.dd.pg[i] && j >= 0) g[j] = S.dd.pg[i]; }); Object.keys(S.dd.pg).forEach((k) => delete S.dd.pg[k]); Object.assign(S.dd.pg, g); markDirty(); }
   }
   MSB.order = DD_PAGES.slice();
   try { if (typeof hpPagesKeep === 'function') hpPagesKeep(); } catch (e) { /* v2.33: the page gifts across loads (60_helps.js S.hp.pk) */ }
+  try { if (typeof dwPagesKeep === 'function') dwPagesKeep(); } catch (e) { /* v2.36: the Sketchbook page's first look in a save, quiet (63_draw.js) */ }
 }
 function msStickerAdd(add) {
   if (!S || !S.missions || !DD_PAGES.includes(MSB_PAGES[0])) return;

@@ -361,6 +361,7 @@ function ddPageTitle(i) {
     case 'msb1': case 'msb2': case 'msb3': return msPageTitle(DD_PAGES[i]); // v2.20 Badges (24c_badges.js)
     case 'nb1': case 'nb2': return nbPageTitle(DD_PAGES[i]); // v2.20 the notebook (24e_notebook.js)
     case 'pals': return hpPageTitle(); // v2.33 Helping paws (60_helps.js)
+    case 'draw': return dwPageTitle(); // v2.36 the Sketchbook page (63_draw.js)
     default: return tt('dd.pg_year', 'A year of paws');
   }
 }
@@ -385,7 +386,7 @@ function ddStLabel(k) {
     default: return k;
   }
 }
-// [id, page, art, label, test]. Art: 'i:name' an icon, 't:name' an item, 's:key' a Tokyo station stamp, 'c:n' a calendar, 'p:#colour' a paw stamp, 'h:k' a Helping paws sticker
+// [id, page, art, label, test]. Art: 'i:name' an icon, 't:name' an item, 's:key' a Tokyo station stamp, 'c:n' a calendar, 'p:#colour' a paw stamp, 'h:k' a Helping paws sticker, 'd:k' a Sketchbook sticker
 function ddStickerDefs() {
   if (DD.defs) return DD.defs;
   const L = [], c = (k) => (S.dd.cnt[k] || 0), v = (k) => !!S.dd.pv[k], add = (id, pg, a, label, test) => L.push({ id, pg, a, label, test });
@@ -418,6 +419,7 @@ function ddStickerDefs() {
   if (typeof nbStickerAdd === 'function') nbStickerAdd(add); // v2.20: the two Notebook pages (24e_notebook.js), a new player's only
   if (typeof hpStickerAdd === 'function') hpStickerAdd(add); // v2.33: the Helping paws page (60_helps.js), only while hpOn()
   if (typeof msStickerAdd === 'function') msStickerAdd(add); // v2.20: the three Badges pages (24c_badges.js), after the Fun Fair pages
+  if (typeof dwStickerAdd === 'function') dwStickerAdd(add); // v2.36: the Sketchbook page (63_draw.js), last in the book, only while dwOn()
   DD.defs = L; return L;
 }
 function ddStArt(a) {
@@ -427,6 +429,7 @@ function ddStArt(a) {
   if (t === 'c') return `<span class="dd-cal">${typeof fwCalIcon === 'function' ? fwCalIcon() : ICON('star')}<b>${tnum(+n)}</b></span>`;
   if (t === 'p') return typeof fwPawSVG === 'function' ? fwPawSVG(n) : ICON('pet');
   if (t === 'h') return typeof hpStArt === 'function' ? hpStArt(n) : ICON('heart'); // v2.33: the Helping paws stickers (60_helps.js)
+  if (t === 'd') return typeof dwStArt === 'function' ? dwStArt(n) : ICON('heart'); // v2.36: the Sketchbook stickers (63_draw.js)
   return iconOr(n, doodle('paw', 0, 2, 1.1));
 }
 // award every sticker whose test now holds; a full page gives its gift. quiet: no toasts (the caller names the sticker)
