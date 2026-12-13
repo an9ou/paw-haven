@@ -318,7 +318,7 @@ function hpBubblePlace() {
 function hpFrame() {
   HPV.raf = 0; if (!hpVisitOn() || !HPV.wish) return;
   const v = hpTheirs(), w = HPV.wish;
-  const key = [FRC.x.toFixed(1), FRC.y.toFixed(1), FRC.w.toFixed(1), innerWidth, innerHeight, document.fonts ? document.fonts.status : '', hpDone('wish'), w.k, w.a, I18N.lang].concat(v ? [v.x.toFixed(1), v.y.toFixed(1), v.k.toFixed(3), frPose(v), v.face, v.hidden ? 1 : 0] : []).join('|');
+  const key = [FRC.x.toFixed(1), FRC.y.toFixed(1), FRC.w.toFixed(1), innerWidth, innerHeight, document.fonts ? document.fonts.status : '', hpDone('wish'), w.k, w.a, I18N.lang, toastLive().map((e) => e.textContent).join('|')].concat(v ? [v.x.toFixed(1), v.y.toFixed(1), v.k.toFixed(3), frPose(v), v.face, v.hidden ? 1 : 0] : []).join('|'); // (with the toasts showing: a bubble that stepped out of a toast's way comes back when it goes, toastPlace)
   if (key !== HPV.at) { HPV.at = key; hpStripPlace(); hpBubblePlace(); if (isPhone() && toastLive().length) toastPlace(); } // overlap review S5: a toast showing stays clear of the bubble as it moves
   HPV.raf = requestAnimationFrame(hpFrame);
 }
