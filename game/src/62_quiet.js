@@ -361,7 +361,7 @@ function qtGroup(fresh) {
     };
     // a phone: the camera where the most dogs fit (the leader in view), then centred on the group when they all still fit there; nearest the leader's first.
     // A dog that could only lie behind a prop (or over a guest) counts as a lesser fit, then a dog off on its own: other cameras, rows and a
-    // curled-up pack are tried first (v2.35.3: at 390 x 844 one dog lay behind the dog house; v2.35.2 review: a Great Dane alone, 66 px away)
+    // curled-up pack are tried first (v2.35.2: at 390 x 844 one dog lay behind the dog house; the review: a Great Dane alone, 66 px away)
     const c1 = cam ? clamp(typeof phCamHome === 'number' ? phCamHome : LX, vb.width / 2, W - vb.width / 2) : 0; c = c1;
     const better = (h, o) => !o || h.n > o.n || (h.n === o.n && (h.hn < o.hn || (h.hn === o.hn && h.lone < o.lone))), done = () => g && g.n === order.length && !g.hn && !g.lone;
     for (const q of [1, 0.92, 0.85]) for (const mode of cam ? [0, 1, 2] : [0]) { if (done()) break; for (const f of cam ? [0, -0.22, 0.22, -0.4, 0.4] : [0]) {
@@ -388,7 +388,7 @@ function qtShow(fresh) {
   let L = $('#qtLayer'); if (L) L.remove();
   L = document.createElement('div'); L.id = 'qtLayer'; L.setAttribute('role', 'region'); L.setAttribute('aria-label', tt('qt.menu', 'Quiet time'));
   const phone = isPhone(), hint = phone && !QT.hint;
-  // v2.35.3 (V235.md 10c): the sign (.qt-card: the label, the digits, "Paused") at the top left, the moon button in its crayon ring at the top right
+  // v2.35.2 (V235.md 10c): the sign (.qt-card: the label, the digits, "Paused") at the top left, the moon button in its crayon ring at the top right
   L.innerHTML = `<div class="qt-top"><div class="qt-card"><span class="qt-signart" aria-hidden="true"></span><span class="qt-lbl">${esc(tt('qt.label', 'Quiet time · {n} min', { n: r.len }))}</span><div class="qt-dig" role="timer"></div><div class="qt-pz small"${r.pz ? '' : ' hidden'}>${esc(tt('qt.paused', 'Paused'))}</div><p class="qt-undim" aria-hidden="true">${esc(tt('qt.undim', 'Tap to brighten'))}</p></div>`
     + `<div class="qt-moon"><span class="qt-ring" aria-hidden="true"></span><button class="iconbtn qt-dimb" type="button" aria-label="${esc(tt('qt.dim', 'Dim the screen'))}" title="${esc(tt('qt.dim', 'Dim the screen'))}">${qtMoonSVG()}</button></div></div>`
     + (hint ? `<p class="qt-hint small">${esc(tt('qt.hint_lock', 'The music stops when the screen locks. The clock keeps going.'))}</p>` : '')

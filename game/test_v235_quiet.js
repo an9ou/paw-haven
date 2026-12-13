@@ -2,7 +2,7 @@
 //   W  the words (plain node): no pomodoro / streak / fail / quit / gave up in any qt.* or nw.v235.* string (the game file, the 12 language tables); no <text> in world Q
 //   A  migration: S.qt defaults, additive, S.v 1, bad runs become null; off (no prefs.qtTest): no tile, button, card, hold or news
 //   B  entry: the computer button (yard and house only), the Care card, the phone More tile (after Journal), the taps to a run, away from home, the tour, prefs
-//   C  running: the screen (v2.35.3: the sign at the top left, the ring round the moon, V235.md 10c) and the sleeping dogs, the hold (stats, clock, potty), everything due at once waits, the music place, Dim, the keys
+//   C  running: the screen (v2.35.2: the sign at the top left, the ring round the moon, V235.md 10c) and the sleeping dogs, the hold (stats, clock, potty), everything due at once waits, the music place, Dim, the keys
 //   D  the clock: a reload, a hidden tab, ended while closed, pause, paused an hour, a clock turned back, the forward-only Japan day
 //   E  the gift: 3 / 5 / 10 raw Bond, the day's cap, a stop at 12 minutes, under 5 minutes, the nap once, no coins, Energy 100, the minutes
 //   F  keepsakes: dream bubbles at 4 / 12 / 20 / 30 / 40 minutes, new ones capped, the Dream book, the Dream Jar ([art]), the diary line, a new month
@@ -16,7 +16,7 @@ const SHOTS = process.env.QT_SHOTS || null;
 const PREFS = { qtTest: true, ddTest: true };
 const BAD = /pomodoro|streak|fail|quit|give up|gave up|\blost\b|\bbroke|\bmissed\b|\bonly\b/i; // V235.md 0.1 (and 0.5)
 
-// v2.35.3 (V235.md 10c): the digits' ink (canvas metrics of the game's hand font) inside the sign's paper (4 px in from its box, 6 px at the
+// v2.35.2 (V235.md 10c): the digits' ink (canvas metrics of the game's hand font) inside the sign's paper (4 px in from its box, 6 px at the
 // bottom for the shadow), under the label, at least 40 px
 const QT_INK = () => {
   const L = document.getElementById('qtLayer'); if (!L) return null;
@@ -226,7 +226,7 @@ run('v235_quiet', async (t) => {
     ok(R.run && R.run.len === 25 && R.run.at === 'yard' && R.run.end - R.run.id === 25 * 60000 && R.run.pz === 0, 'the run in the save: { id, len, end, at, pz } ' + JSON.stringify(R.run));
     ok(await ev(() => document.getElementById('qtBtn').hidden || getComputedStyle(document.getElementById('hud')).display === 'none'), 'no way into a second run while one is on');
     const Sg = await ev(() => { const L = document.getElementById('qtLayer'), c = L.querySelector('.qt-card').getBoundingClientRect(), m = L.querySelector('.qt-moon').getBoundingClientRect(), a = L.querySelector('.qt-signart svg'); return { c: [c.left, c.top, c.right, c.bottom].map(Math.round), m: [m.left, m.top, m.right, m.bottom].map(Math.round), art: a && (a.getAttribute('data-qt') || (a.hasAttribute('data-qtfb') ? 'fallback' : '?')), vb: a && a.getAttribute('viewBox'), lblIn: L.querySelector('.qt-card').contains(L.querySelector('.qt-lbl')), digIn: L.querySelector('.qt-card').contains(L.querySelector('.qt-dig')), old: !!L.querySelector('.qt-card > .qt-ring'), w: innerWidth, h: innerHeight }; });
-    ok(Sg.art === 'sign' && Sg.vb === `0 0 ${Math.round((Sg.c[2] - Sg.c[0]) / 2) * 2} ${Math.round((Sg.c[3] - Sg.c[1]) / 2) * 2}` && Sg.lblIn && Sg.digIn && !Sg.old && Sg.c[0] < Sg.w / 4 && Sg.c[1] < 40 && Sg.c[3] < Sg.h / 3, 'v2.35.3 [art] the clock is the taped sign at the top left (the label and the digits on it, drawn at its own size), no ring card ' + JSON.stringify(Sg));
+    ok(Sg.art === 'sign' && Sg.vb === `0 0 ${Math.round((Sg.c[2] - Sg.c[0]) / 2) * 2} ${Math.round((Sg.c[3] - Sg.c[1]) / 2) * 2}` && Sg.lblIn && Sg.digIn && !Sg.old && Sg.c[0] < Sg.w / 4 && Sg.c[1] < 40 && Sg.c[3] < Sg.h / 3, 'v2.35.2 [art] the clock is the taped sign at the top left (the label and the digits on it, drawn at its own size), no ring card ' + JSON.stringify(Sg));
     ok(Sg.m[2] > Sg.w * 0.85 && Sg.m[1] < 40, 'the moon in its ring at the top right ' + JSON.stringify(Sg.m));
     const Mn0 = await ev(QT_MOON);
     ok(Mn0.ok && Mn0.art === 'moonring' && Mn0.inView && Mn0.p < 0.05, '[art] the crayon ring round the moon (empty at the start), centred on the 44 px moon button, taps pass through it ' + JSON.stringify(Mn0));
@@ -265,7 +265,7 @@ run('v235_quiet', async (t) => {
 
     sec('C. fix round 2 (computer): the digits on the sign, Tab stays on the screen, fully calm, no visitor, the way back from Dim');
     const Ik = await ev(QT_INK);
-    ok(Ik && Ik.ok, 'v2.35.3: the digits\' ink on the sign\'s paper, under the label, at least 40 px: ' + JSON.stringify(Ik));
+    ok(Ik && Ik.ok, 'v2.35.2: the digits\' ink on the sign\'s paper, under the label, at least 40 px: ' + JSON.stringify(Ik));
     const tabs = []; for (let i = 0; i < 5; i++) { await t.p.keyboard.press('Tab'); tabs.push(await ev(() => { const a = document.activeElement; return !!(a && a.closest && a.closest('#qtLayer')) ? a.className.split(' ').pop() : 'OUT:' + (a && (a.id || a.tagName)); })); }
     const Inert = await ev(() => ['view', 'hud', 'bar', 'dock'].filter((i) => document.getElementById(i).hasAttribute('inert')));
     ok(tabs.every((x) => !/^OUT/.test(x)) && new Set(tabs).size === 3 && Inert.length === 4, 'Tab goes round Moon, Pause and Wake up only; the scene, top bar, phone bar and dock are inert: ' + JSON.stringify([tabs, Inert]));
@@ -570,16 +570,23 @@ run('v235_quiet', async (t) => {
   }
 
   /* ---------------- G ---------------- */
-  sec("G. What's new: the 2.35 entry first, opened once");
+  sec("G. What's new: 2.35.2 (minor) first in the list, Quiet time leads the sheet for a player new to it, opened once; one who saw 2.35 gets the 2.35.2 page once");
   {
     await ev(() => { const P = window.__paw; P.nw.test(true); P.S.newsSeen = ''; });
-    ok(await ev(() => window.__paw.nw.list()[0] === '2.35' && window.__paw.nw.title('2.35') === 'Quiet time'), 'NEWS_V235 leads the list');
+    const L = await ev(() => { const P = window.__paw, l = P.nw.list(); return { l: l.slice(0, 3), t: P.nw.title('2.35'), t2: P.nw.title('2.35.2'), lines: P.nw.lines() }; });
+    ok(L.l[0] === '2.35.2' && L.l[1] === '2.35' && L.t === 'Quiet time' && L.t2 === 'Snug quiet time' && L.lines === 4, 'the list: 2.35.2 (minor) then NEWS_V235; a save that has seen nothing is led by Quiet time (4 lines) ' + JSON.stringify(L));
     ok(await t.until(() => !!document.querySelector('#modal .nw-pop') && /Quiet time/.test(document.querySelector('#modal .nw-pop').textContent), null, 9000), 'the sheet opens by itself with Quiet time');
-    const N = await ev(() => ({ li: [...document.querySelectorAll('#modal .nw-page.big .nw-tx')].map((x) => x.textContent), ic: [...document.querySelectorAll('#modal .nw-page.big .nw-ic')].every((x) => /<svg/.test(x.innerHTML)) }));
-    ok(N.li.length === 4 && /15, 25 or 50 minutes/.test(N.li[0]) && N.ic, 'four lines, each with its picture: ' + N.li.join(' | '));
+    const N = await ev(() => ({ lead: (document.querySelector('#modal .nw-page.big') || {}).textContent || '', li: [...document.querySelectorAll('#modal .nw-page.big .nw-tx')].map((x) => x.textContent), ic: [...document.querySelectorAll('#modal .nw-page.big .nw-ic')].every((x) => /<svg/.test(x.innerHTML)) }));
+    ok(N.li.length === 4 && /15, 25 or 50 minutes/.test(N.li[0]) && N.ic && !/Snug quiet time/.test(N.lead), 'Quiet time leads (a minor entry never leads the automatic sheet): four lines, each with its picture: ' + N.li.join(' | '));
     await shot('desk_news');
     await t.p.click('#modal #nwOk'); await t.modalGone(); await t.sleep(4500);
-    ok(await ev(() => document.getElementById('modal').hidden && window.__paw.S.newsSeen === '2.35'), 'opened once');
+    ok(await ev(() => document.getElementById('modal').hidden && window.__paw.S.newsSeen === '2.35.2'), 'opened once: everything up to 2.35.2 counts as seen');
+    await ev(() => { window.__paw.S.newsSeen = '2.35'; });
+    ok(await t.until(() => !!document.querySelector('#modal .nw-pop') && /Snug quiet time/.test(document.querySelector('#modal .nw-pop').textContent), null, 9000), 'a player who saw 2.35 gets the 2.35.2 page by itself');
+    const N2 = await ev(() => [...document.querySelectorAll('#modal .nw-page.big .nw-tx')].map((x) => x.textContent));
+    ok(N2.length === 3 && /snug group/.test(N2[0]), 'its three lines: ' + N2.join(' | '));
+    await t.p.click('#modal #nwOk'); await t.modalGone(); await t.sleep(4500);
+    ok(await ev(() => document.getElementById('modal').hidden && window.__paw.S.newsSeen === '2.35.2'), 'and only once');
     await ev(() => window.__paw.nw.test(false));
   }
   await t.ctx.close();
@@ -612,7 +619,7 @@ run('v235_quiet', async (t) => {
     const Ip = await ev(QT_INK); ok(Ip && Ip.ok && Ip.fs <= 46, 'phones: the digits\' ink on the sign\'s paper, 40 to 46 px: ' + JSON.stringify(Ip));
     const Mp = await ev(QT_MOON); ok(Mp && Mp.ok && Mp.inView, 'phones: the ring round the moon in view, the button 44 px in its middle ' + JSON.stringify(Mp));
     const Hn = await ev(() => { const h = document.querySelector('#qtLayer .qt-hint'), c = document.querySelector('#qtLayer .qt-card').getBoundingClientRect(); if (!h) return null; const r = h.getBoundingClientRect(), cs = getComputedStyle(h), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3; return { lines: Math.round(r.height / lh), bg: cs.backgroundColor, fs: parseFloat(cs.fontSize), under: r.top >= c.bottom - 1 && r.top - c.bottom <= 16, left: Math.abs(r.left - c.left) <= 12 }; });
-    ok(Hn && Hn.lines === 1 && Hn.fs >= 15 && /rgba\(0, 0, 0, 0\)|transparent/.test(Hn.bg) && Hn.under && Hn.left, 'v2.35.3: the note is one quiet line right under the sign (no card behind it) ' + JSON.stringify(Hn));
+    ok(Hn && Hn.lines === 1 && Hn.fs >= 15 && /rgba\(0, 0, 0, 0\)|transparent/.test(Hn.bg) && Hn.under && Hn.left, 'v2.35.2: the note is one quiet line right under the sign (no card behind it) ' + JSON.stringify(Hn));
     await shot('phone_run');
     await adv(5 * 60000); await ev(() => window.__paw.qt.step()); await t.sleep(400);
     const Mp1 = await ev(QT_MOON); ok(Mp1.ok && Mp.p < 0.05 && Mp1.p > Mp.p && Math.abs(Mp1.p - 0.2) < 0.02, 'the ring fills with the run: p ' + Mp.p + ' at the start, ' + Mp1.p + ' after 5 of 25 minutes ' + JSON.stringify(Mp1));
