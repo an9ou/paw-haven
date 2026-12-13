@@ -147,7 +147,10 @@ html[data-layout="phone"] .dw-ed{grid-template-columns:minmax(0,1fr) auto;grid-t
 html[data-layout="phone"] .dw-bprev{width:54px;justify-self:end}
 html[data-layout="phone"] .dw-side{width:100%;gap:6px}
 html[data-layout="phone"] .dw-chips{width:100%;flex-wrap:nowrap}
-html[data-layout="phone"] .dw-chip{flex:1 1 0;min-width:0}
+html[data-layout="phone"] .dw-chip{flex:1 1 0;min-width:0;padding-left:8px;padding-right:8px;gap:4px}
+/* final review 3: a chip's word never breaks inside itself on a phone (ja showed バン/ダナ, th ผ้าพัน/คอ once the little bandana took the end of the row) */
+html[data-layout="phone"] .dw-chip .dw-cl{white-space:nowrap;word-break:keep-all;min-width:0}
+html[data-layout="phone"] .dw-chip .dw-bic{width:22px;height:22px}
 html[data-layout="phone"] .dw-crayons,html[data-layout="phone"] .dw-stamps{grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}
 html[data-layout="phone"] .dw-stamps{grid-template-columns:repeat(5,minmax(0,1fr))}
 html[data-layout="phone"] .dw-cr{min-height:58px}

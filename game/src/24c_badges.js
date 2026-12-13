@@ -160,7 +160,7 @@ function msPagesSync() {
   try { if (typeof ffPagesSync === 'function') ffPagesSync(); } catch (e) { /* the fair is not ready */ }
   try { if (typeof nbPagesSync === 'function') nbPagesSync(); } catch (e) { /* part E: the two Notebook pages, before the Badges pages */ }
   try { if (typeof hpPagesSync === 'function') hpPagesSync(); } catch (e) { /* v2.33: the Helping paws page, before the Badges pages (60_helps.js) */ }
-  const want = ms2Ok() && Array.isArray(S.dogs) && S.dogs.length > 0, i0 = DD_PAGES.indexOf(MSB_PAGES[0]), end = DD_PAGES.length - MSB_PAGES.length;
+  const want = ms2Ok() && Array.isArray(S.dogs) && S.dogs.length > 0, i0 = DD_PAGES.indexOf(MSB_PAGES[0]), end = DD_PAGES.length - MSB_PAGES.length - (DD_PAGES[DD_PAGES.length - 1] === 'draw' ? 1 : 0); // v2.36: the Sketchbook page ('draw', 63_draw.js) stays last of all, after the Badges pages
   const old = MSB.order || DD_PAGES.slice();
   if (!want && i0 >= 0) DD_PAGES.splice(i0, MSB_PAGES.length);
   else if (want && i0 !== end) { if (i0 >= 0) DD_PAGES.splice(i0, MSB_PAGES.length); DD_PAGES.push(...MSB_PAGES); }

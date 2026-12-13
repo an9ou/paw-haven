@@ -10,7 +10,7 @@
 //   3. v2.34 Nice City, the crowded yard (owner, 2 Dec 2026): all 42 out draws every yard decoration at 90% about its foot, its saved spot unchanged;
 //      a normal yard (20, the six Nice City ones) at full size; one by one the size changes once; four put away, back to full size, still 60% in
 //      sight; a friend's visit to a yard with 42 out draws the same 90% at the same spots
-//   4. v2.36 the Doodle Flag (V236.md 18.5, the week-long playtest): given into a near-empty and a full yard at 390x844 and 1280x720, it lands where it
+//   4. v2.36 the Doodle Flag (V236.md 18.5, 20; the week-long playtest and the final review): given into a near-empty and a full yard at 390x844 and 1280x720, it lands where it
 //      covers no other yard thing, the dog house, the mailbox, the bowl or a place button (or waits put away in a full yard, still owned), and no
 //      decoration moves for it; a flag an older build put over two things steps off them (or waits) on the next yard visit; a waiting flag comes back
 //      out when things are put away; a friend's yard view leaves out a flag that stands over another of their things
@@ -275,6 +275,67 @@ run('yard_spacing', async (t) => {
     await t.newGame({ prefs: DWP, map215: true, ground: true });
     const k = await ev(() => ({ over: window.__paw.dw.frKeep([{ n: 'Felt Palm Tree', x: 380, y: 420 }, { n: 'Doodle Flag', x: 380, y: 410 }]), clear: window.__paw.dw.frKeep([{ n: 'Felt Palm Tree', x: 700, y: 420 }, { n: 'Doodle Flag', x: 292, y: 494 }]) }));
     ok(k.over.join() === 'Felt Palm Tree' && k.clear.join() === 'Felt Palm Tree,Doodle Flag', "a friend's yard view leaves out a flag over another of their things, and draws one on clear grass: " + JSON.stringify(k));
+    await t.ctx.close();
+  }
+  // v2.36 final review 1 and 8d: in yards of 5 to 30 things, each put out by the game's own picker (seeded, the same every run), the gifted flag is out,
+  // its drawn box on no thing by more than 15% (a placed flag's DW_COVER), its drawn ink on no thing's ink by more than 4%, every thing still 60% in sight,
+  // and a friend's view keeps it (final review 2: one shared test). It may wait only where the yard's own picker has no clear spot for a thing its size
+  // either (a truly full yard); with 28 things or fewer it is out in every one
+  sec('4b. the Doodle Flag comes out in every seeded yard of 5 to 30 things');
+  const SEEDED = (all, k, seed) => { let s = seed; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; return all.slice().sort(() => rnd() - 0.5).slice(0, k); };
+  const SEEDS = Array.from({ length: 30 }, (_, i) => i + 1), KOF = (seed) => 5 + (seed * 7) % 26;
+  {
+    await t.newGame({ prefs: DWP, map215: true, ground: true }, { coins: 5000 });
+    const rows = await ev(([D42, seeds, SEEDED, KOF]) => {
+      const P = window.__paw, S = P.S, pick = new Function('return ' + SEEDED)(), kof = new Function('return ' + KOF)(), out = [];
+      const ov = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1])), fr = (a, b) => ov(a, b) / Math.min(a[2] * a[3], b[2] * b[3]);
+      seeds.forEach((seed) => {
+        const k = kof(seed), ns = pick(D42, k, seed);
+        S.decor = {}; S.inv.clothes = S.inv.clothes.filter((x) => x !== 'Doodle Bandana'); S.dw.gift = '';
+        ns.forEach((n) => { S.decor[n] = { got: '2026-11-20', out: false }; }); ns.forEach((n) => { S.decor[n].at = P.ho.freeSpot(n); S.decor[n].out = true; });
+        P.dw.give(); const f = S.decor['Doodle Flag'], r = { seed, k, out: !!f.out, box: 0, ink: 0, seen: 1, friend: false, full: false };
+        if (!f.out) { const p = P.ho.freeSpot('Doodle Flag'), was = f.at; f.at = p; f.out = true; const fb = P.ho.drawBox('Doodle Flag'); r.full = P.ho.keep('yard', 'Doodle Flag').some((q) => ov(fb, q) > 0); f.out = false; if (was) f.at = was; else delete f.at; } // the yard's own picker: no clear spot either (drawn at the size it would have out)
+        if (f.out) {
+          const fb = P.ho.drawBox('Doodle Flag'), sn = P.ho.seen('yard'), fi = (sn.find((o) => o.n === 'Doodle Flag') || {}).box;
+          ns.forEach((n) => { r.box = Math.max(r.box, fr(fb, P.ho.drawBox(n))); });
+          sn.forEach((o) => { if (o.n !== 'Doodle Flag') { r.seen = Math.min(r.seen, o.f); if (fi) r.ink = Math.max(r.ink, fr(fi, o.box)); } });
+          r.friend = P.dw.frKeep(Object.keys(S.decor).filter((n) => S.decor[n].out).map((n) => ({ n, x: S.decor[n].at[0], y: S.decor[n].at[1] }))).includes('Doodle Flag');
+        }
+        out.push(r);
+      });
+      return out;
+    }, [D42, SEEDS, SEEDED.toString(), KOF.toString()]);
+    const bad = rows.filter((r) => (r.out ? r.box > 0.15 + 1e-6 || r.ink > 0.045 || r.seen < 0.6 - 1e-6 || !r.friend : !r.full || r.k <= 28));
+    const by = (lo, hi) => { const l = rows.filter((r) => r.k >= lo && r.k <= hi); return l.filter((r) => r.out).length + '/' + l.length; };
+    ok(rows.length === SEEDS.length && !bad.length, `${rows.length} seeded yards: the flag is out in 5-15 things ${by(5, 15)}, 16-21 ${by(16, 21)}, 22-28 ${by(22, 28)}, 29-30 ${by(29, 30)} (waiting only where the yard's own picker has no clear spot either), on no thing (boxes at most ${Math.max(...rows.map((r) => r.box)).toFixed(3)}, ink at most ${Math.max(...rows.map((r) => r.ink)).toFixed(3)}), everything at least ${Math.min(...rows.map((r) => r.seen)).toFixed(3)} in sight, and a friend's view keeps it` + (bad.length ? ': ' + JSON.stringify(bad.slice(0, 4)) : ''));
+    await t.ctx.close();
+  }
+  // final review 8c: the friend view on spots dwFlagSpot really gives in filled yards (10, 20 and 30 things), drawn: the owner's yard and a friend's view of it
+  // both show the flag over nothing
+  sec('4c. a friend sees the flag where the owner sees it, in filled yards, phone and desktop');
+  for (const [sz, dev] of SIZES.filter(([k]) => k === 's390' || k === 's1280')) {
+    const { mockInit } = require('./fr_mock'); const FID = 'sunnybiscuitxxxxxxxxxx';
+    await t.mk({ device: dev, prefs: Object.assign({ frTest: true }, DWP), map215: true, ground: true });
+    await t.ctx.addInitScript(mockInit, {});
+    await t.p.goto(URL); await t.p.waitForSelector('#tNew, #tContinue, #tGuest, #tPlay');
+    if (await t.p.locator('#tGuest').count()) { await t.p.click('#tGuest'); await t.p.waitForSelector('#tNew'); }
+    await t.adopt({}); await t.patch({ bond: { level: 7, pts: 1450 }, coins: 5000 }); await t.calm();
+    await t.until(() => !!(window.__paw && window.__paw.fr && window.__frSrv && window.__paw.dw), null, 8000);
+    for (const seed of [5, 15, 25]) {
+      const names = await ev(([D42, k, seed, SEEDED]) => new Function('return ' + SEEDED)()(D42, k, seed), [D42, 5 + (seed * 7) % 30, seed, SEEDED.toString()]);
+      await putOut(names, 'buy'); await ev(() => { const S = window.__paw.S; S.inv.clothes = S.inv.clothes.filter((x) => x !== 'Doodle Bandana'); S.dw.gift = ''; window.__paw.dw.give(); window.__paw.saveNow(); });
+      await toYard();
+      const F = await ev(() => { const r = window.__paw.S.decor['Doodle Flag']; return { out: !!r.out, at: r.at }; }), m = await ev(FLAGM);
+      await shot(`${sz}_flag_${names.length}`);
+      const snap = await ev(() => window.__paw.fr.yard());
+      await ev(([fid, y]) => { const s = window.__frSrv; s.yardOf[fid] = y; s.friends = [{ fid, name: [0, 0], dogs: y.dogs, seen: 'today', sent: { pet: false, note: false, gift: false, walk: false } }]; const S = window.__paw.S; if (S.fr && S.fr.yards) S.fr.yards = {}; }, [FID, snap]);
+      await ev((f) => window.__paw.fr.visit(f), FID);
+      await t.until(() => window.__paw.mode === 'fryard' && !!document.querySelector('#view #frDecorG .fr-decor'), null, 8000); await t.sleep(400);
+      const fv = await ev(() => { const g = document.querySelector('#view #frDecorG [data-frdecor="Doodle Flag"]'); if (!g) return { drawn: false }; const r = g.querySelector('svg'); return { drawn: true, x: +r.getAttribute('x'), y: +r.getAttribute('y') }; });
+      ok(F.out && m.drawn && !m.on.length && fv.drawn, `${sz} ${names.length} things: the flag is out at ${JSON.stringify(F.at)} over nothing, and a friend's view draws it too` + (m.on && m.on.length ? ': on ' + m.on.join(', ') : '') + (fv.drawn ? '' : ' (missing in the friend view)'));
+      await shot(`${sz}_friend_flag_${names.length}`);
+      await ev(() => window.__paw.go('yard')); await t.untilMode('yard');
+    }
     await t.ctx.close();
   }
 }, { timeout: 1200000 });
