@@ -687,11 +687,12 @@ function hoShopItems(kind) {
 }
 
 /* ---------------- events, watchdog, test hook ---------------- */
-on('game:ready', () => { HO.uses = {}; HO.pl = null; hoSync(); hoTidyOnce('yard'); });
+on('game:ready', () => { HO.uses = {}; HO.pl = null; hoSync(); if (typeof dwFlagSettle === 'function') dwFlagSettle(); hoTidyOnce('yard'); }); // v2.36: the Doodle Flag steps off another thing first, so nothing else moves for it
 on('decor:new', (o) => { const n = o && o.name; if (hoGiftSpot(n) && cur.mode === 'yard' && S.place === hoRoomOf(n)) hoRoomRedraw(); });
 on('dog:added', () => setTimeout(hoSync, 0));
 on('yard:enter', () => {
   hoSync(); HO.lit = isNight();
+  if (S.place === 'yard' && typeof dwFlagSettle === 'function') dwFlagSettle(); // v2.36 (63_draw.js): before the tidy, so only the flag ever moves for the flag
   if ((S.place === 'yard' || S.place === 'house') && hoTidyOnce(S.place).length) hoRoomRedraw(); // v2.33 fix (overlap review S3)
   if (S.place !== 'house') HO.uses = {}; else Object.keys(HO.uses).forEach((id) => { if (id === S.activeId || !dogById(id)) { const n = HO.uses[id].name; delete HO.uses[id]; hoFurnRefresh(n); } }); // (the room is drawn already: put the piece back to empty)
   hoZzzSync(); fbPackNapFit(); if (S.place === 'house') hoFrontSync();

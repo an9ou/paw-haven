@@ -935,6 +935,7 @@ function frDecorArt(n) {
 // v2.34: a crowded yard (28_home.js hoCrowdS) draws every decoration at 90% as its owner sees it, from the same list (the snapshot holds 40 at most:
 // 40 or more is crowded either way)
 function frDecorSVG(list) {
+  if (typeof dwFrDecorKeep === 'function') list = dwFrDecorKeep(list); // v2.36: a Doodle Flag over another of their things stays out of the view
   const s = typeof hoCrowdS === 'function' ? hoCrowdS(list.map((d) => d.n)) : 1;
   const rows = list.map((d, i) => { const at = HM_DECOR[d.n].at; return { d, i, w: at[2], h: at[3], l: hoLayer(d.n) }; });
   rows.sort((a, b) => a.l - b.l || (a.l === 2 ? a.d.y + a.h - (b.d.y + b.h) : 0) || a.i - b.i); // wall, flat, then by the bottom edge (hoOrder)
