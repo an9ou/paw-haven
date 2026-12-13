@@ -347,7 +347,7 @@ function nwPic(e) {
 function nwEntryHTML(e, big) {
   const border = `<svg class="fw-border nw-border" viewBox="0 0 300 40" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${[24, 84, 150, 216, 276].map((x, i) => fwDoodle(i === 2 ? 'paw' : e.d || 'paw', x, 20, i === 2 ? 0.8 : 1, i % 2 ? 12 : -10)).join('')}</svg>`;
   const li = e.items.map((x) => `<li><span class="nw-ic" aria-hidden="true">${nwSafe(x.ic)}</span><span class="nw-tx">${esc(x.tx())}</span></li>`).join('');
-  return `<section class="fw-page nw-page${big ? ' big' : ''}" style="--fwc:${e.c || 'var(--paper)'}" aria-label="${esc(e.title())}">${big ? border : ''}<div class="nw-head">${big ? nwPic(e) : ''}<div><h3>${esc(e.title())}</h3><p class="small nw-ver">${esc(tt('nw.version', 'Version {v} · {date}', { v: e.id, date: nwDate(e.date) }))}</p></div></div><ul class="nw-list">${li}</ul>${big && e.go ? `<p class="nw-gorow"><button class="btn yes nw-go" type="button" data-nwgo="${esc(e.id)}">${esc(e.go.label())}</button></p>` : ''}</section>`; // v2.36: an entry's button (go)
+  return `<section class="fw-page nw-page${big ? ' big' : ''}" style="--fwc:${e.c || 'var(--paper)'}" aria-label="${esc(e.title())}">${big ? border : ''}<div class="nw-head">${big ? nwPic(e) : ''}<div><h3>${esc(e.title())}</h3><p class="small nw-ver">${esc(tt('nw.version', 'Version {v} · {date}', { v: e.id, date: nwDate(e.date) }))}</p></div></div><ul class="nw-list">${li}</ul></section>`;
 }
 // the sheet: the newest entry; "See all updates" swaps in every entry, newest first
 // the first page: the newest entry and every entry sharing its date (16 Nov: v2.26-v2.29 open together on 18 Nov, so all four are seen, newest first)
@@ -364,7 +364,9 @@ function nwOpen(auto) {
   const draw = (all) => {
     const body = all ? `<div class="nw-sheet nw-all">${NEWS.map((e) => nwEntryHTML(e, false)).join('')}</div>`
       : `<div class="nw-sheet">${nwTop(lead).map((e, i) => nwEntryHTML(e, i === 0)).join('')}${NEWS.length ? `<button class="btn nw-more" type="button" id="nwAll">${esc(tt('nw.see_all', 'See all updates'))}</button>` : ''}</div>`;
-    const p = openModal(esc(tt('nw.title', "What's new in town")), body, { cls: 'fw-calpop nw-pop', foot: `<button class="btn yes big nw-ok" id="nwOk">${esc(tt('nw.ok', 'OK!'))}</button>` });
+    // v2.36: the lead entry's own button (go) sits in the footer next to OK!, never under the list's fade on a phone (phone review 12)
+    const g = !all && nwTop(lead)[0], go = g && g.go ? `<button class="btn yes nw-go" type="button" data-nwgo="${esc(g.id)}">${esc(g.go.label())}</button>` : '';
+    const p = openModal(esc(tt('nw.title', "What's new in town")), body, { cls: 'fw-calpop nw-pop' + (go ? ' nw-hasgo' : ''), foot: `${go}<button class="btn ${go ? '' : 'yes '}big nw-ok" id="nwOk"${go ? ' autofocus' : ''}>${esc(tt('nw.ok', 'OK!'))}</button>` });
     $('#nwOk', p).onclick = () => { SFX.click(); closeModal(); };
     const a = $('#nwAll', p); if (a) a.onclick = () => { SFX.click(); draw(true); };
     p.querySelectorAll('[data-nwgo]').forEach((b) => { b.onclick = () => { const e = NEWS.find((x) => x.id === b.dataset.nwgo); SFX.click(); closeModal(); if (e && e.go) setTimeout(() => e.go.run(), 60); }; });

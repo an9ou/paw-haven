@@ -198,6 +198,19 @@ function shRedraw(p) {
     if (rec.o.dw && !rec.dwSh && typeof dwShareCount === 'function') { rec.dwSh = true; dwShareCount(); } // v2.36: S.dw.sh, once a sheet has made its picture
   }).catch((e) => { SH.err = String((e && e.message) || e); if (box) box.classList.remove('sh-busy'); });
 }
+// v2.36 phone review 2, 7: the sheet never scrolls while it can help it: the preview gives up height (keeping its shape) so the switches, the
+// privacy note and Share stay in view in every language (a Japanese title on two lines, a long German note)
+function shFit(p) {
+  p = p || $('#modal .panel.sh-pop'); if (!p || !p.isConnected) return;
+  const box = $('.sh-prev', p), body = $('.panel-body', p); if (!box || !body) return;
+  box.style.height = '';
+  for (let k = 0; k < 4; k++) {
+    const over = body.scrollHeight - body.clientHeight, h = box.offsetHeight; if (over <= 1 || !h) break;
+    const nh = Math.max(150, h - over - 2); if (nh >= h - 0.5) break;
+    box.style.height = Math.floor(nh) + 'px';
+  }
+}
+window.addEventListener('resize', () => { try { shFit(); } catch (e) { /* closed */ } });
 function shareDog(opts) {
   if (!S || !S.dog || ['title', 'adopt'].includes(cur.mode)) return null;
   const o = Object.assign({ from: 'menu' }, opts || {}), d = shDog(o); if (!d) return null;
@@ -222,10 +235,10 @@ function shareDog(opts) {
       if ((how === 'share' || how === 'download') && S.st) { S.st.pc = (S.st.pc || 0) + 1; markDirty(); } // the v2.28 postcard count (S.st.pc) counts the shared pictures too
       if (how === 'download') toast(tt('sh.saved', 'Picture saved. Look in your downloads.'), 'good');
       else if (how === 'share') SFX.boop(760);
-      else if (how === 'hold') { const n = $('.sh-note', p); if (n) { n.textContent = tt('sh.hold', 'Press and hold the picture to save it.'); n.classList.add('sh-hold'); } }
+      else if (how === 'hold') { const n = $('.sh-note', p); if (n) { n.textContent = tt('sh.hold', 'Press and hold the picture to save it.'); n.classList.add('sh-hold'); shFit(p); } }
     } finally { SH.busy = false; }
   };
-  shRedraw(p);
+  shRedraw(p); shFit(p); setTimeout(() => shFit(p), 350); // again once the pop-in and the fonts have settled
   return p;
 }
 

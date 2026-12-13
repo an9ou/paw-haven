@@ -188,6 +188,7 @@ function pmBind(p) {
 function pmSay(box, code, good) {
   const m = $('#pmMsg', box); if (!m) return; m.textContent = code ? pmErrText(code) : ''; m.dataset.kind = good ? 'good' : code ? 'err' : '';
   const rl = $('.pm-relog', box); if (rl) rl.hidden = code !== 'no_session'; // an expired login: a Log in button right under the line
+  const nt = $('.pm-note', box); if (nt) nt.hidden = false; // v2.36: a drawing code hid it (63_draw.js dwPromoCatch); a gift code shows it again
 }
 // the Worker's key for a typed code (promoNorm in cloudflare/worker.js): upper case, no spaces, dashes, dots or underscores, full-width as plain
 const pmKey = (c) => (typeof c === 'string' ? c.normalize('NFKC').toUpperCase().replace(/[\s\-_.‐-―−ー・－]/g, '') : '');
