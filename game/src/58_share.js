@@ -162,7 +162,7 @@ function shSVG(o) {
 }
 async function shDraw(o) {
   const fw = typeof phFonts === 'function' ? phFonts() : null; if (fw) await fw;
-  try { if (document.fonts && document.fonts.load) await Promise.race([Promise.all(['700 30px Caveat', '400 15px "Patrick Hand"'].concat(o.dw ? ["700 29px 'DD Code'"] : []).map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 1500))]); } catch (e) { /* measure with what is there */ }
+  try { if (document.fonts && document.fonts.load) await Promise.race([Promise.all(['700 30px Caveat', '400 15px "Patrick Hand"'].concat(o.dw ? ["700 29px 'DD Code'", "400 26px Caveat", "400 26px 'DD Local'"] : []).map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 1500))]); } catch (e) { /* measure with what is there */ }
   const svg = shSVG(o); if (!svg) return null;
   const sz = SH_SIZES[o.size === 'story' ? 'story' : 'feed'], im = await phLoad(phDataURL(svg));
   const cv = document.createElement('canvas'); cv.width = sz.w; cv.height = sz.h;

@@ -257,12 +257,25 @@ function dwCanOpen() {
   return true;
 }
 // the blank bandana and flag (Gerald's letter, a link code, or the first visit to the Sketchbook by any other way): free, once
-// where a new flag goes: the catalogue spot while no yard thing and no fixed part of the yard (the bowl, the mailbox, the veggie patch, the buttons) is on it,
-// else the clear spot nearest to it (hoFreeSpot, near). A flag a player has placed keeps its place (only a flag with no spot comes here)
+// where a new flag goes (phone review: every phone's first home view): the catalogue spot while no yard thing and no fixed part of the yard (the bowl, the
+// mailbox, the veggie patch, the buttons, a festival prop) is on it; else the clear spot nearest to it inside what every phone shows at first (world x
+// DW_FIRST: 390 to 430 wide phones show x 79-591, 360 x 640 shows 0-700), off the pack dogs' spots and the visitor's, and at most the knob's corner on the
+// dog's tap box at rest; in a full yard, the nearest spot in that view off the yard's things, its fixed parts and the dog; else the yard's own free spot nearest to it (hoFreeSpot, near). A flag a player has placed keeps its place (only a flag with no spot comes here)
+const DW_FIRST = [100, 570];
 function dwFlagSpot() {
-  const h = HM_DECOR[DW_FLAG].at, box = h.slice(0, 4);
-  const clear = !hoOutIn('yard').some((n) => n !== DW_FLAG && hoHit(hoBox(n), box)) && !hoKeepBoxes('yard', DW_FLAG, true, true).some((b) => hoHit(b, box));
-  return clear ? h.slice(0, 2) : hoFreeSpot(DW_FLAG, null, true);
+  const h = HM_DECOR[DW_FLAG].at, [w, ht] = [h[2], h[3]], z = HO_ZONES.yard.floor;
+  const items = hoOutIn('yard').filter((n) => n !== DW_FLAG).map(hoBox), hard = hoKeepBoxes('yard', DW_FLAG, true, true), soft = hoKeepBoxes('yard', DW_FLAG, true).filter((b) => b !== HO_DOG_REST);
+  const over = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
+  const clear = (x, y, strict) => { const box = [x, y, w, ht]; return !items.some((b) => hoHit(b, box)) && !hard.some((b) => hoHit(b, box)) && over(box, HO_DOG_REST) <= 700 && (!strict || !soft.some((b) => hoHit(b, box))); };
+  if (clear(h[0], h[1], false)) return h.slice(0, 2);
+  for (const strict of [true, false]) { // a full yard: off the yard's things and fixed parts, still in the first view
+    let best = null;
+    for (let y = z.y0 - ht; y <= z.y1 - ht; y += 6) for (let x = DW_FIRST[0]; x <= DW_FIRST[1] - w; x += 6) {
+      if (!clear(x, y, strict)) continue; const d = Math.abs(x - h[0]) + 2 * Math.abs(y - h[1]); if (!best || d < best.d) best = { p: [x, y], d };
+    }
+    if (best) return best.p;
+  }
+  return hoFreeSpot(DW_FLAG, null, true);
 }
 function dwGiveBlanks() {
   if (!S) return false; dwS(); let got = false;
@@ -636,7 +649,7 @@ function dwShareParts(o, d, W) {
   const cx0 = big ? (W - cw) / 2 : L.cardX, cy0 = story ? L.cardY : L.cardB - ch, mid = cx0 + cw / 2, gx = cx0 + (cw - g) / 2, gy = cy0 + top;
   let fs = 29; const wMax = Math.max(...lines.map((t) => frTextW(t, 29, FR_CODE_FONT, 700))); if (wMax > cw - 36) fs = Math.max(18, (29 * (cw - 36)) / wMax);
   const codeTx = showCode ? lines.map((t, k) => `<text x="${f1(mid)}" y="${f1(gy + g + 44 + k * 36)}" text-anchor="middle" font-size="${f1(fs)}" font-weight="700" fill="${INKG}" style="font-family:${FR_CODE_FONT}">${esc(t)}</text>`).join('')
-    + frPosterLine([[tt('dw.pic_type', 'Type this code in Doodle Doggo'), FR_FONT]], mid, gy + g + 44 + (lines.length - 1) * 36 + 44, 26, cw - 36, { col: '#8A7468', weight: 400 }) : '';
+    + dwTypeLine(tt('dw.pic_type', 'Type this code in Doodle Doggo'), mid, gy + g + 44 + (lines.length - 1) * 36 + 44, cw - 44) : '';
   const card = `<g class="dw-card" transform="rotate(3.5 ${f1(mid)} ${f1(cy0 + ch / 2)})"><path d="${shWob(cx0, cy0, cw, ch, 10, 9, 4)}" fill="#FFFBF3"/><path d="${shWob(cx0, cy0, cw, ch, 10, 9, 4)}" fill="none" stroke="${INKG}" stroke-width="3.4" stroke-linejoin="round"/>`
     + place(dwSVG(pg.c, g, { gridOp: 0.12 }), gx, gy, g, g) + codeTx + shTape(mid, cy0 - 4, -4, '#F9D0D9') + '</g>';
   const name = o.name && d.name ? String(d.name) : '', breed = tbreed(d.key);
@@ -644,6 +657,17 @@ function dwShareParts(o, d, W) {
     : (name ? tt('dw.pic_mine_n', 'I drew this for {name}!', { name }) : tt('dw.pic_mine', 'I drew this for my {breed}!', { breed }));
   const lineY = story ? cy0 + ch + 66 : L.line, wearY = story ? lineY + 54 : L.wear, chipY = story ? Math.min(1884, wearY + 58) : L.chip;
   return { ex: pg.c, win: story ? L.win : null, card, pic, lineY, wearY, chipY, code };
+}
+// the card's small line under the code (phone review: "Doodle Doggo" in the hand face next to Japanese, Chinese or Korean text overlapped when the
+// line was squeezed with textLength, or ran to the card's edge when the CJK part was measured in the wrong face). Each run is measured in the face
+// that draws it (Latin letters in Caveat, the rest in the language's own face), with 6% to spare, and the size goes down until it fits (no squeeze);
+// a thin space keeps a Latin word off the CJK letter after it
+const DW_LATIN = /[\u0000-\u024F\u2000-\u206F]+|[^\u0000-\u024F\u2000-\u206F]+/g;
+function dwTypeW(t, fs) { return (String(t).match(DW_LATIN) || []).reduce((n, r) => n + frTextW(r, fs, /^[\u0000-\u024F\u2000-\u206F]/.test(r) ? "'Caveat',cursive" : "'DD Local Title','DD Local',sans-serif", 400), 0) * 1.06; }
+function dwTypeLine(t, cx, y, max) {
+  t = String(t).replace(/([A-Za-z])(?=[^\u0000-\u024F\u2000-\u206F\s])/g, '$1\u2009'); // the hand face's last letter leans over into the next glyph: a thin space after it
+  let fs = 26; const w = dwTypeW(t, fs); if (w > max) fs = Math.max(12, (fs * max) / w);
+  return `<text xml:space="preserve" x="${f1(cx)}" y="${f1(y)}" text-anchor="middle" font-size="${f1(fs)}" font-weight="400" fill="#8A7468" style="font-family:${FR_FONT}">${esc(t)}</text>`;
 }
 // what the dog wears and the yard while a picture with a page is drawn: the flag shows the page when it flies it
 function dwShareCount() { const D0 = dwS(); if (D0) { D0.sh = Math.min(DW_MAXN, D0.sh + 1); markDirty(); } }

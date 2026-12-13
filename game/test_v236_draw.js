@@ -39,7 +39,7 @@ function wordsNode() {
   out.coins = /addCoins|coinFly|juiceFly|\.coins\b/.test(src);
   out.route = /clApi|frApi|dcApi|fetch\(|XMLHttpRequest|sendBeacon/.test(src);
   const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-  out.text = /<text\b/.test(code.replace(/function dwShareParts[\s\S]*?\n}\n/, '')); // the icons and drawings hold no <text> (only the share picture's card writes the code)
+  out.text = /<text\b/.test(code.replace(/function dwShareParts[\s\S]*?\n}\n/, '').replace(/function dwTypeLine[\s\S]*?\n}\n/, '')); // the icons and drawings hold no <text> (only the share picture's card writes the code)
   out.names = /nintendo|pok[eé]mon|animal crossing|mojang|minecraft|sanrio/i.test(src + css + rd('docs/design/draw-your-own.md') + rd('V236.md'));
   const core = rd('game/src/00_core.js'), m = core.indexOf('function migrate(s)'), body = core.slice(m, core.indexOf('\n}\n', m));
   const iClean = body.indexOf('dwClean(s)'), iNums = body.indexOf('saveNumsSafe(s)'), iLink = body.indexOf('linkDogs(s)'), iInv = body.indexOf('if (!s.inv) return s;');
@@ -306,6 +306,7 @@ run('v236_draw', async (t) => {
   ok(await t.until(() => (window.__paw.S.mail || []).some((m) => m.id === 'dw_crayons'), null, 9000), 'on the 2nd day played Gerald\'s crayon letter arrives at a calm yard');
   const D1 = await ev(() => { const S = window.__paw.S; return { band: S.inv.clothes.includes('Doodle Bandana'), flag: S.decor['Doodle Flag'], gift: S.dw.gift }; });
   ok(D1.band && D1.flag && D1.flag.out && Array.isArray(D1.flag.at) && /^\d{4}-\d{2}-\d{2}$/.test(D1.gift), 'the letter gives the blank Doodle Bandana and the Doodle Flag (out, placed)');
+  ok(JSON.stringify(D1.flag.at) === '[292,494]', 'art review (V236.md 16.5): in a clear yard the flag lands on its catalogue spot, open lawn at the front: ' + JSON.stringify(D1.flag.at));
   await closeAll(); await t.p.click('[data-act=wardrobe]');
   ok(await t.until(() => !!document.querySelector('#modal .wd-pop'), null, 3000), 'the Wardrobe opens');
   await ev(() => { const b = document.querySelector('#modal [data-wt="neck"]'); if (b) b.click(); });
@@ -340,6 +341,19 @@ run('v236_draw', async (t) => {
   const F1 = await ev(() => { const g = document.querySelector('#decorG [data-decor="Doodle Flag"]'); return { cells: window.__paw.dw.flagCells(), h: g ? g.innerHTML : '' }; });
   ok(F0.cells === HEART && F1.cells === D3.stripes && F0.html > 0 && F0.h !== F1.h, 'the flag in the yard shows S.dw.flag\'s page, and another page when it flies another');
   ok(await ev(() => { const P = window.__paw; P.S.dw.flag = -1; return P.dw.flagCells() === null; }), 'no page on the flag: the plain flag');
+  // art review (V236.md 16.1, 16.2): the look by the page's outer ring, and a drawing reads the same way round when the dog faces left
+  const DA = await ev((HEART) => {
+    const A = window.PawArt, L = (c) => { const l = A.dwLook ? A.dwLook(c) : null; return l ? l.k + (l.k === 'plain' ? '' : ':' + l.bg) : 'none'; };
+    const pages = { heart: HEART, face: '3333333333333333337337333373373331333313373333733377773333333333', stripes: '2222222233333333444444445555555566666666111111112222222233333333', checker: '6600660066006600006600660066006666006600660066000066006600660066', card: '01234567'.repeat(8), blank: '0'.repeat(64) };
+    const looks = {}; Object.keys(pages).forEach((k) => { looks[k] = L(pages[k]); });
+    const arrow = '0000000000002000000022002222222022222220000022000000200000000000', rev = (c) => c.match(/.{8}/g).map((r) => r.split('').reverse().join('')).join('');
+    const fills = (svg) => (svg.match(/<path d="[^"]*" fill="#(?:E8322B|F47C9C|FFD84A|3FA45A|4FA8E6|A98BE3|5B3D32)"\/>/g) || []).join('');
+    const o = { pose: 'idle', anim: false, outfit: { neck: 'Doodle Bandana' } }, same = ['shiba', 'dachs', 'corgi'].every((k) => { const a = fills(A.dog(k, Object.assign({ facing: 'left', dw: arrow }, o))), b = fills(A.dog(k, Object.assign({ facing: 'right', dw: rev(arrow) }, o))); return a.length > 100 && a === b; });
+    const plain = A.dog('shiba', Object.assign({ dw: '0'.repeat(64) }, o)) === A.dog('shiba', o);
+    return { looks, same, plain };
+  }, HEART);
+  ok(JSON.stringify(DA.looks) === JSON.stringify({ heart: 'patch:5', face: 'patch:3', stripes: 'pattern:2', checker: 'pattern:0', card: 'pattern:0', blank: 'plain' }), 'the bandana\'s look by the page\'s outer ring: a picture on a background is a patch on a cloth of that colour, stripes, checks and the 8-colour card a pattern, a blank page plain: ' + JSON.stringify(DA.looks));
+  ok(DA.same && DA.plain, 'facing left the dog art reads each row backwards (the left dog\'s page fills are the right dog\'s with the rows reversed), and a blank page draws the plain bandana');
   await ev(() => { window.__paw.S.dw.flag = 1; });
   ok((await coins0()) === d0c && (await ev(() => window.__paw.S.dw.n >= 0)), 'S.coins unchanged through the letter, wearing and flying');
 
@@ -579,6 +593,15 @@ run('v236_draw', async (t) => {
   });
   ok(PD.canIn && PD.crIn && PD.side >= 260 && PD.allIn && !PD.small.length, 'the drawing screen: the canvas (' + PD.side + ' px) and all 8 crayons fully in view, every button in view and 44 px or more: ' + JSON.stringify([PD.small, PD.canIn, PD.crIn, PD.allIn]));
   ok(PD.bar === 'none', 'the phone bar steps aside while drawing (nothing under it)');
+  // art review (V236.md 16.3, 16.4): the little live bandana in the Bandana / Flag row (no extra height), hidden on the Flag tab; the stamps are doodles
+  const PG = await ev(() => { const b = document.getElementById('dwBPrev'), r = b.getBoundingClientRect(), ch = document.querySelector('.dw-chips').getBoundingClientRect(); return { svg: !!b.querySelector('svg'), row: r.top >= ch.top - 8 && r.bottom <= ch.bottom + 8, inV: r.right <= innerWidth && r.left >= 0, vis: getComputedStyle(b).visibility }; });
+  await t.p.click('[data-dwitem="1"]'); await t.sleep(100);
+  const PG2 = await ev(() => getComputedStyle(document.getElementById('dwBPrev')).visibility); await t.p.click('[data-dwitem="0"]');
+  ok(PG.svg && PG.row && PG.inV && PG.vis === 'visible' && PG2 === 'hidden', 'phone: the little bandana sits in the Bandana / Flag row, in view, and hides (keeping its place) on the Flag tab: ' + JSON.stringify([PG, PG2]));
+  await ev(() => window.__paw.dw.stampKey('heart')); await t.sleep(100);
+  ok(await ev(() => { const b = [...document.querySelectorAll('#dwPal [data-dwstamp] svg')]; return b.length === 4 && b.every((s) => !s.querySelector('rect') && s.querySelector('path,circle,ellipse')); }), 'the four stamp buttons are crayon doodles, not 3 x 3 squares');
+  await ev(() => window.__paw.dw.tool('crayon'));
+
   ok(PD.room.length === 5 && PD.room.every((g) => g >= 4), 'the tool labels keep a few px from the bottom edge of their buttons: ' + PD.room.join());
   // a finger drag on the phone (touch): the pointer events paint
   const pb = await t.p.locator('#dwCan').boundingBox();
@@ -606,6 +629,14 @@ run('v236_draw', async (t) => {
   const PS = await ev(() => { const n = document.querySelector('#modal .sh-note').getBoundingClientRect(), f = document.querySelector('#modal .panel .foot').getBoundingClientRect(), b = document.querySelector('#modal .panel-body'); return { note: n.bottom <= f.top + 1, scroll: b.scrollHeight - b.clientHeight }; });
   ok(PS.note && PS.scroll <= 1, 'the privacy note sits whole above the footer, nothing scrolls: ' + JSON.stringify(PS));
   await closeAll();
+  // art review (V236.md 16.5): the flag is seen whole in the first home view at 360 x 640 and 390 x 844, above the phone bar, clear of the place buttons
+  for (const [w, h] of [[360, 640], [390, 844]]) {
+    await t.p.setViewportSize({ width: w, height: h }); await t.home(); await t.sleep(500);
+    const FV = await ev(() => { const g = document.querySelector('#decorG [data-decor="Doodle Flag"] svg') || document.querySelector('#decorG [data-decor="Doodle Flag"]'), r = g.getBoundingClientRect(), bar = document.getElementById('bar').getBoundingClientRect(), v = document.getElementById('view').getBoundingClientRect();
+      const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, pb = [...document.querySelectorAll('[data-pb]')].filter((b) => b.getClientRects().length).map((b) => b.getBoundingClientRect());
+      return { r: [r.left, r.top, r.right, r.bottom].map(Math.round), whole: r.left >= v.left && r.right <= v.right && r.top >= v.top && r.bottom <= Math.min(v.bottom, bar.top), btn: pb.some((b) => hit(b, r)), at: window.__paw.S.decor['Doodle Flag'].at }; });
+    ok(FV.whole && !FV.btn, `the Doodle Flag is whole in the first home view at ${w} x ${h}, above the phone bar and clear of the place buttons: ` + JSON.stringify(FV));
+  }
   // computer screenshots for the review (desktop 1280 x 720)
   if (SHOTS) {
     if (t.ctx) await t.ctx.close();
