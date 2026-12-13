@@ -50,6 +50,7 @@ function sizeProfile(size) {
     iphone15: ph('iPhone 15', 393, 852, 3),
     pixel7: ph('Pixel 7', 412, 915, 2.625),
     small: ph('Pixel 7', 360, 640, 2),
+    i390: ph('iPhone 15', 390, 844, 3),                     // optional: the 390 x 844 phone (v2.36 phone review: the dw fold check runs at small, i390, desktop)
     // optional sizes (not in SIZES_ALL; name them in PAW_FIT_SIZES), test round 17 Nov 2026: the widths between the phone and the 1280 desktop
     laptop: { viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 },
     wide: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
@@ -366,16 +367,47 @@ async function worker(job) {
     await step('dw', async () => {
       if (!(await ev(() => !!(window.__paw.dw && window.__paw.dw.test)))) return;
       await ev(() => { const P = window.__paw, S = P.S, H = '5555555552255225522222255222222555222255555225555555555555555555'; P.dw.test(true); P.dw.give(); S.dw.pg[0] = { c: H, k: 0, f: 0 }; S.dw.pg[2] = { c: H.replace(/5/g, '6'), k: 1, f: 1 }; }); await t.home('yard');
-      await ev(() => window.__paw.dw.book()); await modalUp(); await sleep(300); await measure('dw: sketchbook');
-      await ev(() => window.__paw.dw.page(0)); await modalUp(); await sleep(300); await measure('dw: page menu');
-      await ev(() => window.__paw.dw.draw(0)); await modalUp(); await sleep(300); await measure('dw: drawing screen');
+      // v2.36 phone review (V236.md 17): on these screens every main button is on screen, above the phone bar and not covered, and the sheet does not
+      // scroll (kind 'fold'). Run it with PAW_FIT_SIZES=small,i390,desktop PAW_FIT_SCREENS=dw
+      const dwFold = async (screen, sel) => {
+        if (!want(screen)) return;
+        await settle(); await ev(() => document.querySelectorAll('#toasts .toast').forEach((e) => e.remove()));
+        const r = await ev((sel) => {
+          const P = document.querySelector('#modal:not([hidden]) .panel'); if (!P) return { scroll: 0, off: [{ text: 'no sheet', rect: null }] };
+          const bar = document.getElementById('bar'), br = bar && !bar.hidden && getComputedStyle(bar).display !== 'none' && bar.getClientRects().length ? bar.getBoundingClientRect() : null;
+          const body = P.querySelector('.panel-body'), scroll = body ? body.scrollHeight - body.clientHeight : 0;
+          const off = [...P.querySelectorAll(sel)].filter((b) => b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden').map((b) => {
+            const q = b.getBoundingClientRect(), e = document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2);
+            const ok = q.top >= -1 && q.left >= -1 && q.right <= innerWidth + 1 && q.bottom <= innerHeight + 1 && (!br || q.bottom <= br.top + 1) && !!e && (e === b || b.contains(e));
+            return ok ? null : { text: (b.textContent || b.getAttribute('aria-label') || b.id || '').trim().slice(0, 40), rect: { x: q.left, y: q.top, w: q.width, h: q.height } };
+          }).filter(Boolean);
+          return { scroll, off };
+        }, sel);
+        r.off.forEach((o) => findings.push({ lang, size, screen, kind: 'fold', how: 'main button off screen, under the phone bar or covered', sel, sev: 9, text: o.text, rect: o.rect, states: 1, screens: [screen] }));
+        if (r.scroll > 1) findings.push({ lang, size, screen, kind: 'fold', how: 'the sheet scrolls ' + r.scroll + ' px', sel: '#modal .panel-body', sev: 8, text: '', rect: null, states: 1, screens: [screen] });
+      };
+      const codeBtns = '#dwKeep, #dwTryOther, #dwNotNow, #dwCodeIn, #dwPaste, .x';
+      await ev(() => window.__paw.dw.book()); await modalUp(); await sleep(300); await measure('dw: sketchbook'); await dwFold('dw: sketchbook', '#dwType, [data-dwpage], .x');
+      await ev(() => window.__paw.dw.page(0)); await modalUp(); await sleep(300); await measure('dw: page menu'); await dwFold('dw: page menu', '.dw-mb, #dwBack, .x');
+      await ev(() => window.__paw.dw.draw(0)); await modalUp(); await sleep(300); await measure('dw: drawing screen'); await dwFold('dw: drawing screen', '#dwTryBtn, #dwDone, [data-dwitem], [data-dwcr], .dw-tools [data-dwtool], .x');
       await ev(() => window.__paw.dw.tool('mirror')); await sleep(200); await measure('dw: drawing screen, mirror on'); await ev(() => window.__paw.dw.tool('mirror'));
       await ev(() => { const b = document.getElementById('dwTryBtn'); if (b) b.click(); }); await sleep(500); await measure('dw: try on');
-      await closeAll(); await ev(() => { const P = window.__paw; P.dw.open(P.dw.enc(P.S.dw.pg[0].c, 0)); }); await modalUp(); await sleep(400); await measure('dw: code sheet');
+      const long = await ev(() => { const a = []; for (let i = 0; i < 64; i++) a.push((i * 5 + (i >> 3)) % 8); return window.__paw.dw.enc(a.join(''), 0); });
+      for (const [nm, o, lg] of [['dw: code sheet', null, false], ['dw: code sheet, sent', { sent: true }, false], ['dw: code sheet, 42 characters', null, true], ['dw: code sheet, 42 characters, sent', { sent: true }, true]]) {
+        if (!want(nm)) continue;
+        await closeAll(); await ev(([o, lg, long]) => { const P = window.__paw; P.dw.open(P.dw.show(lg ? long : P.dw.enc(P.S.dw.pg[0].c, 0)), o || undefined); }, [o, lg, long]); await modalUp(); await sleep(500); await measure(nm); await dwFold(nm, codeBtns);
+      }
       await closeAll(); await ev(() => window.__paw.dw.open('DRAW-23RW-SJMR-Z4I')); await modalUp(); await sleep(200); await measure('dw: code sheet, a kind line');
-      await closeAll(); await ev(() => window.__paw.dw.share(0)); await t.until(() => !!document.querySelector('#modal .sh-img'), null, 12000); await sleep(300); await measure('dw: share sheet');
+      for (const sz of ['feed', 'story']) {
+        const nm = 'dw: share sheet' + (sz === 'story' ? ', story' : ''); if (!want(nm)) continue;
+        await closeAll(); await ev(() => window.__paw.dw.share(0));
+        await t.until(() => !!document.querySelector('#modal .sh-img'), null, 12000);
+        await ev((sz) => { const b = document.querySelector(`#modal [data-shsize="${sz}"]`); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); }, sz); await t.until(() => !!document.querySelector('#modal .sh-img') && !document.querySelector('#modal .sh-busy'), null, 12000);
+        await sleep(400); await measure(nm); await dwFold(nm, '#shGo, #shBack, [data-shsize], #shName, #dwCodeSw, .sh-note, .x');
+        await ev(() => { const b = document.querySelector('#modal [data-shsize="feed"]'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); }); // the picture size is a pref: back to Post
+      }
       await closeAll(); await ev(() => window.__paw.dw.test(false)); await t.home('yard');
-    }, 60000);
+    }, 90000);
     if (phone) await step('yard HUD expanded', async () => { await jsClick('#meters'); await sleep(300); await measure('yard: HUD meters expanded'); await jsClick('#view').catch(() => {}); await ev(() => document.getElementById('hud').classList.remove('hexp')); });
     for (const a of ['feed', 'play', 'care']) await step(a + ' tray', async () => { await jsClick(`[data-act=${a}]`); if (!(await t.waitPop(true))) throw new Error('no tray'); await measure(a + ' tray'); await jsClick(`[data-act=${a}]`); await t.waitPop(false); });
     await step('toasts and bubble', async () => {
