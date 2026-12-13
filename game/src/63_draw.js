@@ -152,9 +152,12 @@ const dwHas = () => !!S && (owns('clothes', DW_BAND) || !!(S.decor && S.decor[DW
 
 /* ---------------- the items (V236.md 7) ---------------- */
 // the Doodle Flag: a yard decoration given by Gerald's letter, a reward never sold. Appended after the Nice City decorations (61_nicecity.js), so the yard
-// rows of HM_DECOR keep FR_DECOR's order (the friends list, 50_friends.js: index 42). The catalogue spot is left of the dog at rest; a gift lands at hoFreeSpot
+// rows of HM_DECOR keep FR_DECOR's order (the friends list, 50_friends.js: index 42). The catalogue spot (art review, V236.md 16): open lawn at the front, between
+// the bowl and the dog at rest, in the first home view at 360 x 640, 390 x 844 and 1280 x 720 (a phone at 390 x 844 shows world x 79-591 at first), clear of the
+// mailbox, the veggie patch and its sign, the Garden and Go inside buttons, the phone bar and the pack dogs' spots; only its knob comes near the corner of the dog's
+// tap box at rest. A gift lands there when nothing is in the way, else at the clear spot nearest to it (dwFlagSpot)
 Object.assign(HM_DECOR, {
-  'Doodle Flag': { prop: 'dwflag', at: [196, 440, 66, 102], vb: [110, 170], room: 'yard', zone: 'floor', kind: 'decor', reward: true, dw: true, story: 'A garden flag on a little crossbar, made for your own crayon drawing. Fly any page of your sketchbook on it.' }
+  'Doodle Flag': { prop: 'dwflag', at: [292, 494, 66, 102], vb: [110, 170], room: 'yard', zone: 'floor', kind: 'decor', reward: true, dw: true, story: 'A garden flag on a little crossbar, made for your own crayon drawing. Fly any page of your sketchbook on it.' }
 });
 // the page a dog's Doodle Bandana shows: only for my own dogs, only while it wears the bandana (outfit: what it is drawn in, default what it wears)
 function dwDogCells(d, outfit) {
@@ -192,6 +195,22 @@ function dwSVG(cells, size, o) {
   return `<svg class="dw-pic" viewBox="-3 -3 326 326" width="${sz}" height="${sz}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="0" y="0" width="320" height="320" fill="#fff"/>${dwCellsSVG(c, o)}<path d="${DW_FRAME}" fill="none" stroke="#5B3D32" stroke-width="${o.frameW || 5}" stroke-linejoin="round"/></svg>`;
 }
 
+// the guide for the Bandana tab (art review, V236.md 16): a little live bandana beside the canvas that shows what the dog will wear, by the dog art's own
+// rule (PawArt.dwLook, dogs/pawart_dogs.js): a picture on one background colour as a patch sewn on a cloth of that colour, a pattern over the whole cloth,
+// a blank page as the plain cream bandana. Seen from the front, so it reads the way it was drawn (the dog art turns the rows round when the dog faces left)
+const DW_BP_OUT = 'M7 12 Q50 8.6 93 12.2 L51.4 75.4 Q50 77.6 48.6 75.4 Z';
+function dwBandSVG(cells) {
+  const c = dwCellsOk(cells) ? cells : DW_BLANK, PA = window.PawArt, lk = PA && PA.dwLook ? PA.dwLook(c) : { k: /^0{64}$/.test(c) ? 'plain' : 'pattern', bg: +c[0] };
+  const Q = (u, v) => { const x = 7 + 86 * u, y = 12; return [f1(x + (50 - x) * v), f1(y + 64 * v)]; };
+  let in_ = '';
+  if (lk.k === 'plain') in_ = '<path d="M17 19.5H83" stroke="#B39C80" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"/>';
+  else if (lk.k === 'pattern') { for (let i = 0; i < 64; i++) { const k = +c[i]; if (k === lk.bg) continue; const x = i % 8, y = i >> 3, a = Q(x / 8, y / 8), b = Q((x + 1) / 8, y / 8), d = Q((x + 1) / 8, (y + 1) / 8), e = Q(x / 8, (y + 1) / 8); in_ += `<path d="M${a}L${b}L${d}L${e}Z" fill="${DW_HEX[k]}" stroke="${DW_HEX[k]}" stroke-width=".6"/>`; } }
+  else { const S = 37, x0 = 50 - S / 2, y0 = 13.5, g = S / 8; for (let i = 0; i < 64; i++) { const k = +c[i]; if (k === lk.bg) continue; in_ += `<rect x="${f1(x0 + (i % 8) * g - 0.15)}" y="${f1(y0 + (i >> 3) * g - 0.15)}" width="${f1(g + 0.3)}" height="${f1(g + 0.3)}" fill="${DW_HEX[k]}"/>`; }
+    in_ += `<path d="M${f1(x0)} ${f1(y0)}V${f1(y0 + S)}H${f1(x0 + S)}V${f1(y0)}" fill="none" stroke="#5B3D32" stroke-width="1.6" stroke-linejoin="round" opacity=".75"/>`; }
+  const bg = DW_HEX[lk.k === 'plain' ? 0 : lk.bg];
+  return `<svg viewBox="0 0 100 84" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="dwBpClip"><path d="${DW_BP_OUT}"/></clipPath></defs><path d="${DW_BP_OUT}" fill="${bg}"/><g clip-path="url(#dwBpClip)">${in_}</g><path d="${DW_BP_OUT}" fill="none" stroke="#5B3D32" stroke-width="4.4" stroke-linejoin="round"/><path d="M3 7.4 q4.6-3 8.4 .6 q2.6 4.4-1.4 7.6 q-4.8 2.2-7.6-1.6 q-2-3.6 .6-6.6z" fill="${bg}" stroke="#5B3D32" stroke-width="2.6" stroke-linejoin="round"/></svg>`;
+}
+
 /* ---------------- little crayon icons (no <text>) ---------------- */
 const DW_IC = {
   draw: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 30 L26 11 L31 16 L12 35 L6 36 Z" fill="#FFD84A" stroke="#5B3D32" stroke-width="2.2" stroke-linejoin="round"/><path d="M6 36 L7 30 L12 35 Z" fill="#5B3D32"/><path d="M26 11 L29 8 L34 13 L31 16" fill="#F47C9C" stroke="#5B3D32" stroke-width="2.2" stroke-linejoin="round"/><path d="M27 33 L36 24 L38 26 L29 35 Z" fill="#4FA8E6" stroke="#5B3D32" stroke-width="1.8" stroke-linejoin="round"/></svg>',
@@ -209,8 +228,15 @@ const DW_IC = {
   start: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 10 h24 v22 h-24 z" fill="#FFFBF3" stroke="#5B3D32" stroke-width="2.2" stroke-linejoin="round"/><path d="M14 30 L30 14" stroke="#F9D0D9" stroke-width="6" stroke-linecap="round"/><path d="M27 6 l6 6" stroke="#F47C9C" stroke-width="4" stroke-linecap="round"/></svg>',
   tick: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#FFFDF6" stroke="#5B3D32" stroke-width="1.6"/><path d="M7 12.6l3.4 3.5 6.9-7.6" fill="none" stroke="#3E9A5B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
-// a stamp's little picture in a crayon colour
-function dwStampIc(k, col) { const m = DW_STAMPS[k]; let s = ''; for (let i = 0; i < 9; i++) if (m[i] === '1') s += `<rect x="${4 + (i % 3) * 11}" y="${4 + Math.floor(i / 3) * 11}" width="11" height="11" fill="${col}"/>`; return `<svg viewBox="0 0 41 41" aria-hidden="true"><rect x="3" y="3" width="35" height="35" fill="#FFFBF3" stroke="#C9B79E" stroke-width="1.2"/>${s}<rect x="3" y="3" width="35" height="35" fill="none" stroke="#5B3D32" stroke-width="2"/></svg>`; }
+// a stamp's little picture in a crayon colour: a crayon doodle of the shape (art review: the 3 x 3 bitmaps read as four checker squares); the stamp itself stays 3 x 3
+const DW_STAMP_ART = {
+  heart: (c) => `<path d="M20 33.4C10.6 27 5.2 21.2 6.4 14.6C7.6 8.4 15.4 6.6 20 12.6C24.4 6.4 32.6 8.2 33.8 14.4C35 21 29.4 27 20 33.4Z" fill="${c}" stroke="#5B3D32" stroke-width="2.2" stroke-linejoin="round"/><path d="M11.4 14.8q1.2-3 4-3.2" stroke="#fff" stroke-opacity=".6" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+  paw: (c) => `<path d="M20 19.6c5.4 0 9.6 4.6 9.4 9.2c-.2 3.4-3.2 4.4-5.4 4c-2-.4-2.6-1.4-4-1.4s-2 1-4 1.4c-2.2.4-5.2-.6-5.4-4c-.2-4.6 4-9.2 9.4-9.2Z" fill="${c}" stroke="#5B3D32" stroke-width="2.2" stroke-linejoin="round"/>`
+    + [[8.6, 17.4, -20], [15, 10.2, -6], [25, 10.2, 6], [31.4, 17.4, 20]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="3.6" ry="4.6" transform="rotate(${r} ${x} ${y})" fill="${c}" stroke="#5B3D32" stroke-width="2"/>`).join(''),
+  star: (c) => `<path d="M20 4.6L24.4 14.6L35.2 15.4L27 22.6L29.6 33.4L20 27.6L10.4 33.6L13 22.6L4.8 15.6L15.6 14.4Z" fill="${c}" stroke="#5B3D32" stroke-width="2.2" stroke-linejoin="round"/>`,
+  bone: (c) => `<g transform="rotate(-28 20 20)">${[[9.4, 15.6], [9.4, 24.4], [30.6, 15.6], [30.6, 24.4]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.6" fill="${c}" stroke="#5B3D32" stroke-width="2.1"/>`).join('')}<path d="M9.6 16.4H30.4V23.6H9.6Z" fill="${c}"/><path d="M11.4 16.2Q20 17.4 28.6 16.2M11.4 23.8Q20 22.6 28.6 23.8" fill="none" stroke="#5B3D32" stroke-width="2.1" stroke-linecap="round"/></g>`
+};
+function dwStampIc(k, col) { const f = DW_STAMP_ART[k] || DW_STAMP_ART.heart; return `<svg viewBox="0 0 40 40" aria-hidden="true">${f(col)}</svg>`; }
 // a crayon stick: a pointed tip, a paper wrapper with two lines; on = the picked one (raised, with a tick)
 function dwCrayonIc(i, on) {
   const col = DW_HEX[i], r = seeded(20 + i), J = () => f1((r() - 0.5) * 1.2);
@@ -231,11 +257,18 @@ function dwCanOpen() {
   return true;
 }
 // the blank bandana and flag (Gerald's letter, a link code, or the first visit to the Sketchbook by any other way): free, once
+// where a new flag goes: the catalogue spot while no yard thing and no fixed part of the yard (the bowl, the mailbox, the veggie patch, the buttons) is on it,
+// else the clear spot nearest to it (hoFreeSpot, near). A flag a player has placed keeps its place (only a flag with no spot comes here)
+function dwFlagSpot() {
+  const h = HM_DECOR[DW_FLAG].at, box = h.slice(0, 4);
+  const clear = !hoOutIn('yard').some((n) => n !== DW_FLAG && hoHit(hoBox(n), box)) && !hoKeepBoxes('yard', DW_FLAG, true, true).some((b) => hoHit(b, box));
+  return clear ? h.slice(0, 2) : hoFreeSpot(DW_FLAG, null, true);
+}
 function dwGiveBlanks() {
   if (!S) return false; dwS(); let got = false;
   if (!owns('clothes', DW_BAND)) { S.inv.clothes.push(DW_BAND); got = true; }
   if (typeof hmDecorFields === 'function') hmDecorFields();
-  if (!S.decor[DW_FLAG]) { S.decor[DW_FLAG] = { got: localISO(), out: true }; try { S.decor[DW_FLAG].at = hoFreeSpot(DW_FLAG); } catch (e) { /* the catalogue spot */ } got = true; }
+  if (!S.decor[DW_FLAG]) { S.decor[DW_FLAG] = { got: localISO(), out: true }; try { S.decor[DW_FLAG].at = dwFlagSpot(); } catch (e) { /* the catalogue spot */ } got = true; }
   if (!S.dw.gift) S.dw.gift = jstISO(); // the letter then stays unsent: the blanks are here already
   if (got) { markDirty(); dwYardRedraw(); }
   return got;
@@ -314,7 +347,7 @@ function dwFly(i) {
   const D0 = dwS(); if (!D0 || !D0.pg[i]) return false;
   if (typeof hmDecorFields === 'function') hmDecorFields();
   if (!S.decor[DW_FLAG]) S.decor[DW_FLAG] = { got: localISO(), out: false };
-  const r = S.decor[DW_FLAG]; if (!r.out) { r.out = true; if (!Array.isArray(r.at)) try { r.at = hoFreeSpot(DW_FLAG); } catch (e) { /* the catalogue spot */ } }
+  const r = S.decor[DW_FLAG]; if (!r.out) { r.out = true; if (!Array.isArray(r.at)) try { r.at = dwFlagSpot(); } catch (e) { /* the catalogue spot */ } }
   D0.flag = i; markDirty(); saveNow(); dwYardRedraw();
   toast(tt('dw.flying', 'Your drawing is flying in the yard!'), 'good'); return true;
 }
@@ -336,8 +369,8 @@ function dwDraw(i, o) {
   const E = DRW.ed, mir = !!prefs.dwMir;
   const body = `<div class="dw-ed" data-item="${E.item === 1 ? 1 : 0}">`
     + `<div class="dw-chips" role="group" aria-label="${esc(tt('dw.item_for', 'Made for'))}"><button class="btn dw-chip" type="button" data-dwitem="0" aria-pressed="${E.item === 0}"><span class="dw-bic">${DW_IC.band}</span>${esc(tt('dw.item_band', 'Bandana'))}</button><button class="btn dw-chip" type="button" data-dwitem="1" aria-pressed="${E.item === 1}"><span class="dw-bic">${DW_IC.flag}</span>${esc(tt('dw.item_flag', 'Flag'))}</button></div>`
+    + `<div class="dw-bprev" id="dwBPrev" aria-hidden="true"></div>`
     + `<div class="dw-canbox"><div class="dw-can" id="dwCan" data-noswipe="1" role="img" aria-label="${esc(tt('dw.canvas', 'The drawing: 8 by 8 crayon squares'))}"><svg viewBox="-3 -3 326 326" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="0" y="0" width="320" height="320" fill="#fff"/><g id="dwCells">${dwCellsSVG(E.cells, { live: true })}</g>`
-    + `<g class="dw-band"><path d="M0 0L160 320L0 320Z M320 0L320 320L160 320Z" fill="#FFFBF3" fill-opacity=".58"/><path d="M2 2L318 2L160 318Z" fill="none" stroke="#5B3D32" stroke-width="2.4" stroke-dasharray="7 6" stroke-linejoin="round"/></g>`
     + `<path class="dw-mirl" d="M160 6V314" stroke="#F47C9C" stroke-width="2.6" stroke-dasharray="2 7" stroke-linecap="round"/>${E.guide ? DW_GUIDE : ''}<path d="${DW_FRAME}" fill="none" stroke="#5B3D32" stroke-width="4" stroke-linejoin="round"/></svg></div>`
     + `<div class="dw-try" id="dwTry" hidden></div></div>`
     + `<div class="dw-side"><div class="dw-pal" id="dwPal"></div>`
@@ -366,6 +399,7 @@ function dwEdSync(p, cellsToo) {
   pal.querySelectorAll('[data-dwtool]').forEach((b) => { b.onclick = () => dwTool(b.dataset.dwtool); });
   p.querySelectorAll('.dw-tools [data-dwtool]').forEach((b) => { const k = b.dataset.dwtool; if (k === 'undo') { b.disabled = !E.undo.length; b.setAttribute('aria-disabled', String(!E.undo.length)); } else b.setAttribute('aria-pressed', String(k === 'mirror' ? !!prefs.dwMir : E.tool === k)); });
   const mn = $('#dwMirNote', p); if (mn) mn.classList.toggle('dw-off', !prefs.dwMir);
+  const bp = $('#dwBPrev', p); if (bp && bp.dataset.c !== E.cells) { bp.innerHTML = dwBandSVG(E.cells); bp.dataset.c = E.cells; }
 }
 function dwPick(k) { const E = DRW.ed; if (!E || k < 0 || k > 7) return; SFX.click(); E.crayon = k; prefs.dwLast = k; savePrefs(); if (E.tool !== 'fill' && E.tool !== 'stamp') E.tool = 'crayon'; dwEdSync(); }
 function dwTool(k) {
@@ -598,8 +632,8 @@ function dwShareParts(o, d, W) {
   // the code in groups, as many as fit on a line of 18 characters (a dash may end a line: dashes are never read)
   const groups = dwShow(code).split('-'), lines = []; let ln = '';
   groups.forEach((g, k) => { const piece = g + (k < groups.length - 1 ? '-' : ''); if (ln && (ln + g).length > 18) { lines.push(ln); ln = ''; } ln += piece; }); if (ln) lines.push(ln);
-  const cw = L.cardW, g = 272, top = 34, codeH = showCode ? 18 + lines.length * 36 + 6 + 34 : 0, ch = top + g + (showCode ? codeH + 14 : 28);
-  const cx0 = L.cardX, cy0 = story ? L.cardY : L.cardB - ch, mid = cx0 + cw / 2, gx = cx0 + (cw - g) / 2, gy = cy0 + top;
+  const big = story && !showCode, cw = big ? L.cardW + 88 : L.cardW, g = big ? 360 : 272, top = 34, codeH = showCode ? 18 + lines.length * 36 + 6 + 34 : 0, ch = top + g + (showCode ? codeH + 14 : 28); // art review: the story picture with no code gives its room to a bigger page
+  const cx0 = big ? (W - cw) / 2 : L.cardX, cy0 = story ? L.cardY : L.cardB - ch, mid = cx0 + cw / 2, gx = cx0 + (cw - g) / 2, gy = cy0 + top;
   let fs = 29; const wMax = Math.max(...lines.map((t) => frTextW(t, 29, FR_CODE_FONT, 700))); if (wMax > cw - 36) fs = Math.max(18, (29 * (cw - 36)) / wMax);
   const codeTx = showCode ? lines.map((t, k) => `<text x="${f1(mid)}" y="${f1(gy + g + 44 + k * 36)}" text-anchor="middle" font-size="${f1(fs)}" font-weight="700" fill="${INKG}" style="font-family:${FR_CODE_FONT}">${esc(t)}</text>`).join('')
     + frPosterLine([[tt('dw.pic_type', 'Type this code in Doodle Doggo'), FR_FONT]], mid, gy + g + 44 + (lines.length - 1) * 36 + 44, 26, cw - 36, { col: '#8A7468', weight: 400 }) : '';

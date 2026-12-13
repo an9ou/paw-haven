@@ -42,14 +42,17 @@
 .dw-askrow .btn{flex:1 1 140px;min-height:48px}
 
 /* ---- the drawing screen ---- */
-.dw-ed{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"chips chips" "can side";gap:10px 22px;align-items:start}
+.dw-ed{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto 1fr;grid-template-areas:"chips chips" "can side" "can prev";gap:10px 22px;align-items:start}
 .dw-chips{grid-area:chips;display:flex;gap:10px;flex-wrap:wrap}
 .dw-chip{min-height:44px;min-width:112px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .dw-chip[aria-pressed="true"]{background:var(--w-yellow,#FFE3A1);box-shadow:inset 0 -4px 0 rgba(242,193,78,.55)}
 .dw-canbox{grid-area:can;position:relative}
 .dw-can{width:var(--dwside,400px);height:var(--dwside,400px);touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;filter:drop-shadow(2px 3px 0 rgba(91,61,50,.2))}
 .dw-can svg{width:100%;height:100%;display:block}
-.dw-ed:not([data-item="0"]) .dw-band{display:none}
+/* the Bandana tab's guide (art review): a little live bandana, what the dog will wear; hidden (its place kept) on the Flag tab */
+.dw-bprev{grid-area:prev;width:150px;aspect-ratio:100/84;pointer-events:none}
+.dw-bprev svg{width:100%;height:100%;display:block;overflow:visible}
+.dw-ed:not([data-item="0"]) .dw-bprev{visibility:hidden}
 .dw-ed:not([data-mir="1"]) .dw-mirl{display:none}
 .dw-guide{pointer-events:none}
 .dw-try{position:absolute;inset:0;border:2.4px solid var(--ink);border-radius:10px;overflow:hidden;background:#D3E9F6}
@@ -107,7 +110,8 @@ html[data-layout="phone"] .dw-mprev{flex-direction:row;justify-content:center;ga
 html[data-layout="phone"] .dw-mprev .dw-pic{width:104px;height:104px}
 html[data-layout="phone"] .dw-mbtns{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 html[data-layout="phone"] .dw-mb{padding-left:6px;padding-right:6px;gap:6px;font-size:16px;line-height:1.1}
-html[data-layout="phone"] .dw-ed{grid-template-columns:minmax(0,1fr);grid-template-areas:"chips" "can" "side";gap:8px;justify-items:center}
+html[data-layout="phone"] .dw-ed{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;grid-template-areas:"chips prev" "can can" "side side";gap:8px;justify-items:center;align-items:center}
+html[data-layout="phone"] .dw-bprev{width:54px;justify-self:end}
 html[data-layout="phone"] .dw-side{width:100%;gap:6px}
 html[data-layout="phone"] .dw-chips{width:100%;flex-wrap:nowrap}
 html[data-layout="phone"] .dw-chip{flex:1 1 0;min-width:0}

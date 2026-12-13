@@ -38,14 +38,30 @@ function shLine(d, o) {
 /* ---------------- the picture ---------------- */
 // the player's own yard as markup in scene units (0 0 1000 600): the scene with today's light, season and garden, the snowman, the yard
 // decorations and the dog house. No dogs, no bowl, no mess: the shared dog is drawn on top of it, bigger
-function shYardInner() {
+function shYardInner(skip) {
   let s = '';
   try { s += sceneArt('yard', envNow(), { patch: typeof gkOn === 'function' && gkOn() ? patchState() : 'empty' }); } catch (e) { s += '<rect width="1000" height="600" fill="#CFE8B8"/>'; }
   try { s += snowmanSVG(); } catch (e) { /* no snowman */ }
-  try { if (typeof hmDecorSVG === 'function') s += hmDecorSVG().replace(/\sid="decorG"/, ''); } catch (e) { /* no decorations */ }
+  try { if (typeof hmDecorSVG === 'function') s += (skip ? shDecorSkip(skip) : hmDecorSVG()).replace(/\sid="decorG"/, ''); } catch (e) { /* no decorations */ }
   try { s += place(art('house', S.house), 620, 330, 240, 200); } catch (e) { /* no house art */ }
   // nothing that points outside the file (a tainted canvas stops the PNG), no handlers
   return s.replace(/\s(?:on[a-z]+|tabindex|role|aria-label)="[^"]*"/gi, '').replace(/\s(?:xlink:)?href="(?!#|data:)[^"]*"/g, '');
+}
+// v2.36 (art review, V236.md 16): the yard's decorations less some (the Doodle Flag, drawn by the picture with a page next to the dog)
+function shDecorSkip(skip) { hmDecorFields(); return `<g data-tod="${timePhase()}">${hoOrder(hoOutIn('yard').filter((n) => !skip.includes(n))).map(hoItemSVG).join('')}</g>`; }
+// v2.36 (art review): a picture with a sketchbook page frames the yard 1.3 times closer than the plain picture (a crop 462 units high, from the grass up),
+// the dog big at the front left and, when the Doodle Flag flies that page, the flag big at the back right (left of the feed picture's card), both whole
+const SH_DW_H = 462, SH_DW_X = 120, SH_DW_FLAG = { feed: [1.5, 434], story: [1.7, 566] }; // the crop's left (the veggie patch's sign whole), the flag's scale and ground line
+function shDwLay(o, d, ex, win) {
+  const story = o.size === 'story', cw = (SH_DW_H * win[2]) / win[3], vb = [SH_DW_X, 600 - SH_DW_H, f1(cw), SH_DW_H], u = win[2] / cw; // u: picture px a scene unit
+  const cardL = story ? cw : (682 - win[0] - 10) / u; // the feed card's left edge, in units from the crop's left
+  const flies = typeof dwFlagCells === 'function' && S && S.decor && S.decor['Doodle Flag'] && S.decor['Doodle Flag'].out && S.dw && S.dw.flag === o.dw.page;
+  const FS = SH_DW_FLAG[story ? 'story' : 'feed'], fw = 66 * FS[0], fh = 102 * FS[0], fx = vb[0] + (flies ? cw - fw - 16 : cw), dogR = (flies ? fx - vb[0] - 6 : cardL - 8);
+  const M = shSpanOf(d, ex, 422, 352) || [0.039, 0.957], iw = (M[1] - M[0]) * 422, sc = Math.min(1.08, (dogR - 14) / Math.max(1, iw)); // the dog's ink from 14 units in to dogR
+  const dog = { x: vb[0] + 14 - M[0] * 422 * sc, y: 598 - 352 * sc, w: 422 * sc, h: 352 * sc };
+  let flag = '';
+  if (flies) { const fy = FS[1] - fh, art = typeof dwFlagArt === 'function' ? dwFlagArt(S.dw.pg[o.dw.page] && S.dw.pg[o.dw.page].c) : ''; if (art) flag = place(art, f1(fx), f1(fy), f1(fw), f1(fh)); }
+  return { vb, dog, flag, skip: ['Doodle Flag'] };
 }
 // the daylight and weather washes over the yard, as photo mode draws them (phWash in 35_photo.js)
 function shWash(vb) {
@@ -118,17 +134,17 @@ function shSVG(o) {
   const DP = o.dw && !pal && typeof dwShareParts === 'function' ? dwShareParts(o, d, W) : null, win = (DP && DP.win) || L.win; // v2.36: a sketchbook page (63_draw.js): the card, its own words
   const pose = o.pose || 'happy', pex = pal ? { pose: 'sit', outfit: pal.outfit, facing: 'right', anim: false } : null; // with a pal: mine turns to it
   let ex = null; try { ex = { pose, outfit: shOutfit(d, o), facing: pal ? 'left' : 'right', anim: false }; if (shWet(d, o)) ex.wet = true; if (DP) ex.dw = DP.ex; } catch (e) { ex = null; } // a throw here loses the dog, never the picture
-  const PL = pal && ex ? shPalLay(win, pal, pex, d, ex) : null, PR = PL && PL.PR, vb = PL ? PL.vb : shCrop(win);
+  const PL = pal && ex ? shPalLay(win, pal, pex, d, ex) : null, PR = PL && PL.PR, DL = DP && ex ? shDwLay(o, d, ex, win) : null, vb = PL ? PL.vb : DL ? DL.vb : shCrop(win);
   let dog = '';
   if (PR) { // v2.33: the friend's dog, left of mine and behind it (its art's label never goes in the file)
     try { dog += place(dogSVG(pal, pex).replace(/\s(?:role|aria-label)="[^"]*"/g, ''), PR.pal.x, PR.pal.y, PR.pal.w, PR.pal.h); } catch (e) { /* no pal */ }
   }
   try {
-    const B = PR ? PR.me : SH_DOG;
+    const B = PR ? PR.me : DL ? DL.dog : SH_DOG;
     if (ex) dog += place(dogSVG(d, ex).replace(/\s(?:role|aria-label)="[^"]*"/g, ''), B.x, B.y, B.w, B.h); // the art's label carries the name: never in the file unless asked
   } catch (e) { /* no dog */ }
   const own = typeof o.yard === 'string' && o.yard; // v2.33: a yard drawn by the caller (the sleepover's picture, scene units): no wash of today's light and weather over it
-  const scene = `<svg x="${win[0]}" y="${win[1]}" width="${win[2]}" height="${win[3]}" viewBox="${vb.join(' ')}" preserveAspectRatio="xMidYMax slice" overflow="hidden"><rect x="${vb[0]}" y="0" width="${vb[2]}" height="600" fill="#D3E9F6"/>${own || shYardInner()}${dog}${own ? '' : shWash(vb)}</svg>`;
+  const scene = `<svg x="${win[0]}" y="${win[1]}" width="${win[2]}" height="${win[3]}" viewBox="${vb.join(' ')}" preserveAspectRatio="xMidYMax slice" overflow="hidden"><rect x="${vb[0]}" y="0" width="${vb[2]}" height="600" fill="#D3E9F6"/>${own || shYardInner(DL ? DL.skip : null)}${DL ? DL.flag : ''}${dog}${own ? '' : shWash(vb)}</svg>`;
   const hand = FR_FONT, cx = W / 2, name = o.name && d.name ? String(d.name) : '';
   const frame = shWob(win[0], win[1], win[2], win[3], 14, 31, 5);
   const txt = DP ? frPosterLine([[DP.pic, hand]], cx, DP.lineY, 60, W - 140, { rot: -1.5 }) + frPosterLine([[shLine(d, o), hand]], cx, DP.wearY, 38, W - 160, { col: '#6B5046' }) + DP.card : [

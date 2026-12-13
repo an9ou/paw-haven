@@ -318,12 +318,13 @@ const NEWS_V2351 = {
 };
 /* v2.36 "Draw your own" (V236.md 10; 63_draw.js): a full entry that leads the sheet, with a button to the Sketchbook (go). A special update on the owner's
    date: under the test harness only with prefs.dwTest, like dwOn(). Its picture is the Doodle Bandana card once the art draws it, else the Red Bandana */
+const DW_NEWS_PAGE = '5555555552255225522222255222222555222255555225555555555555555555'; // the What's new picture's page: a red heart on blue (the flag's own art draws it)
 const NEWS_V236 = {
   id: '2.36', date: '2027-01-08', // RELEASE: the release day in Japan, set when the owner gives the date (the only place it lives)
-  c: '#FFE3A1', d: 'star', get pic() { return artReal('item', 'Doodle Bandana') ? { item: 'Doodle Bandana' } : { item: 'Red Bandana' }; },
+  c: '#FFE3A1', d: 'star', get pic() { return artReal('prop', 'dwflag', { c: DW_NEWS_PAGE }) ? { svg: () => artReal('prop', 'dwflag', { c: DW_NEWS_PAGE }) } : { item: 'Red Bandana' }; }, // art review: a drawn flag (a red heart on blue), not the blank bandana
   title: () => tt('nw.v236.title', 'Draw your own'),
   items: [
-    { ic: () => nwSafe(() => dwSVG('5555555552255225522222255222222555222255555225555555555555555555', 40)), tx: () => tt('nw.v236.draw', 'Draw a crayon picture and your dog wears it on a Doodle Bandana') },
+    { ic: () => nwSafe(() => dwSVG(DW_NEWS_PAGE, 40)), tx: () => tt('nw.v236.draw', 'Draw a crayon picture and your dog wears it on a Doodle Bandana') },
     { ic: () => nwSafe(() => itemArt('Doodle Flag')), tx: () => tt('nw.v236.flag', 'Fly it on a Doodle Flag in your yard') },
     { ic: () => nwSafe(() => DW_IC.code), tx: () => tt('nw.v236.code', 'Every drawing has a code: share it, or type a friend\'s and your dog tries it on') },
     { ic: () => nwSafe(() => mailIcon()), tx: () => tt('nw.v236.mail', 'Gerald has left crayons in your mailbox') }
@@ -341,7 +342,7 @@ const nwSafe = (f) => { try { return f(); } catch (e) { return ''; } };
 function v2182Fields(s) { if (s && typeof s.newsSeen !== 'string') s.newsSeen = ''; return s; } // additive: '' = an old save, it sees the newest entry once
 function nwPic(e) {
   if (!e.pic) return '';
-  const svg = nwSafe(() => (e.pic === 'dog' ? headSVG(D()) : e.pic.item ? art('item', e.pic.item) : ''));
+  const svg = nwSafe(() => (e.pic === 'dog' ? headSVG(D()) : e.pic.item ? art('item', e.pic.item) : typeof e.pic.svg === 'function' ? e.pic.svg() : ''));
   return svg ? `<span class="nw-pic${e.pic === 'dog' ? ' dog' : ''}" aria-hidden="true">${svg}</span>` : '';
 }
 function nwEntryHTML(e, big) {
