@@ -384,7 +384,7 @@ function dwPage(i, o) {
     if (b.dataset.dwoff) { if (dwTakeOff(id, i)) dwPage(i, { first: o.first }); return; }
     if (dwWear(id, i, true)) dwPage(i, { first: o.first, worn: 1, said: tt('dw.worn', '{name} is wearing your drawing!', { name: d ? d.name : NAME() }) });
   }; });
-  $('#dwFly', p).onclick = () => { SFX.click(); if (fly) { if (dwFlyOff(i)) dwPage(i, { first: o.first }); return; } if (dwFly(i, true)) dwPage(i, { first: o.first, worn: 1, said: tt('dw.flying', 'Your drawing is flying in the yard!') }); };
+  $('#dwFly', p).onclick = () => { SFX.click(); if (fly) { if (dwFlyOff(i)) dwPage(i, { first: o.first }); return; } if (dwFly(i, true)) dwPage(i, { first: o.first, worn: 1, said: dwFlySaid() }); };
   const fb = $('#dwFriend', p); if (fb) fb.onclick = () => { SFX.click(); closeModal(); setTimeout(() => dwShare(i, { back: () => dwPage(i) }), 60); };
   $('#dwShare', p).onclick = () => { SFX.click(); closeModal(); setTimeout(() => dwShare(i, { back: () => dwPage(i) }), 60); };
   $('#dwCopy', p).onclick = () => { SFX.click(); dwCopy(code, $('#dwCopy', p)); };
@@ -425,6 +425,8 @@ function dwTakeOff(id, i) {
   if (d.outfit) d.outfit.neck = pv ? pv.neck : null;
   markDirty(); saveNow(); dwDogsRedraw(); return true;
 }
+// what Fly says: in a full yard the page is on the flag, which waits put away and comes out when there is room (V236.md 18.8); a kind line, never a problem
+function dwFlySaid() { const r = S.decor && S.decor[DW_FLAG]; return r && !r.out ? tt('dw.flag_wait', 'Your drawing is on the flag. It comes out when your yard has room.') : tt('dw.flying', 'Your drawing is flying in the yard!'); }
 // Fly: the Doodle Flag flies the page (out in the yard if it was put away)
 function dwFly(i, quiet) {
   const D0 = dwS(); if (!D0 || !D0.pg[i]) return false;
@@ -433,7 +435,7 @@ function dwFly(i, quiet) {
   const r = S.decor[DW_FLAG]; let up = true;
   if (!r.out) { if (Array.isArray(r.at) && dwFlagClear(r.at[0], r.at[1], 0, dwFlagBoxes())) r.out = true; else { try { up = dwFlagOut(r); } catch (e) { up = false; } } }
   D0.flag = i; markDirty(); saveNow(); dwYardRedraw();
-  if (up && !quiet) toast(tt('dw.flying', 'Your drawing is flying in the yard!'), 'good'); return true; // a full yard: the page is on the flag, which comes out when there is room
+  if (!quiet) toast(dwFlySaid(), 'good'); return true;
 }
 // Take it down: the flag stays where it is, plain again
 function dwFlyOff(i) { const D0 = dwS(); if (!D0 || D0.flag !== i) return false; D0.flag = -1; DRW.off['flag:' + i] = 1; markDirty(); saveNow(); dwYardRedraw(); return true; }
@@ -592,7 +594,7 @@ function dwAfterDone(i, item) {
   }
   if (D0.flag === i) return {};
   const r = S.decor && S.decor[DW_FLAG];
-  if (D0.flag < 0 && (!r || r.out) && !DRW.off['flag:' + i] && dwFly(i, true)) return { said: tt('dw.flying', 'Your drawing is flying in the yard!') };
+  if (D0.flag < 0 && (!r || r.out) && !DRW.off['flag:' + i] && dwFly(i, true)) return { said: dwFlySaid() };
   return { hl: 'fly' };
 }
 // the drawing screen's canvas: the sheet's width less 2 x 16 px, at most 400 px, and small enough that the crayons and buttons stay in view
@@ -903,7 +905,7 @@ function dwExpose() {
     ed: () => (DRW.ed ? { i: DRW.ed.i, cells: DRW.ed.cells, item: DRW.ed.item, tool: DRW.ed.tool, stamp: DRW.ed.stamp, crayon: DRW.ed.crayon, undo: DRW.ed.undo.length, guide: DRW.ed.guide, tryOn: DRW.ed.tryOn } : null),
     done: () => dwDone(), undo: () => dwUndo(), tool: (k) => dwTool(k), pick: (k) => dwPick(k), stampKey: (k) => { if (DRW.ed) { DRW.ed.tool = 'stamp'; DRW.ed.stamp = k; dwEdSync(); } },
     cellsOf: (id) => { const d = S && dogById(id); return d ? dwDogCells(d) : null; }, key: (id) => { const d = S && dogById(id); return d ? dwKey(d) : ''; }, flagCells: () => dwFlagCells(), tryHTML: (c, it) => dwTryHTML(c, it),
-    shareText: (i) => dwShareTextOf(i), promo: (t, box) => dwPromoCatch(t, box), drafts: () => JSON.parse(JSON.stringify(dwDrafts())), canOpen: () => dwCanOpen(), optsDw: (d) => dogOpts(d, { outfit: d.outfit }).dw || null, frFlag: () => (typeof frDecorArt === 'function' ? frDecorArt('Doodle Flag') : ''), flagArt: (c) => dwFlagArt(c || null), flagSpot: () => dwFlagSpot(), flagSettle: () => dwFlagSettle(), frKeep: (l) => dwFrDecorKeep(l).map((d) => d.n), tour: (v) => { prefs.gdTest = !!v; }, mail: (id) => openMailbox(id), ready: (t) => { DRW.readyAt = t; },
+    shareText: (i) => dwShareTextOf(i), promo: (t, box) => dwPromoCatch(t, box), drafts: () => JSON.parse(JSON.stringify(dwDrafts())), canOpen: () => dwCanOpen(), optsDw: (d) => dogOpts(d, { outfit: d.outfit }).dw || null, frFlag: () => (typeof frDecorArt === 'function' ? frDecorArt('Doodle Flag') : ''), flagArt: (c) => dwFlagArt(c || null), flagSpot: () => dwFlagSpot(), flySaid: () => dwFlySaid(), flagSettle: () => dwFlagSettle(), frKeep: (l) => dwFrDecorKeep(l).map((d) => d.n), tour: (v) => { prefs.gdTest = !!v; }, mail: (id) => openMailbox(id), ready: (t) => { DRW.readyAt = t; },
     consts: { PAL: DW_HEX.slice(), ALPH: DW_ALPH, LENS: DW_LENS.slice(), BAND: DW_BAND, FLAG: DW_FLAG, LINK: DW_LINK, STAMPS: Object.assign({}, DW_STAMPS), UNDO: DW_UNDO }
   };
 }

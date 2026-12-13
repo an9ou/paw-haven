@@ -6084,6 +6084,7 @@
  "dw.draft_back": "Here is the drawing you were working on.",
  "dw.draw": "Draw",
  "dw.draw_own": "Draw your own",
+ "dw.flag_wait": "Your drawing is on the flag. It comes out when your yard has room.",
  "dw.fly": "Fly on the flag",
  "dw.flying": "Your drawing is flying in the yard!",
  "dw.from_code": "From a code",

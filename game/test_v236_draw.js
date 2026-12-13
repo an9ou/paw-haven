@@ -718,6 +718,9 @@ run('v236_draw', async (t) => {
   R13 = await doneOn(5, false);
   ok(R13.neck === 'Red Bandana' && R13.band === undefined && R13.first === 'wear:' + R13.lead + ' yes' && !R13.said, 'with another neck item on: nothing is changed, Put on {name} comes first and raised: ' + JSON.stringify(R13));
   await closeAll();
+  // V236.md 18.8: a flag that waits put away in a full yard says so kindly when a page goes on it
+  const FW = await ev(() => { const P = window.__paw, r = P.S.decor['Doodle Flag'], o = r.out; r.out = false; const a = P.dw.flySaid(); r.out = true; const b = P.dw.flySaid(); r.out = o; return { a, b }; });
+  ok(/comes out when your yard has room/.test(FW.a) && /flying in the yard/.test(FW.b), 'Fly says the flag waits for room when it is put away, and that it is flying when it is out: ' + JSON.stringify(FW));
   // art review (V236.md 18.5): the flag is seen whole in the first home view at 360 x 640 and 390 x 844, above the phone bar, clear of the place buttons
   for (const [w, h] of [[360, 640], [390, 844]]) {
     await t.p.setViewportSize({ width: w, height: h }); await t.home(); await t.sleep(500);
