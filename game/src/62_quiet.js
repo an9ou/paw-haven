@@ -216,6 +216,17 @@ function qtTuck(anim) {
   try { dogTo(...napSpot(), 1); } catch (e) { /* the scene is not drawn */ }
   if (anim) { renderDog('walk'); setTimeout(() => { if (S && S.sleeping && qtHold()) { renderDog('sleep'); showZzz(true); } }, 1000); } else { renderDog('sleep'); showZzz(true); }
   others().forEach((d) => { if (d.sleeping) return; try { crFree(d); } catch (e) { /* no furniture */ } d.sleeping = true; delete packPose[d.id]; redrawPackDog(d); });
+  qtSettle(anim ? 3 : 1, 20);
+}
+// v2.35.2 review (12): a dog busy when the run starts (a meal: its timers still run, a happy pose and a step back from the bowl at the end) lies
+// down again when they are done: for 8 s, every 0.4 s, a leader drawn awake while nothing is busy goes back to its nap spot, asleep
+function qtSettle(wait, n) {
+  clearTimeout(QT.settle); if (!n) return;
+  QT.settle = setTimeout(() => {
+    if (!S || !qtHold() || !S.sleeping || cur.mode !== 'yard') return;
+    if (!busy && dogPoseDrawn !== 'sleep') { tempPose = null; tempUntil = 0; try { dogTo(...napSpot(), 0.6); } catch (e) { /* the scene is not drawn */ } renderDog('sleep'); showZzz(true); }
+    qtSettle(1, n - 1);
+  }, wait * 400);
 }
 /* ---------------- the pack naps together (owner, 9 Dec 2026: "can the dogs sleep together") ----------------
    During a run every pack dog drawn here (rmDogs) naps in one snug group beside the leader's nap spot: the leader's row first, then a row in front, then
@@ -226,8 +237,13 @@ function qtTuck(anim) {
    on the floor and out of the hard boxes (then out of the house, the bowl and the buttons only, then on the floor). rmFixed (37_roam.js) takes the spot
    while the run is on screen (qtNapAt); when it ends each dog walks back to where it stood (rmApplyFixed). Where four dogs do not fit (a 360 px phone
    inside, the leader's bed across the crop) the camera tries further left and right and the rows are filled from one side, then the pack curls up a
-   little (0.92, 0.85 of its size). A dog with no spot at all keeps its old one. A run is quiet: playBark and barkDog (16_voices_idle.js) start nothing. */
-const QT_TUCK = 0.1, QT_LEGS = 0.28, QT_FACE = 0.42, QT_ROWY = 12, QT_TILT = 0.004, QT_EDGE = 10, QT_ART = new Map();
+   little (0.92, 0.85 of its size). A dog with no spot at all keeps its old one. A run is quiet: playBark and barkDog (16_voices_idle.js) start nothing.
+   v2.35.2 review (V235.md 10d): a spot is a lesser fit when a thing drawn in front of the dogs would cover it (the floor props sorted with the dogs, such
+   as the dog house, a bush or the mailbox, by their feet y; the house's front layer #hoFrontG, the leader's bed lip, over every dog) or when the dog
+   would lie over a guest (a Dog Card visitor, a sleepover guest or its tag); a dog more than QT_NEAR screen px from every other is a lesser fit too, so
+   a curled-up pack that lies together wins over one with a dog off on its own. The search is quick (each dog's spots and floor levels worked out once
+   per call, every camera tried once) and kept for the same screen, pack and scene (QT_GC), so a resize or a turned phone does not repeat it. */
+const QT_TUCK = 0.1, QT_LEGS = 0.28, QT_FACE = 0.42, QT_ROWY = 12, QT_TILT = 0.004, QT_EDGE = 10, QT_NEAR = 18, QT_ART = new Map(), QT_GC = { key: '', g: null, c: 0 };
 function qtNapAt(d) { const g = QT.grp; if (!g || !d || !d.sleeping || !S || S.place !== g.place || !qtHold()) return null; const a = g.at[d.id]; return a ? a.slice() : null; }
 // the sleeping drawing's box round its feet (430, 500) at scale 1, facing right, without its "z Z" letters: [x0, y0, x1, y1]
 function qtArtBox(d) {
@@ -255,7 +271,10 @@ function qtKeep(L) {
   const r = [...L.querySelectorAll('.qt-card, .qt-hint, .qt-moon, .qt-btns .btn')].filter((e) => !e.hidden && e.getClientRects().length && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden').map((e) => e.getBoundingClientRect());
   if (was) pz.hidden = true; return r;
 }
-function qtGroup() {
+const qtOver = (p, B) => p[0] < B[2] && B[0] < p[2] && p[1] < B[3] && B[1] < p[3];
+const qtShown = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden';
+// fresh: search again even when this screen, pack and scene were fitted before (the suite's timing)
+function qtGroup(fresh) {
   QT.grp = null;
   if (!S || !qtHold() || cur.mode !== 'yard' || !$('#pack')) return null;
   const lead = D(), pk = rmDogs().filter((d) => d !== lead && d.sleeping); if (!pk.length) return null; // one dog: nothing changes
@@ -264,46 +283,95 @@ function qtGroup() {
   const ns = napSpot(), LS = ns[2], LX = 430 * LS + ns[0], LY = 500 * LS + ns[1], lb = qtArtBox(lead); if (!lb) return null;
   const inv = M.inverse(), wpt = (x, y) => new DOMPoint(x, y).matrixTransform(inv), wbox = (e) => { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return null; const a = wpt(r.left, r.top), c = wpt(r.right, r.bottom); return [a.x, a.y, c.x, c.y]; };
   const lart = [LX, LY, LX, LY].map((v, i) => v + rmPropK(LS) * rmSz(rmSt(lead)) * lb[i]); let lbox = lart.slice();
-  // the things drawn among the dogs (the dog house, the mailbox, a toy on the floor): a dog lies where none of them is drawn in front of it
-  const props = [...svg.querySelectorAll('#pack > .gr-prop')].map((e) => ({ b: wbox(e), fy: +e.dataset.fy || 0 })).filter((p) => p.b && p.fy);
+  // the things drawn in front of a dog lying behind them: the floor props sorted with the dogs by their feet y (the dog house, the mailbox, a bush, a
+  // toy on the floor) and, inside, the house's front layer (the leader's bed lip, a piece's front), drawn over every dog
+  const props = [...svg.querySelectorAll('#pack > .gr-prop:not(.dcvis)')].map((e) => ({ b: wbox(e), fy: +e.dataset.fy || 0 })).filter((p) => p.b && p.fy)
+    .concat([...svg.querySelectorAll('#hoFrontG > *')].filter(qtShown).map((e) => ({ b: wbox(e), fy: Infinity })).filter((p) => p.b));
+  // the guests no dog lies over: a Dog Card visitor, a sleepover guest and its tag
+  const guests = [...svg.querySelectorAll('#pack > .dcvis, #hpGuests .hp-guest, #hpTags .sl-tag')].filter(qtShown).map(wbox).filter(Boolean);
   const bed = S.place === 'house' && typeof hoBedFor === 'function' && hoBedFor(S.dog) && $('#bedG', svg); // in its own bed the leader is fitted inside the bed (fbNapFit): the bed is its place
   const bb = bed && wbox(bed); if (bb) lbox = [Math.min(bb[0], lbox[0]), Math.min(bb[1], lbox[1]) - (lbox[3] - lbox[1]), Math.max(bb[2], lbox[2]), Math.max(bb[3], lbox[3])]; // lying on the mattress, it shows above the bed
-  const lr = L.getBoundingClientRect(), keep = qtKeep(L);
+  // the leader's own drawing, the one the others lie close to: on its bed, centred on it, at most 0.78 of the lip wide and sunk 0.14 behind the lip (fbNapFit)
+  let lnear = lart; if (bb) { const fr = $('#bedFront .pa-bed-front', svg), fb = fr && qtShown(fr) && wbox(fr), lip = fb ? fb[1] : bb[1] + 0.62 * (bb[3] - bb[1]), w = lart[2] - lart[0], h = lart[3] - lart[1], k = Math.min(1, 0.78 * (fb ? fb[2] - fb[0] : bb[2] - bb[0]) / w), mx = (bb[0] + bb[2]) / 2, y1 = lip + 0.14 * h * k; lnear = [mx - w * k / 2, y1 - h * k, mx + w * k / 2, y1]; }
+  const lr = L.getBoundingClientRect(), keep = qtKeep(L).map((k) => [k.left - 4, k.top - 4, k.right + 4, k.bottom + 4]);
   const vb = svg.viewBox.baseVal, W = grW(), cam = isPhone() && vb && vb.width && vb.width < W; // a phone shows a crop of the scene: its camera can move
-  const z = rmZoneOf(S.place), floor = [(x, y) => (z.poly ? grIn(z.poly, x, y) : y >= z.y0 && y <= z.y1 && x >= z.x0 && x <= z.x1) && !rmHard(x, y), (x, y) => (z.poly ? grIn(z.poly, x, y) : y >= z.y0 && y <= z.y1) && !rmHardLite(x, y), (x, y) => (z.poly ? grIn(z.poly, x, y) : y >= z.y0 && y <= z.y1)];
-  const ys = [LY]; for (let j = 1; j <= 24; j++) ys.push(LY + 6 * j); for (let j = 1; j <= 12; j++) ys.push(LY - 6 * j);
-  const order = pk.map((d) => { const b = qtArtBox(d); return { d, b, w: b ? (b[2] - b[0]) * rmSz(rmSt(d)) : 0 }; }).filter((o) => o.b).sort((p, q) => q.w - p.w); // the bigger dogs first: they lie in the leader's row
-  const lay = (cx, q, mode) => { // q: the pack a little curled up (smaller) when nothing else lets them all fit; mode 1 or 2: the rows filled from the left or the right
-    const sh = cam ? clamp(cx - vb.width / 2, 0, W - vb.width) - vb.x : 0, scr = (b) => [M.a * (b[0] - sh) + M.e, M.d * b[1] + M.f, M.a * (b[2] - sh) + M.e, M.d * b[3] + M.f];
-    const seen = (b) => { const s = scr(b); return s[0] >= lr.left + QT_EDGE && s[2] <= lr.right - QT_EDGE && s[1] >= lr.top + QT_EDGE && s[3] <= lr.bottom - QT_EDGE && keep.every((k) => s[2] <= k.left - 4 || s[0] >= k.right + 4 || s[3] <= k.top - 4 || s[1] >= k.bottom + 4); };
-    const put = [{ b: lbox, y: LY, lead: true, bed: !!bb }], at = {}, rows = new Set([LY]); let hn = 0; // hn: dogs that could only lie behind a prop
-    const xin = (b) => { const s = scr(b); return s[0] >= lr.left + QT_EDGE && s[2] <= lr.right - QT_EDGE; };
-    if (!xin(lart)) return { at, n: -1, mid: LX }; // this camera would leave the leader out
-    const hid = (B, y) => props.some((p) => p.fy > y + 1 && p.b[0] < B[2] && B[0] < p.b[2] && p.b[1] < B[3] && B[1] < p.b[3]);
-    order.forEach(({ d, b }) => {
-      const sz = rmSz(rmSt(d)), gx = put.reduce((a, p) => a + (p.b[0] + p.b[2]) / 2, 0) / put.length, c = [];
-      // the score: touching a dog of the group (the gap counts twice), near its middle, a row in front before one behind, a row already begun
-      const gap = (B) => Math.min(...put.map((p) => Math.max(0, B[0] - p.b[2], p.b[0] - B[2], B[1] - p.b[3], p.b[1] - B[3])));
-      ys.forEach((y) => { const s = q * LS * rmScale(y) / rmScale(LY), k = rmPropK(s) * sz; for (let x = 20; x <= W - 20; x += 6) { const mx = x + k * (b[0] + b[2]) / 2, B = [x + k * b[0], y + k * b[1], x + k * b[2], y + k * b[3]]; c.push({ x, y, s, k, v: 2 * gap(B) + (mode === 1 ? mx : mode === 2 ? -mx : 0.5 * Math.abs(mx - gx)) + (y >= LY ? 1.8 : 4) * Math.abs(y - LY) - (rows.has(y) ? 22 : 0) }); } });
-      c.sort((p, q) => p.v - q.v);
-      for (const [lv, fl] of floor.entries()) {
-        const hit = c.find((p) => { if (!fl(p.x, p.y)) return false; const B = { b: [p.x + p.k * b[0], p.y + p.k * b[1], p.x + p.k * b[2], p.y + p.k * b[3]], y: p.y }; return seen(B.b) && (lv > 1 || !hid(B.b, p.y)) && put.every((q) => qtPairOk(B, q)); });
-        if (hit) { const B = [hit.x + hit.k * b[0], hit.y + hit.k * b[1], hit.x + hit.k * b[2], hit.y + hit.k * b[3]]; put.push({ b: B, y: hit.y }); rows.add(hit.y); if (hid(B, hit.y)) hn++; at[d.id] = [hit.x, hit.y - QT_TILT * (hit.x - LX), 'right', hit.s]; break; }
+  const order = pk.map((d) => { const b = qtArtBox(d); return { d, b, sz: rmSz(rmSt(d)), w: b ? (b[2] - b[0]) * rmSz(rmSt(d)) : 0 }; }).filter((o) => o.b).sort((p, q) => q.w - p.w); // the bigger dogs first: they lie in the leader's row
+  // the same screen, pack and scene as the last search: its answer again (a resize that changes nothing, a phone turned and back)
+  const R = (a) => a.map((v) => Math.round(v)), hard = rmBoxes();
+  const key = JSON.stringify([S.place, timePhase(), lead.id, R(ns.map((v) => v * 10)), R(lart), bb ? R(bb) : 0, R(lnear), W, cam ? Math.round(vb.width) : 0, R([lr.left, lr.top, lr.right, lr.bottom]), keep.map(R),
+    order.map((o) => [o.d.id, o.sz, R(o.b)]), props.map((p) => R(p.b).concat(isFinite(p.fy) ? Math.round(p.fy) : -1)), guests.map(R), hard.map((b) => R(b.slice(0, 4)))]);
+  let g = null, c = 0;
+  if (!fresh && QT_GC.key === key && QT_GC.g) { g = QT_GC.g; c = QT_GC.c; } else {
+    const z = rmZoneOf(S.place), floor = [(x, y) => (z.poly ? grIn(z.poly, x, y) : y >= z.y0 && y <= z.y1 && x >= z.x0 && x <= z.x1) && !rmHard(x, y), (x, y) => (z.poly ? grIn(z.poly, x, y) : y >= z.y0 && y <= z.y1) && !rmHardLite(x, y), (x, y) => (z.poly ? grIn(z.poly, x, y) : y >= z.y0 && y <= z.y1)];
+    const ys = [LY]; for (let j = 1; j <= 24; j++) ys.push(LY + 6 * j); for (let j = 1; j <= 12; j++) ys.push(LY - 6 * j);
+    const xs = []; for (let x = 20; x <= W - 20; x += 6) xs.push(x);
+    // each spot's floor: 0 out of the hard boxes, 1 out of the house, the bowl and the buttons, 2 on the floor, 3 off it (each level holds the one before)
+    const lvs = ys.map((y) => xs.map((x) => { const i = floor.findIndex((f) => f(x, y)); return i < 0 ? 3 : i; }));
+    const top = lr.top + QT_EDGE, bot = lr.bottom - QT_EDGE, left = lr.left + QT_EDGE, right = lr.right - QT_EDGE, ma = M.a, md = M.d, me = M.e, mf = M.f, near = QT_NEAR / (ma || 1); // the matrix as plain numbers (an SVGMatrix is slow to read)
+    const hid = (B, y) => props.some((p) => p.fy > y + 1 && qtOver(p.b, B)) || guests.some((q) => qtOver(q, B));
+    const P0 = { b: lbox, y: LY, lead: true, bed: !!bb };
+    // every spot a dog could take at size q (on the floor, within the screen's height, fine by the leader), in the search's order (rows, then left to right: i), and byX
+    // the same spots from left to right, so a camera looks only at the ones it shows
+    const spots = new Map(), spotsOf = (o, q) => {
+      const sk = o.d.id + '|' + q; let a = spots.get(sk); if (a) return a; a = [];
+      ys.forEach((y, iy) => {
+        const s = q * LS * rmScale(y) / rmScale(LY), k = rmPropK(s) * o.sz, b1 = y + k * o.b[1], b3 = y + k * o.b[3], s1 = md * b1 + mf, s3 = md * b3 + mf; if (s1 < top || s3 > bot) return;
+        const rw = (y >= LY ? 1.8 : 4) * Math.abs(y - LY);
+        xs.forEach((x, ix) => { const lv = lvs[iy][ix]; if (lv > 2) return; const B = [x + k * o.b[0], b1, x + k * o.b[2], b3]; if (!qtPairOk({ b: B, y }, P0)) return; const hd = hid(B, y); a.push({ i: a.length, iy, x, y, s, B, pb: { b: B, y }, b0: B[0], b2: B[2], s1, s3, hd, lv: hd ? 2 : lv, mx: x + k * (o.b[0] + o.b[2]) / 2, rw }); }); // behind a prop or over a guest: only at the last level
+      });
+      a.byX = a.slice().sort((p, r) => p.b0 - r.b0); spots.set(sk, a); return a;
+    };
+    // the spots a camera (shifted sh) shows whole, clear of the clock's parts: the same for every way of filling the rows
+    const seens = new Map(), seenOf = (o, q, sh, A) => {
+      const vk = o.d.id + '|' + q + '|' + Math.round(sh); let V = seens.get(vk); if (V) return V; V = [];
+      const X = A.byX, wx0 = (left - me) / ma + sh, wx1 = (right - me) / ma + sh; // the world x this camera shows (within the edge)
+      let j = 0, j1 = X.length; while (j < j1) { const m = (j + j1) >> 1; if (X[m].b0 < wx0) j = m + 1; else j1 = m; } // the first spot it shows
+      for (; j < X.length && X[j].b0 <= wx1; j++) {
+        const p = X[j]; if (p.b2 > wx1) continue; const s0 = ma * (p.b0 - sh) + me, s2 = ma * (p.b2 - sh) + me;
+        if (keep.every((k) => !(s2 > k[0] && s0 < k[2] && p.s3 > k[1] && p.s1 < k[3]))) V.push(p);
       }
-    });
-    const xs = put.map((p) => p.b[0]).concat(put.map((p) => p.b[2])); return { at, n: Object.keys(at).length, hn, mid: (Math.min(...xs) + Math.max(...xs)) / 2 };
-  };
-  // a phone: the camera where the most dogs fit (the leader in view), then centred on the group when they all still fit there; nearest the leader's first.
-  // A dog that could only lie behind the dog house (or another prop drawn in front of it) counts as a lesser fit: other cameras, rows and a
-  // curled-up pack are tried first (v2.35.3: at 390 x 844 one dog lay behind the dog house)
-  const c1 = cam ? clamp(typeof phCamHome === 'number' ? phCamHome : LX, vb.width / 2, W - vb.width / 2) : 0; let g = null, c = c1;
-  const better = (h, o) => !o || h.n > o.n || (h.n === o.n && h.hn < o.hn), done = () => g && g.n === order.length && !g.hn;
-  for (const q of [1, 0.92, 0.85]) for (const mode of cam ? [0, 1, 2] : [0]) { if (done()) break; for (const f of cam ? [0, -0.22, 0.22, -0.4, 0.4] : [0]) {
-    const cc = cam ? clamp(c1 + f * vb.width, vb.width / 2, W - vb.width / 2) : 0; let h = lay(cc, q, mode), hc = cc; if (h.n < 0) continue;
-    if (cam) { const c2 = clamp(h.mid, vb.width / 2, W - vb.width / 2); if (Math.abs(c2 - cc) > 2) { const h2 = lay(c2, q, mode); if (h2.n > h.n || (h2.n === h.n && h2.hn <= h.hn)) { h = h2; hc = c2; } } }
-    if (better(h, g)) { g = h; c = hc; } if (done()) break;
-  } }
-  if (!g) g = { at: {}, n: 0 };
+      seens.set(vk, V); return V;
+    };
+    const lays = new Map(), lay = (cx, q, mode) => { // q: the pack a little curled up (smaller) when nothing else lets them all fit; mode 1 or 2: the rows filled from the left or the right
+      const sh = cam ? clamp(cx - vb.width / 2, 0, W - vb.width) - vb.x : 0, lk = Math.round(sh) + '|' + q + '|' + mode; if (lays.has(lk)) return lays.get(lk);
+      const put = [Object.assign({ n: lnear }, P0)], at = {}, rowOn = new Uint8Array(ys.length); rowOn[0] = 1; let hn = 0, out; // hn: dogs that could only lie behind a prop or over a guest
+      if (ma * (lart[0] - sh) + me < left || ma * (lart[2] - sh) + me > right) out = { at, n: -1, mid: LX }; // this camera would leave the leader out
+      else {
+        order.forEach((o) => {
+          const A = spotsOf(o, q), V = seenOf(o, q, sh, A), F = new Float64Array(V.length); let gx = 0; put.forEach((p) => { gx += (p.n[0] + p.n[2]) / 2; }); gx /= put.length;
+          // the score: touching a dog of the group (the gap to the nearest drawing counts twice), near its middle, a row in front before one behind, a row already begun
+          V.forEach((p, i) => {
+            let gp = Infinity; for (const w of put) { const n = w.n, v = Math.max(p.b0 - n[2], n[0] - p.b2, p.B[1] - n[3], n[1] - p.B[3]); if (v < gp) gp = v; }
+            F[i] = Math.round((2 * Math.max(0, gp) + (mode === 1 ? p.mx : mode === 2 ? -p.mx : 0.5 * Math.abs(p.mx - gx)) + p.rw - (rowOn[p.iy] ? 22 : 0)) * 64) * 65536 + p.i;
+          });
+          // by score, the earlier spot first on a tie (a numeric sort of the score and the spot together); then the first that fits on the best floor level
+          const ord = F.sort(), best = [null, null, null];
+          for (let i = 0; i < ord.length && !best[0]; i++) {
+            const p = A[((ord[i] % 65536) + 65536) % 65536], l = p.lv; if (l > 2 || best[l] || (l > 1 && best[1])) continue;
+            if (put.every((w, i) => !i || qtPairOk(p.pb, w))) best[l] = p; // the leader was asked already (spotsOf)
+          }
+          const hit = best[0] || best[1] || best[2];
+          if (hit) { put.push({ b: hit.B, n: hit.B, y: hit.y }); rowOn[hit.iy] = 1; if (hit.hd) hn++; at[o.d.id] = [hit.x, hit.y - QT_TILT * (hit.x - LX), 'right', hit.s]; }
+        });
+        // lone: a dog lying more than QT_NEAR screen px from every other dog's drawing
+        const lone = put.slice(1).filter((p) => !put.some((w) => w !== p && Math.max(0, p.n[0] - w.n[2], w.n[0] - p.n[2], p.n[1] - w.n[3], w.n[1] - p.n[3]) <= near)).length;
+        const xa = put.map((p) => p.b[0]).concat(put.map((p) => p.b[2])); out = { at, n: Object.keys(at).length, hn, lone, mid: (Math.min(...xa) + Math.max(...xa)) / 2 };
+      }
+      lays.set(lk, out); return out;
+    };
+    // a phone: the camera where the most dogs fit (the leader in view), then centred on the group when they all still fit there; nearest the leader's first.
+    // A dog that could only lie behind a prop (or over a guest) counts as a lesser fit, then a dog off on its own: other cameras, rows and a
+    // curled-up pack are tried first (v2.35.2: at 390 x 844 one dog lay behind the dog house; the review: a Great Dane alone, 66 px away)
+    const c1 = cam ? clamp(typeof phCamHome === 'number' ? phCamHome : LX, vb.width / 2, W - vb.width / 2) : 0; c = c1;
+    const better = (h, o) => !o || h.n > o.n || (h.n === o.n && (h.hn < o.hn || (h.hn === o.hn && h.lone < o.lone))), done = () => g && g.n === order.length && !g.hn && !g.lone;
+    for (const q of [1, 0.92, 0.85]) for (const mode of cam ? [0, 1, 2] : [0]) { if (done()) break; for (const f of cam ? [0, -0.22, 0.22, -0.4, 0.4] : [0]) {
+      const cc = cam ? clamp(c1 + f * vb.width, vb.width / 2, W - vb.width / 2) : 0; let h = lay(cc, q, mode), hc = cc; if (h.n < 0) continue;
+      if (cam) { const c2 = clamp(h.mid, vb.width / 2, W - vb.width / 2); if (Math.abs(c2 - cc) > 2) { const h2 = lay(c2, q, mode); if (h2.n >= 0 && !better(h, h2)) { h = h2; hc = c2; } } }
+      if (better(h, g)) { g = h; c = hc; } if (done()) break;
+    } }
+    if (!g) g = { at: {}, n: 0 };
+    QT_GC.key = key; QT_GC.g = g; QT_GC.c = c;
+  }
   QT.grp = { place: S.place, at: g.at, cam: cam ? c : null, lead: lbox.map(f1), n: order.length };
   if (cam) { phCamHome = c; cancelAnimationFrame(camRaf); camCx = c; camApply(c); } // the run's screen comes up at once: so does its view (no pan under the dogs)
   pk.forEach((d) => redrawPackDog(d));
@@ -320,7 +388,7 @@ function qtShow(fresh) {
   let L = $('#qtLayer'); if (L) L.remove();
   L = document.createElement('div'); L.id = 'qtLayer'; L.setAttribute('role', 'region'); L.setAttribute('aria-label', tt('qt.menu', 'Quiet time'));
   const phone = isPhone(), hint = phone && !QT.hint;
-  // v2.35.3 (V235.md 10c): the sign (.qt-card: the label, the digits, "Paused") at the top left, the moon button in its crayon ring at the top right
+  // v2.35.2 (V235.md 10c): the sign (.qt-card: the label, the digits, "Paused") at the top left, the moon button in its crayon ring at the top right
   L.innerHTML = `<div class="qt-top"><div class="qt-card"><span class="qt-signart" aria-hidden="true"></span><span class="qt-lbl">${esc(tt('qt.label', 'Quiet time · {n} min', { n: r.len }))}</span><div class="qt-dig" role="timer"></div><div class="qt-pz small"${r.pz ? '' : ' hidden'}>${esc(tt('qt.paused', 'Paused'))}</div><p class="qt-undim" aria-hidden="true">${esc(tt('qt.undim', 'Tap to brighten'))}</p></div>`
     + `<div class="qt-moon"><span class="qt-ring" aria-hidden="true"></span><button class="iconbtn qt-dimb" type="button" aria-label="${esc(tt('qt.dim', 'Dim the screen'))}" title="${esc(tt('qt.dim', 'Dim the screen'))}">${qtMoonSVG()}</button></div></div>`
     + (hint ? `<p class="qt-hint small">${esc(tt('qt.hint_lock', 'The music stops when the screen locks. The clock keeps going.'))}</p>` : '')
@@ -670,7 +738,7 @@ function qtExpose() {
     stop: () => qtAskStop(), end: () => qtEnd({ why: 'stop' }), now: (ms) => { if (ms != null) QT.off = +ms || 0; if (qtHold()) qtStep(); return qtNow(); }, step: () => { if (qtHold()) qtStep(); }, dreams: () => S.qt.dr.slice(),
     held: () => qtHold(), place: () => modePlace(), tour: (v) => { prefs.gdTest = !!v; }, open: () => qtOpen(), book: () => qtBook(), migrate: (s) => v235Fields(s), heldSec: (a, b) => qtHeldSec(a, b), left: () => (S.qt.run ? qtLeft(S.qt.run) : null), last: () => QT.last, acts: () => QT.acts.slice(), days: () => QT.days, more: () => (typeof FW_MORE_ON === 'object' && FW_MORE_ON.quiet ? !!FW_MORE_ON.quiet() : null), again: () => (QT.again ? Object.assign({}, QT.again) : null), lock: (reset) => { if (reset) QT.lockOff = false; return { lock: !!QT.lock, pend: QT.lockP }; },
     dim: (v) => qtDim(v), breakStart: () => qtBreakStart(), brk: () => (QT.brk ? Object.assign({}, QT.brk) : null), breakEnd: () => { if (QT.brk) { QT.brk.end = Date.now() - 1; QT.brk.drop = Date.now() + 1800e3; } qtBreakTick(); }, jar: () => qtJar(true),
-    grp: () => (QT.grp ? JSON.parse(JSON.stringify(QT.grp)) : null), group: () => { qtGroup(); return QT.grp ? JSON.parse(JSON.stringify(QT.grp)) : null; },
+    grp: () => (QT.grp ? JSON.parse(JSON.stringify(QT.grp)) : null), group: (fresh) => { qtGroup(!!fresh); return QT.grp ? JSON.parse(JSON.stringify(QT.grp)) : null; },
     line: (p) => qtDiaryLine(p), name: (id) => qtDreamName(id), ring: (p, n) => qtRingSVG(p, n), bubble: () => qtBubbleSVG(0), art: (id) => qtDreamArt(id), can: () => qtCan(), tile: () => qtTileOn(), hide: () => qtHide(), resume: () => qtResume(),
     DREAMS: QT_DREAMS.slice(), LENS: QT_LENS.slice(), AT: QT_DREAM_AT.slice(), BOND_DAY: QT_BOND_DAY, NEW_DAY: QT_NEW_DAY, PAUSE_MAX: QT_PAUSE_MAX
   };
