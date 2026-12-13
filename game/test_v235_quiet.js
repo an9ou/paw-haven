@@ -740,8 +740,11 @@ run('v235_quiet', async (t) => {
       return { calls, log: window.__barkLog.length - n0, pose: [...document.querySelectorAll('#pack .packdog')].map((g) => P.rm.info(g.dataset.dog).walk) };
     });
     ok(snd.calls === 0 && snd.log === 0 && !snd.pose.some(Boolean), 'quiet: no bark, snore or other dog sound starts during the run, and nobody walks ' + JSON.stringify(snd));
+    // each dog's place is read on the first frame it is let go and has arrived (not pinned, not walking back; a watcher started before Wake up): once awake a dog is free to wander off, so a
+    // reading taken after the end card has closed measured the machine's speed, not where the dog was put back (13 Dec 2026)
+    await ev((b) => { const P = window.__paw, seen = (window.__qtBack = {}), t0 = performance.now(); const tick = () => { for (const [id] of b) { if (seen[id]) continue; const i = P.rm.info(id); if (i && !i.fix && !i.walk) seen[id] = [i.x, i.y]; } if (Object.keys(seen).length < b.length && performance.now() - t0 < 20000) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }, before);
     await ev(() => window.__paw.qt.end()); await endCard(); await closeEnd(); await t.sleep(900);
-    const after = await ev((b) => { const P = window.__paw, S = P.S; return { awake: S.dogs.every((d) => !d.sleeping), grp: P.qt.grp(), back: b.map(([id, x, y]) => { const i = P.rm.info(id); return [id, Math.round(i.x), Math.round(i.y), !i.fix, Math.hypot(i.x - x, i.y - y) < 3]; }) }; }, before);
+    const after = await ev((b) => { const P = window.__paw, S = P.S, seen = window.__qtBack || {}; return { awake: S.dogs.every((d) => !d.sleeping), grp: P.qt.grp(), back: b.map(([id, x, y]) => { const i = P.rm.info(id), q = seen[id] || [i.x, i.y]; return [id, Math.round(q[0]), Math.round(q[1]), !i.fix, Math.hypot(q[0] - x, q[1] - y) < 3]; }) }; }, before);
     ok(after.awake && !after.grp && after.back.every((r) => r[3] && r[4]), 'after Wake up: everyone awake, each pack dog back on its own place ' + JSON.stringify({ before, after }));
     await t.ctx.close();
   }
