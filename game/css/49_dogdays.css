@@ -74,7 +74,7 @@ html[data-layout="phone"] .dd-ptext p{font-size:19px;line-height:28px}
 .dd-sbook{display:flex;flex-direction:column;gap:10px}
 .dd-scount{margin:0}
 .dd-spage{padding:10px 12px 12px;border:2.5px solid var(--ink);border-radius:12px 8px 14px 10px;background:radial-gradient(var(--dot,#E8DCCB) 1px,transparent 1.5px) 0 0/16px 16px,#FFF9EC}
-.dd-spage h3{margin:0 0 8px;font-family:var(--font-hand);font-size:24px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.dd-spage h3{margin:0 0 4px;font-family:var(--font-hand);font-size:24px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .dd-sgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .dd-st{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;min-width:0}
 .dd-sa{width:72px;height:72px;border-radius:50% 46% 52% 48%;border:2.5px dashed #A8968A;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.55)}
@@ -87,7 +87,7 @@ html[data-layout="phone"] .dd-ptext p{font-size:19px;line-height:28px}
 .dd-sa .dd-cal b{position:absolute;left:0;right:0;bottom:16%;font-size:17px;color:var(--ink);text-align:center;background:none}
 .dd-sl{font-size:15px;line-height:1.2;overflow-wrap:anywhere}
 .dd-st:not(.on) .dd-sl{color:#7A6A60}
-.dd-sgift{display:flex;align-items:center;gap:8px;margin:10px 0 0}
+.dd-sgift{display:flex;align-items:center;gap:8px;margin:6px 0 0}
 .dd-gi{flex:none;width:40px;height:40px}
 .dd-gi svg{width:100%;height:100%;display:block}
 .dd-sdots{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
@@ -95,12 +95,26 @@ html[data-layout="phone"] .dd-ptext p{font-size:19px;line-height:28px}
 .dd-sdots i.full{background:var(--w-pink)}
 .dd-sdots i.on{background:var(--ink)}
 html[data-layout="phone"] .dd-sa{width:58px;height:58px}
-/* QA 6 Nov 2026: on an iPhone 15 the page-flip buttons sat under the sheet's bottom edge (a 31 px scroll reached them): a tighter page fits them */
-html[data-layout="phone"] .dd-sbook{gap:6px}
-html[data-layout="phone"] .dd-spage{padding:8px 10px 10px}
-html[data-layout="phone"] .dd-spage h3{margin:0 0 4px}
-html[data-layout="phone"] .dd-sgrid{gap:6px 8px}
-html[data-layout="phone"] .dd-sgift{margin:6px 0 0}
 @media (max-width:380px){.dd-sgrid{gap:6px}.dd-sa{width:58px!important;height:58px!important}}
+.dd-sfoot{display:flex;flex-direction:column;gap:6px} /* fit, Dec 2026: with the page title and the gift line 4 px closer, the 1280 x 720 sheet no longer scrolls 5 px on the longest Japanese and Thai pages */
+/* QA 6 Nov 2026: on an iPhone 15 the page-flip buttons sat under the sheet's bottom edge (a 31 px scroll reached them): a tighter page fits them.
+   Fit, Dec 2026: at 360 x 640 the sheet still scrolled on every page in Japanese and Thai (up to 124 and 145 px; Chinese, Spanish and French on some pages):
+   the Back / Page n of N / Next row wrapped to two lines, and the count line, the sticker names and the gift line ran long. Now the flip row stays one row
+   (its label may wrap inside it), the captions are 13 px, the page is a little tighter, and the dots and the flip row are a footer that stays on the sheet */
+html[data-layout="phone"] .dd-sbook{gap:4px}
+html[data-layout="phone"] .dd-sfoot{position:sticky;bottom:0;z-index:1;gap:4px;background:var(--hatch),linear-gradient(var(--wash),var(--wash))}
+html[data-layout="phone"] .dd-spage{padding:6px 8px 8px}
+html[data-layout="phone"] .dd-spage h3{font-size:20px;line-height:1.2;margin:0 0 2px}
+html[data-layout="phone"] .dd-sgrid{gap:4px 8px}
+html[data-layout="phone"] .dd-sgift{margin:4px 0 0}
+html[data-layout="phone"] .dd-scount,html[data-layout="phone"] .dd-sgift{font-size:13px;line-height:1.35}
+html[data-layout="phone"] .dd-sl{font-size:13px;line-height:1.2}
+html[data-layout="phone"] .dd-sbook .dd-flip{flex-wrap:nowrap;gap:6px}
+html[data-layout="phone"] .dd-sbook .dd-flip .btn{flex:none;min-width:0;padding-left:12px;padding-right:12px}
+html[data-layout="phone"] .dd-sbook .dd-pgn{flex:1 1 0;min-width:0;font-size:16px;line-height:1.15;overflow-wrap:anywhere}
+@media (max-width:380px){html[data-layout="phone"] .dd-sbook .dd-sgrid{gap:4px 8px}html[data-layout="phone"] .dd-sbook .dd-sa{width:50px!important;height:50px!important}}
+/* Thai keeps its tall line (50_i18n.css sets 1.6 everywhere); here a little less, like the Kind shop's long lists, so a two-line page title has room */
+html[data-layout="phone"]:lang(th) .dd-spage h3{line-height:1.4!important}
+html[data-layout="phone"]:lang(th) :is(.dd-scount,.dd-sgift,.dd-sl){line-height:1.45!important}
 .dd-bic{width:100%;height:100%;display:block}
 #bar .act[data-act="stickers"]{--wash:var(--w-pink)} /* the phone More tray: pastel like Wardrobe and Journal */

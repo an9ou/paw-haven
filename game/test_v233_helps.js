@@ -83,7 +83,9 @@ run('v233_helps', async (t) => {
     window.__paw.hp.fields(broken);
     // guests shaped like the ones HP_DO.sleep makes (60b_sleep.js): the act's number is the guest's id
     const guest = (id, day) => ({ id, fid: 'sunnybiscuitxxxxxxxxxx', f: [0, 0], dog: { b: 2, c: null, o: -1, a: 'adult', s: 'm', sp: 0, n: 2 }, day, pet: 0, pl: 0, t: 1764000000000 + id });
-    const many = { hp: { ids: Array.from({ length: 120 }, (_, i) => i + 1), sl: Array.from({ length: 14 }, (_, i) => ({ day: '2026-11-' + String(i + 1).padStart(2, '0') })), gu: [guest(500, '2026-11-20'), guest(501, '2026-11-21'), guest(502, '2026-11-22')] } };
+    // the guests are dated the test's own Japan day (the page clock, like jst() below): only today's guests stay, so fixed dates failed on any later day
+    const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    const many = { hp: { ids: Array.from({ length: 120 }, (_, i) => i + 1), sl: Array.from({ length: 14 }, (_, i) => ({ day: '2026-11-' + String(i + 1).padStart(2, '0') })), gu: [guest(500, today), guest(501, today), guest(502, today)] } };
     window.__paw.hp.fields(many);
     // the save cleaner at the top of migrate() (V224.md 4.5) keeps real guests and sleepover recipes exactly as the game made them
     const card = { b: 1, c: null, o: -1, a: 'adult', s: 'f', sp: 0, n: 1 }, dogId = raw.dogs && raw.dogs[0] ? raw.dogs[0].id : 'd_abc1234';
