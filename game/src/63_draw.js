@@ -123,7 +123,7 @@ function dwKindLine(why) {
 }
 
 /* ---------------- save (V236.md 7): additive, S.v stays 1 ---------------- */
-const dwDefault = () => ({ pg: new Array(DW_PAGES).fill(null), band: {}, flag: -1, n: 0, sh: 0, got: 0, gift: '', fr: 0, sp: 0 }); // fr: the "Show a friend" chip was shown (playtest P2b); sp: the Sketchbook sticker page has been in this save's book (V236.md 19)
+const dwDefault = () => ({ pg: new Array(DW_PAGES).fill(null), band: {}, flag: -1, n: 0, sh: 0, got: 0, gift: '', fr: 0, sp: 0, fw: 0, fp: 0 }); // fr: the "Show a friend" chip was shown (playtest P2b); sp: the Sketchbook sticker page has been in this save's book (V236.md 19); fw: the Doodle Flag waits put away for room, fp: the player placed the flag in Decorating (V236.md 20)
 const dwWhole = (v) => (Number.isInteger(v) && v >= 0 && v <= DW_MAXN ? v : 0);
 // at the top of migrate(), right after the security round: every field checked, a bad one gets its default; keys S.dw does not know are kept as they are
 function dwClean(s) {
@@ -140,6 +140,7 @@ function dwClean(s) {
   o.gift = typeof o.gift === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.gift) ? o.gift : '';
   o.fr = o.fr === 1 ? 1 : 0;
   o.sp = o.sp === 1 ? 1 : 0;
+  o.fw = o.fw === 1 ? 1 : 0; o.fp = o.fp === 1 ? 1 : 0;
   return s;
 }
 // from migrate() (after v235Fields) and freshState(): defaults, then the bandana pages of dogs that are not in the save go
@@ -259,16 +260,20 @@ function dwCanOpen() {
   return true;
 }
 // the blank bandana and flag (Gerald's letter, a link code, or the first visit to the Sketchbook by any other way): free, once
-// a friend's yard (50_friends.js frDecorSVG): a Doodle Flag that an older build put over another of their things is left out of the view
+// a friend's yard (50_friends.js frDecorSVG): a Doodle Flag standing on another of their things (a snapshot from an older build) is left out of the view.
+// The owner's own test (final review 2): the drawn boxes at the size their yard is drawn (hoCrowdS of their list), on by more than DW_COVER, so a friend
+// sees exactly the flags the owner's game keeps out
 function dwFrDecorKeep(list) {
-  const box = (d) => { const a = HM_DECOR[d.n] && HM_DECOR[d.n].at; return a ? [d.x, d.y, a[2], a[3]] : null; };
-  return list.filter((d) => d.n !== DW_FLAG || !list.some((e) => e !== d && box(e) && box(d) && hoHit(box(e), box(d))));
+  const yd = list.filter((d) => HM_DECOR[d.n] && (HM_DECOR[d.n].room || 'yard') === 'yard'), s = hoCrowdS(yd.map((d) => d.n)), box = (d) => hoDrawAt(d.n, d.x, d.y, s);
+  return list.filter((d) => d.n !== DW_FLAG || !yd.some((e) => e !== d && e.n !== DW_FLAG && dwCovers(box(d), box(e), DW_COVER)));
 }
 // where a new flag goes (art and phone review, V236.md 18.5): the catalogue spot while no yard thing and no fixed part of the yard (the bowl, the
 // mailbox, the dog house, the veggie patch, the buttons, a festival prop) is on it; else the clear spot nearest to it inside what every phone shows at
 // first (world x DW_FIRST: 390 to 430 wide phones show x 79-591, 360 x 640 shows 0-700), off the pack dogs' spots and the visitor's, and at most the
-// knob's corner on the dog's tap box at rest; in a full yard the same without the soft keep boxes (still off the dog), then anywhere a phone can scroll to.
-// Never over another thing (playtest: the v2.33.1 no-overlap round): with no clear spot it returns null and the flag waits put away (dwFlagSettle).
+// knob's corner on the dog's tap box at rest; in a full yard the same without the soft keep boxes (still off the dog), then anywhere a phone can scroll to;
+// in a busy yard (final review 1) with a placed flag's tolerance and the yard's own in-sight rule, first off the dog at rest, then (as the yard's own
+// picker does for every thing in a busy yard) the spot least on the dog at rest. Never over another thing (playtest: the v2.33.1 no-overlap round):
+// with no such spot it returns null and the flag waits put away (dwFlagSettle).
 // Boxes are drawn boxes (a crowded yard draws everything at 90%), measured as if the flag were out (HO.plus)
 const DW_FIRST = [100, 570];
 function dwFlagBoxes() {
@@ -278,46 +283,64 @@ function dwFlagBoxes() {
 const dwOver = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
 // is the flag's drawn box at x, y clear? lvl 0: a placed flag covers no yard thing or fixed part (it overlaps none by more than DW_COVER of the smaller
 // box: drawn boxes have empty corners, so a flag dragged close to a thing is not "on" it); 1: a new spot, overlapping none by more than DW_NEAR, and off
-// the dog at rest (all but the knob's corner); 2: and off the soft keep boxes (the pack dogs, the visitor, the old clipboard and mailbox spots)
+// the dog at rest (all but the knob's corner); 2: and off the soft keep boxes (the pack dogs, the visitor, the old clipboard and mailbox spots);
+// 3 (final review 1, a busy yard): a new spot with a placed flag's tolerance (DW_COVER) on the boxes, its drawn ink off every other thing's drawn ink
+// (DW_NEAR), off the dog at rest, and the yard's own in-sight rule (hoSeenAt: the flag and every thing it stands in front of stay HO_SEEN_PICK in
+// sight, as every decoration the yard places); 4: the same, on the dog at rest too
+// (dwFlagSpot takes the spot least on it, as hoFreeSpot does in a busy yard)
 const DW_NEAR = 0.04, DW_COVER = 0.15;
+const dwCovers = (a, b, tol) => dwOver(a, b) > tol * Math.min(a[2] * a[3], b[2] * b[3]); // a is on b: one shared test, the owner's yard and a friend's view
 function dwFlagClear(x, y, lvl, B) {
-  const box = hoDrawAt(DW_FLAG, x, y), fa = box[2] * box[3], tol = lvl ? DW_NEAR : DW_COVER, on = (b) => dwOver(box, b) > tol * Math.min(fa, b[2] * b[3]);
-  return !B.items.some(on) && !B.hard.some(on) && (lvl < 1 || dwOver(box, HO_DOG_REST) <= 700) && (lvl < 2 || !B.soft.some((b) => hoHit(b, box)));
+  const box = hoDrawAt(DW_FLAG, x, y), tol = lvl === 1 || lvl === 2 ? DW_NEAR : DW_COVER, on = (b) => dwCovers(box, b, tol);
+  if (B.items.some(on) || B.hard.some(on)) return false;
+  if (lvl >= 1 && lvl <= 3 && dwOver(box, HO_DOG_REST) > 700) return false;
+  if (lvl === 2 && B.soft.some((b) => hoHit(b, box))) return false;
+  if (lvl >= 3) {
+    const L = B.L || (B.L = hoSeenAll('yard', DW_FLAG)), ib = hoInk(DW_FLAG, box); // what is really drawn: an art may spill past its box (a fountain's bubbles)
+    if (L.some((o) => dwCovers(ib, o.b, DW_NEAR)) || !hoSeenAt(DW_FLAG, [x, y], L, 'yard').ok) return false;
+  }
+  return true;
 }
 function dwFlagSpot() {
   const was = HO.plus; HO.plus = DW_FLAG;
   try {
     const h = HM_DECOR[DW_FLAG].at, [w, ht] = [h[2], h[3]], z = HO_ZONES.yard.floor, B = dwFlagBoxes();
     if (dwFlagClear(h[0], h[1], 1, B)) return h.slice(0, 2);
-    for (const [lvl, x0, x1] of [[2, DW_FIRST[0], DW_FIRST[1]], [1, DW_FIRST[0], DW_FIRST[1]], [1, HO_PH_SEEN[0], HO_PH_SEEN[1]]]) {
+    for (const [lvl, x0, x1] of [[2, DW_FIRST[0], DW_FIRST[1]], [1, DW_FIRST[0], DW_FIRST[1]], [1, HO_PH_SEEN[0], HO_PH_SEEN[1]], [3, DW_FIRST[0], DW_FIRST[1]], [3, HO_PH_SEEN[0], HO_PH_SEEN[1]], [4, HO_PH_SEEN[0], HO_PH_SEEN[1]]]) {
       let best = null;
       for (let y = z.y0 - ht; y <= z.y1 - ht; y += 6) for (let x = x0; x <= x1 - w; x += 6) {
-        if (!dwFlagClear(x, y, lvl, B)) continue; const d = Math.abs(x - h[0]) + 2 * Math.abs(y - h[1]); if (!best || d < best.d) best = { p: [x, y], d };
+        if (!dwFlagClear(x, y, lvl, B)) continue;
+        const d = Math.abs(x - h[0]) + 2 * Math.abs(y - h[1]) + (lvl === 4 ? dwOver(hoDrawAt(DW_FLAG, x, y), HO_DOG_REST) : 0); if (!best || d < best.d) best = { p: [x, y], d };
       }
       if (best) return best.p;
     }
     return null;
   } finally { HO.plus = was; }
 }
-// the flag never covers another thing: one out over a yard thing or a fixed part (an older build put it there) goes to a clear spot, or waits put
-// away; one waiting (prefs.dwFlagAway, on this device) comes back out when there is room. Only the flag ever moves. Never while arranging
+// the flag never covers another thing: one the game put out over a yard thing or a fixed part (an older build put it there) goes to a clear spot, or
+// waits put away; one waiting (S.dw.fw, in the save: final review 6, so it comes back out on every device) comes back out when there is room. Only the
+// flag ever moves. Never while arranging. A flag the player placed in Decorating (S.dw.fp) stays where they put it, as every other decoration does
 function dwFlagSettle() {
   try { return dwFlagSettle1(); } catch (e) { return false; } // (the yard not ready yet: next time)
 }
 function dwFlagSettle1() {
   if (!S || !S.decor || (typeof HO !== 'undefined' && HO.pl) || !dwOn()) return false;
-  const r = S.decor[DW_FLAG]; if (!r) return false;
+  const r = S.decor[DW_FLAG], D0 = dwS(); if (!r || !D0) return false;
   let ch = false;
+  if (prefs.dwFlagAway) { if (!r.out) { D0.fw = 1; ch = true; } delete prefs.dwFlagAway; savePrefs(); } // the device mark of the build before (read once)
   if (r.out) {
-    if (prefs.dwFlagAway) { prefs.dwFlagAway = 0; savePrefs(); }
+    if (D0.fw) { D0.fw = 0; ch = true; }
     const at = Array.isArray(r.at) ? r.at : HM_DECOR[DW_FLAG].at; // out with no spot of its own: it stands on its catalogue spot
-    if (!dwFlagClear(at[0], at[1], 0, dwFlagBoxes())) { const p = dwFlagSpot(); if (p) r.at = p; else { r.out = false; prefs.dwFlagAway = 1; savePrefs(); } ch = true; }
-  } else if (!r.out && prefs.dwFlagAway) { const p = dwFlagSpot(); if (p) { r.at = p; r.out = true; prefs.dwFlagAway = 0; savePrefs(); ch = true; } }
+    if (!D0.fp && !dwFlagClear(at[0], at[1], 0, dwFlagBoxes())) { dwFlagOut(r); ch = true; }
+  } else if (D0.fw) { const p = dwFlagSpot(); if (p) { r.at = p; r.out = true; D0.fw = 0; ch = true; } }
   if (ch) { markDirty(); dwYardRedraw(); }
   return ch;
 }
-// a flag going out with no spot of its own: its spot, or put away to wait for room (no word about it: it shows when there is room)
-function dwFlagOut(r) { const p = dwFlagSpot(); if (p) { r.at = p; r.out = true; } else { r.out = false; prefs.dwFlagAway = 1; savePrefs(); } return !!p; }
+// a flag going out with no spot of its own: its spot, or put away to wait for room (no word about it: it shows when there is room). The game chose
+// the spot, so the flag is no longer one the player placed
+function dwFlagOut(r) { const p = dwFlagSpot(), D0 = dwS(); if (p) { r.at = p; r.out = true; } else r.out = false; if (D0) { D0.fw = p ? 0 : 1; D0.fp = 0; } return !!p; }
+// Decorating (28_home.js hoDone): the player moved the flag or put it out there; it then keeps that spot, under the rules of every other decoration
+on('ho:place', (o) => { if (o && !o.on && o.room === 'yard' && Array.isArray(o.moved) && o.moved.includes(DW_FLAG) && S && S.dw) { S.dw.fp = 1; S.dw.fw = 0; markDirty(); } });
 function dwGiveBlanks() {
   if (!S) return false; dwS(); let got = false;
   if (!owns('clothes', DW_BAND)) { S.inv.clothes.push(DW_BAND); got = true; }
@@ -435,8 +458,8 @@ function dwFly(i, quiet) {
   const D0 = dwS(); if (!D0 || !D0.pg[i]) return false;
   if (typeof hmDecorFields === 'function') hmDecorFields();
   if (!S.decor[DW_FLAG]) S.decor[DW_FLAG] = { got: localISO(), out: false };
-  const r = S.decor[DW_FLAG]; let up = true;
-  if (!r.out) { if (Array.isArray(r.at) && dwFlagClear(r.at[0], r.at[1], 0, dwFlagBoxes())) r.out = true; else { try { up = dwFlagOut(r); } catch (e) { up = false; } } }
+  const r = S.decor[DW_FLAG];
+  if (!r.out) { if (Array.isArray(r.at) && dwFlagClear(r.at[0], r.at[1], 0, dwFlagBoxes())) { r.out = true; D0.fw = 0; } else { try { dwFlagOut(r); } catch (e) { /* put away: it comes out when there is room */ } } }
   D0.flag = i; markDirty(); saveNow(); dwYardRedraw(); dwStick();
   if (!quiet) toast(dwFlySaid(), 'good'); return true;
 }
@@ -467,7 +490,7 @@ function dwDraw(i, o) {
   // review fix 4: the unsaved strokes are back, no question; phone review 5: the kind line sits in the Mirror note's row (a toast would wait under the sheet)
   const E = DRW.ed, mir = !!prefs.dwMir;
   const body = `<div class="dw-ed" data-item="${E.item === 1 ? 1 : 0}">`
-    + `<div class="dw-chips" role="group" aria-label="${esc(tt('dw.item_for', 'Made for'))}"><button class="btn dw-chip" type="button" data-dwitem="0" aria-pressed="${E.item === 0}"><span class="dw-bic">${DW_IC.band}</span>${esc(tt('dw.item_band', 'Bandana'))}</button><button class="btn dw-chip" type="button" data-dwitem="1" aria-pressed="${E.item === 1}"><span class="dw-bic">${DW_IC.flag}</span>${esc(tt('dw.item_flag', 'Flag'))}</button></div>`
+    + `<div class="dw-chips" role="group" aria-label="${esc(tt('dw.item_for', 'Made for'))}"><button class="btn dw-chip" type="button" data-dwitem="0" aria-pressed="${E.item === 0}"><span class="dw-bic">${DW_IC.band}</span><span class="dw-cl">${esc(tt('dw.item_band', 'Bandana'))}</span></button><button class="btn dw-chip" type="button" data-dwitem="1" aria-pressed="${E.item === 1}"><span class="dw-bic">${DW_IC.flag}</span><span class="dw-cl">${esc(tt('dw.item_flag', 'Flag'))}</span></button></div>`
     + `<div class="dw-bprev" id="dwBPrev" aria-hidden="true"></div>`
     + `<div class="dw-canbox"><div class="dw-can" id="dwCan" data-noswipe="1" role="img" aria-label="${esc(tt('dw.canvas', 'The drawing: 8 by 8 crayon squares'))}"><svg viewBox="-3 -3 326 326" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="0" y="0" width="320" height="320" fill="#fff"/><g id="dwCells">${dwCellsSVG(E.cells, { live: true })}</g>`
     + `<path class="dw-mirl" d="M160 6V314" stroke="#F47C9C" stroke-width="2.6" stroke-dasharray="2 7" stroke-linecap="round"/>${E.guide ? DW_GUIDE : ''}<path d="${DW_FRAME}" fill="none" stroke="#5B3D32" stroke-width="4" stroke-linejoin="round"/></svg></div>`
@@ -478,6 +501,7 @@ function dwDraw(i, o) {
   const foot = `<button class="btn dw-tryb" type="button" id="dwTryBtn">${esc(tt('dw.try_on', 'Try on {name}', { name: NAME() }))}</button><button class="btn yes dw-done" type="button" id="dwDone">${esc(tt('dw.done', 'Done'))}</button>`;
   const p = openModal(esc(tt('dw.page_n', 'Page {n} of {all}', { n: i + 1, all: DW_PAGES })), body, { cls: 'dw-pop dw-drawpop', foot });
   dwStageSync(); dwEdBind(p); dwEdSync(p); dwFit(p);
+  try { document.fonts.ready.then(() => { if (dwEdP() === p) dwFit(p); }); } catch (e) { /* no font loading API: the first fit stands */ } // final review 3: the labels' face may come in after the first fit
   return p;
 }
 const dwEdP = () => { const p = $('#modal .panel.dw-drawpop'); return p && DRW.ed ? p : null; };
@@ -902,6 +926,7 @@ function dwLetter(force, late) {
 }
 // playtest P1: a letter that lands late in a session says so with a toast that is also a way in: its Draw button opens the Sketchbook
 function dwLetterToast() {
+  if (!dwCanOpen()) return toast(tt('mail.new_mail', 'New mail: {title}', { title: tt('dw.l_title', 'Crayons for you') }), 'gold'); // final review 5: away from the yard (a walk, a game) the Draw button could not open anything: the plain toast
   const tl = toast(tt('mail.new_mail', 'New mail: {title}', { title: tt('dw.l_title', 'Crayons for you') }), 'gold dw-ltoast'); if (!tl) return null;
   try { tl.insertAdjacentHTML('beforeend', `<button class="btn dw-tgo" type="button" data-dwgo="1">${esc(tt('dw.l_go', 'Draw'))}</button>`); } catch (e) { /* toast gone */ }
   return tl;
@@ -991,7 +1016,7 @@ function dwExpose() {
     ed: () => (DRW.ed ? { i: DRW.ed.i, cells: DRW.ed.cells, item: DRW.ed.item, tool: DRW.ed.tool, stamp: DRW.ed.stamp, crayon: DRW.ed.crayon, undo: DRW.ed.undo.length, guide: DRW.ed.guide, tryOn: DRW.ed.tryOn } : null),
     done: () => dwDone(), undo: () => dwUndo(), tool: (k) => dwTool(k), pick: (k) => dwPick(k), stampKey: (k) => { if (DRW.ed) { DRW.ed.tool = 'stamp'; DRW.ed.stamp = k; dwEdSync(); } },
     cellsOf: (id) => { const d = S && dogById(id); return d ? dwDogCells(d) : null; }, key: (id) => { const d = S && dogById(id); return d ? dwKey(d) : ''; }, flagCells: () => dwFlagCells(), tryHTML: (c, it) => dwTryHTML(c, it),
-    shareText: (i) => dwShareTextOf(i), promo: (t, box) => dwPromoCatch(t, box), drafts: () => JSON.parse(JSON.stringify(dwDrafts())), canOpen: () => dwCanOpen(), optsDw: (d) => dogOpts(d, { outfit: d.outfit }).dw || null, frFlag: () => (typeof frDecorArt === 'function' ? frDecorArt('Doodle Flag') : ''), flagArt: (c) => dwFlagArt(c || null), flagSpot: () => dwFlagSpot(), flySaid: () => dwFlySaid(), flagSettle: () => dwFlagSettle(), frKeep: (l) => dwFrDecorKeep(l).map((d) => d.n), tour: (v) => { prefs.gdTest = !!v; }, mail: (id) => openMailbox(id), ready: (t) => { DRW.readyAt = t; },
+    shareText: (i) => dwShareTextOf(i), promo: (t, box) => dwPromoCatch(t, box), drafts: () => JSON.parse(JSON.stringify(dwDrafts())), canOpen: () => dwCanOpen(), optsDw: (d) => dogOpts(d, { outfit: d.outfit }).dw || null, frFlag: () => (typeof frDecorArt === 'function' ? frDecorArt('Doodle Flag') : ''), flagArt: (c) => dwFlagArt(c || null), flagSpot: () => dwFlagSpot(), ddDefs: () => (typeof DD !== 'undefined' ? DD.defs : null), prefs: () => prefs, flySaid: () => dwFlySaid(), flagSettle: () => dwFlagSettle(), frKeep: (l) => dwFrDecorKeep(l).map((d) => d.n), tour: (v) => { prefs.gdTest = !!v; }, mail: (id) => openMailbox(id), ready: (t) => { DRW.readyAt = t; },
     // V236.md 19: the Sketchbook sticker page (the book's page keys, the six ids, those given, the chip, an act's check, the faces, the backfill again)
     stk: () => ({ on: dwPageOn(), want: dwPageWant(), pages: typeof DD_PAGES !== 'undefined' ? DD_PAGES.slice() : [], ids: DW_STK.map((k) => 'dw_' + k), got: DW_STK.filter((k) => !!(S && S.dd && S.dd.st && S.dd.st['dw_' + k])).map((k) => 'dw_' + k), sp: S && S.dw ? S.dw.sp : null, chip: dwStChip() }),
     stick: () => dwStick().map((x) => x.id), stArt: (k) => dwStArt(k), stOpen: () => !!dwStOpen(), pagesNow: () => { dwPagesNow(); return typeof DD_PAGES !== 'undefined' ? DD_PAGES.slice() : []; },

@@ -649,7 +649,7 @@ function hoDone(fromCleanup) {
   const moved = Object.keys(pl.moved).filter((n) => pl.pos[n] && hoIsOut(n)).filter((n) => { const p = pl.pos[n]; if (hoIsBed(n)) { const o = S.bedAt[n]; if (o[0] === p[0] && o[1] === p[1]) return false; S.bedAt[n] = p.slice(); return true; } S.decor[n].at = p.slice(); return true; });
   busy = false;
   if (moved.length) { markDirty(); trackAct('decorate', { room: pl.room, moved: moved.length }); }
-  emit('ho:place', { room: pl.room, on: false });
+  emit('ho:place', { room: pl.room, on: false, moved }); // moved: what the player moved or put out (v2.36: the Doodle Flag then keeps the player's spot, 63_draw.js)
   if (fromCleanup || cur.mode !== 'yard') return;
   hoRoomRedraw(); const pk = $('#pack'); if (pk) { pk.innerHTML = packSVG(); bindPack(); }
   if (S.sleeping && S.place === 'house') { dogTo(...napSpot(), 0); renderDog('sleep', 'right', true); showZzz(true); }

@@ -86,7 +86,7 @@ run('v236_draw', async (t) => {
   await fresh();
   const c0 = await coins0();
   const A0 = await ev(() => { const P = window.__paw, d = P.S.dw; return { d: JSON.parse(JSON.stringify(d)), fresh: P.dw.fresh(), on: P.dw.on() }; });
-  const DEF = JSON.stringify({ pg: [null, null, null, null, null, null, null, null], band: {}, flag: -1, n: 0, sh: 0, got: 0, gift: '', fr: 0, sp: 0 });
+  const DEF = JSON.stringify({ pg: [null, null, null, null, null, null, null, null], band: {}, flag: -1, n: 0, sh: 0, got: 0, gift: '', fr: 0, sp: 0, fw: 0, fp: 0 });
   ok(A0.on && JSON.stringify(A0.d) === DEF && JSON.stringify(A0.fresh) === DEF, 'a new save and freshState hold the defaults: ' + JSON.stringify(A0.d));
   const A1 = await ev(() => {
     const P = window.__paw; P.saveNow(); const raw = JSON.parse(localStorage.getItem('pawhaven_proto_v1')); const before = JSON.parse(JSON.stringify(raw)); delete raw.dw;
@@ -573,6 +573,15 @@ run('v236_draw', async (t) => {
   await t.p.click('#toasts .dw-ltoast [data-dwgo]');
   ok(await t.until(() => !!document.querySelector('#modal .dw-bookpop'), null, 3000), 'the toast\'s Draw button opens the Sketchbook');
   await closeAll();
+  // final review 5: a late letter that lands away from the yard (the garden here; a walk or a game the same) gets the plain toast: no Draw button that could not open
+  await fresh();
+  await t.until(() => window.__paw.S.daysPlayed === 1, null, 5000);
+  await ev(() => window.__paw.go('garden')); await t.until(() => window.__paw.mode === 'garden', null, 5000);
+  await ev(() => { document.getElementById('toasts').innerHTML = ''; window.__toasts = []; window.__paw.dw.ready(Date.now() - 60000); window.__paw.S.daysPlayed = 2; });
+  ok(await t.until(() => (window.__paw.S.mail || []).some((m) => m.id === 'dw_crayons'), null, 3000), 'a late letter in the garden lands in the mailbox');
+  const LT = await ev(() => ({ can: window.__paw.dw.canOpen(), btn: !!document.querySelector('#toasts [data-dwgo]'), said: (window.__toasts || []).filter((x) => /New mail: Crayons for you/.test(x)).length }));
+  ok(!LT.can && !LT.btn && LT.said === 1, 'away from the yard its toast is the plain "New mail" line, with no Draw button: ' + JSON.stringify(LT));
+  await ev(() => window.__paw.go('yard')); await t.untilMode('yard');
   // an old save: the letter is in the mailbox at load, What's new still comes, and nothing comes twice
   await fresh({ prefs: Object.assign({ nwTest: true }, PREFS) }, { daysPlayed: 5, newsSeen: '' });
   await ev(() => { const S = window.__paw.S; S.newsSeen = ''; S.daysPlayed = 5; });
@@ -637,7 +646,9 @@ run('v236_draw', async (t) => {
     await t.p.click('#dwCan'); await ev(() => window.__paw.dw.done());
     let A = await got('dw_first');
     ok(A.got.join() === 'dw_first', 'A first doodle: Done on a new page (and nothing else): ' + A.got.join());
-    ok(await t.until(() => (window.__toasts || []).some((x) => /New sticker: A first doodle!/.test(x)), null, 3000), 'its toast says so once: "New sticker: A first doodle!"');
+    await t.until(() => (window.__toasts || []).some((x) => /New sticker: A first doodle!/.test(x)), null, 3000); await t.sleep(5500); // the book's own tick may come round once more
+    const FT = await ev(() => (window.__toasts || []).filter((x) => /New sticker: A first doodle!/.test(x)).length);
+    ok(FT === 1, 'its toast says so once (counted after the book\'s next tick): "New sticker: A first doodle!" ' + FT + ' time(s)');
     await closeAll();
     const dogId = await ev(() => window.__paw.S.dog.id);
     await ev((id) => window.__paw.dw.wear(id, 0), dogId); A = await got('dw_band');
@@ -665,7 +676,7 @@ run('v236_draw', async (t) => {
     ok((await ev(() => document.querySelectorAll('#modal .dd-spage .dd-st.on .dd-sa > svg').length)) === 6, 'the page shows six stickers, each with its face'); await shot('S_page_full_desk');
     await closeAll();
     // an old save that did it all before the update: at load, quietly, one kind line (it names the page gift too); never again
-    const others = await ev((i) => { const S = window.__paw.S, o = {}; Object.keys(S.dd.pg).forEach((k) => { if (+k !== i) o[k] = S.dd.pg[k]; }); ['first', 'band', 'flag', 'share', 'pal', 'full'].forEach((k) => delete S.dd.st['dw_' + k]); delete S.dd.pg[i]; S.dw.sp = 0; window.__paw.saveNow(); return JSON.stringify(o); }, PGI);
+    const others = await ev((i) => { const S = window.__paw.S, o = {}; window.__paw.dw.stk().pages.forEach((k, j) => { if (j !== i && j % 2 && !S.dd.pg[j]) { S.dd.pg[j] = 'p' + j; if (!S.dd.fr.includes('p' + j)) S.dd.fr.push('p' + j); } }); Object.keys(S.dd.pg).forEach((k) => { if (+k !== i) o[k] = S.dd.pg[k]; }); ['first', 'band', 'flag', 'share', 'pal', 'full'].forEach((k) => delete S.dd.st['dw_' + k]); delete S.dd.pg[i]; S.dw.sp = 0; window.__paw.saveNow(); return JSON.stringify(o); }, PGI);
     await t.reloadKeepingSave();
     await t.p.waitForSelector('#tContinue, #tPlay'); await t.p.click('#tContinue, #tPlay'); await t.untilMode('yard');
     await t.until(() => !!(window.__paw && window.__paw.dw && window.__paw.msb && window.__paw.S.dw.sp === 1), null, 9000); await t.sleep(6000);
@@ -694,6 +705,34 @@ run('v236_draw', async (t) => {
     ok(PB.on === 6, 'phone: the full page shows its six stickers: ' + JSON.stringify(PB));
     await closeAll();
     ok((await ev(() => { const s = { dw: { sp: 5 } }; window.__paw.dw.clean(s); const u = { dw: { sp: 1 } }; window.__paw.dw.clean(u); return s.dw.sp === 0 && u.dw.sp === 1; })), 'dwClean: S.dw.sp is 0 or 1');
+    // final review 8a and 4: a book with gifts on many pages (the Helping paws page and the three Badges pages among them): the Sketchbook page coming in
+    // moves none of them, across a reload too, and the book's tick rebuilds nothing while nothing changes
+    if (t.ctx) await t.ctx.close();
+    await t.mk({ prefs: Object.assign({ frTest: true, ddTest: true, hpTest: true, msTest: true }, PREFS) }); // msTest: the Badges pages under the harness (msAllowed)
+    await t.ctx.addInitScript(mockInit, { hp: true });
+    await t.p.goto(URL); await t.p.waitForSelector('#tNew, #tContinue, #tGuest, #tPlay');
+    if (await t.p.locator('#tGuest').count()) { await t.p.click('#tGuest'); await t.p.waitForSelector('#tNew'); }
+    await t.adopt({}); await t.patch({ bond: { level: 7, pts: 1450 }, coins: 1000 }); await t.calm(); await hook();
+    await t.until(() => !!(window.__paw.fr && window.__paw.hp && window.__frSrv && window.__paw.msb), null, 8000);
+    await ev(() => window.__paw.hp.load());
+    const want = () => t.until(() => { window.__paw.dw.pagesNow(); const p = window.__paw.dw.stk().pages; return p.includes('pals') && p.includes('msb1') && p.includes('msb3'); }, null, 9000);
+    ok(await want(), 'the Helping paws page and the Badges pages are in the book');
+    const byKey = () => ev(() => { const P = window.__paw, S = P.S, o = {}; P.dw.stk().pages.forEach((k, i) => { if (S.dd.pg[i]) o[k] = S.dd.pg[i]; }); return JSON.stringify(o); });
+    const seeded = await ev(() => { const P = window.__paw, S = P.S, pg = P.dw.stk().pages; pg.forEach((k, i) => { S.dd.pg[i] = 'p' + i; if (!S.dd.fr.includes('p' + i)) S.dd.fr.push('p' + i); }); P.dw.pagesNow(); P.saveNow(); return pg; });
+    const G1 = await byKey();
+    ok(Object.keys(JSON.parse(G1)).length === seeded.length && ['pals', 'msb1', 'msb2', 'msb3'].every((k) => JSON.parse(G1)[k]), 'a gift on every page: ' + seeded.join(', '));
+    await ev(() => window.__paw.dw.give());
+    const P1 = await stk(), G2 = await byKey();
+    ok(P1.pages[P1.pages.length - 1] === 'draw' && G2 === G1, 'the blanks bring the Sketchbook page, last, and every page keeps its own gift: ' + P1.pages.slice(-5).join(', '));
+    await t.reloadKeepingSave();
+    await t.p.waitForSelector('#tContinue, #tPlay'); await t.p.click('#tContinue, #tPlay'); await t.untilMode('yard'); await hook();
+    await t.until(() => !!(window.__paw.hp && window.__paw.msb), null, 9000); await ev(() => window.__paw.hp.load()); await want(); await t.sleep(5500);
+    const P2 = await stk(), G3 = await byKey();
+    ok(P2.pages[P2.pages.length - 1] === 'draw' && G3 === G1, 'after a reload: the Sketchbook page still last, every gift on its own page: ' + (G3 === G1 ? 'the same' : G3));
+    await ev(() => { window.__paw.dd.defs(); window.__dd0 = window.__paw.dw.ddDefs(); window.__pg0 = window.__paw.dw.stk().pages.join(); });
+    await t.sleep(7000);
+    const R4 = await ev(() => ({ same: !!window.__dd0 && window.__paw.dw.ddDefs() === window.__dd0, pages: window.__paw.dw.stk().pages.join() === window.__pg0 }));
+    ok(R4.same && R4.pages && (await byKey()) === G1, 'the book\'s tick changes nothing when nothing changed: the sticker definitions are not rebuilt, no page moves, no gift moves: ' + JSON.stringify(R4));
   }
 
   }
@@ -823,6 +862,24 @@ run('v236_draw', async (t) => {
   // V236.md 18.8: a flag that waits put away in a full yard says so kindly when a page goes on it
   const FW = await ev(() => { const P = window.__paw, r = P.S.decor['Doodle Flag'], o = r.out; r.out = false; const a = P.dw.flySaid(); r.out = true; const b = P.dw.flySaid(); r.out = o; return { a, b }; });
   ok(/comes out when your yard has room/.test(FW.a) && /flying in the yard/.test(FW.b), 'Fly says the flag waits for room when it is put away, and that it is flying when it is out: ' + JSON.stringify(FW));
+  // final review 6: the "waiting for room" mark is in the save (S.dw.fw), so a waiting flag comes back out on any device; the old device mark is read once
+  ok(await ev(() => { const c = window.__paw.dw.clean, a = { dw: { fw: 1, fp: 1 } }, b = { dw: { fw: 2, fp: 'x' } }; c(a); c(b); return a.dw.fw === 1 && a.dw.fp === 1 && b.dw.fw === 0 && b.dw.fp === 0; }), 'dwClean: S.dw.fw and S.dw.fp are 0 or 1');
+  await ev(() => { const P = window.__paw, S = P.S; S.decor['Doodle Flag'].out = false; S.dw.fw = 1; S.dw.fp = 0; P.saveNow(); localStorage.setItem('pawhaven_prefs_v1', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('pawhaven_prefs_v1') || '{}'), { dwFlagAway: 0 }))); });
+  await t.reloadKeepingSave(); await t.p.waitForSelector('#tContinue, #tPlay'); await t.p.click('#tContinue, #tPlay'); await t.untilMode('yard'); await hook();
+  const FW2 = await t.until(() => { const S = window.__paw.S; return S.decor['Doodle Flag'].out && S.dw.fw === 0; }, null, 6000);
+  ok(FW2, 'a flag waiting in the save (another device: no device mark) comes back out on the next yard visit, and the mark is cleared');
+  await ev(() => { const P = window.__paw, S = P.S; S.decor['Doodle Flag'].out = false; S.dw.fw = 0; window.__paw.dw.prefs().dwFlagAway = 1; });
+  const FW3 = await ev(() => { const P = window.__paw; P.dw.flagSettle(); return { out: P.S.decor['Doodle Flag'].out, fw: P.S.dw.fw, pref: 'dwFlagAway' in P.dw.prefs() }; });
+  ok(FW3.out && FW3.fw === 0 && !FW3.pref, 'an older build\'s device mark (prefs.dwFlagAway) is read once: the waiting flag comes out, the mark is gone: ' + JSON.stringify(FW3));
+  await ev(() => { const P = window.__paw, S = P.S; S.decor['Doodle Flag'].out = false; S.dw.fw = 0; P.dw.flagSettle(); });
+  ok(await ev(() => !window.__paw.S.decor['Doodle Flag'].out), 'a flag the player put away stays away');
+  // a flag the player places in Decorating keeps that spot (as every decoration there), even on top of another thing; the game never moves or hides it
+  await t.home();
+  const PM = await ev(() => { const P = window.__paw, S = P.S; S.decor['Bird Bath'] = { got: '2026-12-01', out: true, at: [420, 420] }; S.decor['Doodle Flag'].out = true; S.decor['Doodle Flag'].at = [292, 494]; S.dw.fp = 0; P.ho.place('Doodle Flag'); const at = P.ho.move('Doodle Flag', 424, 400); P.ho.done(); return { at, fp: S.dw.fp }; });
+  await ev(() => window.__paw.go('map')); await t.untilMode('map'); await t.home(); await t.sleep(300);
+  const PM2 = await ev(() => { const r = window.__paw.S.decor['Doodle Flag']; return { out: r.out, at: r.at, fp: window.__paw.S.dw.fp }; });
+  ok(PM.fp === 1 && PM2.out && JSON.stringify(PM2.at) === JSON.stringify(PM.at), 'a flag the player moved onto the Bird Bath in Decorating stays there, out (S.dw.fp 1): ' + JSON.stringify(PM2));
+  await ev(() => { const S = window.__paw.S; delete S.decor['Bird Bath']; S.decor['Doodle Flag'].at = [292, 494]; S.dw.fp = 0; });
   // art review (V236.md 18.5): the flag is seen whole in the first home view at 360 x 640 and 390 x 844, above the phone bar, clear of the place buttons
   for (const [w, h] of [[360, 640], [390, 844]]) {
     await t.p.setViewportSize({ width: w, height: h }); await t.home(); await t.sleep(500);

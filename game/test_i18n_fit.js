@@ -393,6 +393,16 @@ async function worker(job) {
       if (want('dw: sticker page')) { await ev(() => { const S = window.__paw.S; S.dd.st.dw_first = 1; S.dd.st.dw_band = 1; window.__paw.dw.stOpen(); }); await modalUp(); await sleep(300); await measure('dw: sticker page'); await closeAll(); } // measured as the dd step measures the book (no fold check: the v2.17 book scrolls on every page at 360 x 640 in ja and th)
       await ev(() => window.__paw.dw.page(0)); await modalUp(); await sleep(300); await measure('dw: page menu'); await dwFold('dw: page menu', '.dw-mb, #dwBack, .x');
       await ev(() => window.__paw.dw.draw(0)); await modalUp(); await sleep(300); await measure('dw: drawing screen'); await dwFold('dw: drawing screen', '#dwTryBtn, #dwDone, [data-dwitem], [data-dwcr], .dw-tools [data-dwtool], .x');
+      // v2.36 final review 3: the Bandana and Flag chips' words never break inside themselves (ja showed バン/ダナ at 360 x 640) or run past the button
+      if (want('dw: drawing screen')) {
+        const cw = await ev(() => [...document.querySelectorAll('#modal:not([hidden]) [data-dwitem]')].map((b) => {
+          const l = b.querySelector('.dw-cl') || b, rg = document.createRange(); rg.selectNodeContents(l);
+          const tops = []; [...rg.getClientRects()].filter((r) => r.width > 0.5).forEach((r) => { if (!tops.some((v) => Math.abs(v - r.top) < r.height * 0.6)) tops.push(r.top); });
+          const br = b.getBoundingClientRect(), lr = rg.getBoundingClientRect(), cs = getComputedStyle(b), bl = parseFloat(cs.borderLeftWidth) || 0, bw = parseFloat(cs.borderRightWidth) || 0;
+          return { text: (l.textContent || '').trim(), lines: tops.length, over: lr.left < br.left + bl - 1 || lr.right > br.right - bw + 1, rect: { x: br.left, y: br.top, w: br.width, h: br.height } };
+        }).filter((o) => o.lines > 1 || o.over));
+        cw.forEach((o) => findings.push({ lang, size, screen: 'dw: drawing screen', kind: 'fold', how: o.lines > 1 ? 'the chip label wraps onto ' + o.lines + ' lines' : 'the chip label runs past its button', sel: '[data-dwitem]', sev: 8, text: o.text, rect: o.rect, states: 1, screens: ['dw: drawing screen'] }));
+      }
       await ev(() => window.__paw.dw.tool('mirror')); await sleep(200); await measure('dw: drawing screen, mirror on'); await ev(() => window.__paw.dw.tool('mirror'));
       await ev(() => { const b = document.getElementById('dwTryBtn'); if (b) b.click(); }); await sleep(500); await measure('dw: try on');
       const long = await ev(() => { const a = []; for (let i = 0; i < 64; i++) a.push((i * 5 + (i >> 3)) % 8); return window.__paw.dw.enc(a.join(''), 0); });
