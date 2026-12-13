@@ -7,6 +7,9 @@
 // The merch sandbox run (SANDBOX.md part F, G1-G3): folder paths serve their index.html, /merch answers 301 to /merch/, /merch/ has its own CSP,
 // /merch/test_cfg.json only behind the password and never stored; cf_test.js --merch / --merch-cfg (the token file checked, never printed; a
 // different file at a game path stops the build) and, without --merch, the same Worker as before. Tokens here are made up (40 x "a").
+// The open copy (OPEN=1 / CLOSE=1, owner 13 Dec 2026): makeOpen answers 200 with noindex and no-store and no password page, with no secret at all;
+// cf_test.js --open takes only the open build (no dev button, no test flags, payments off) and never --merch; pages.js --test --open strips like
+// tools/itch.js; the gated Worker still answers 503 without the secret; the CLOSE placeholder answers 503; the deploy script's refusals and dry runs.
 process.removeAllListeners('warning');
 const path = require('path'), fs = require('fs'), os = require('os'), cp = require('child_process');
 const ROOT = path.join(__dirname, '..');
@@ -18,6 +21,7 @@ const MERCH_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsa
 const TOKEN_FILE = JSON.stringify({ token: 'a'.repeat(40) }); // made up
 const MERCH_HTML = '<!doctype html><html><head><link rel="stylesheet" href="/merch/merch.css"></head><body>the merch page<script src="/merch/merch.js"></script></body></html>';
 const GAME = '<!doctype html><html><head><meta name="robots" content="noindex,nofollow"></head><body><script>window.__ddNoPay=1</script>the game</body></html>';
+const GAME_OPEN = GAME.replace('</head>', '<style id="itchNoDev">#devBtn,#devPanel{display:none!important}</style></head>').replace('</body>', '<script id="itchNoDevJs">(function(){})();</script></body>');
 
 async function checks(label, fetchIt, env) {
   sec(label);
@@ -91,6 +95,7 @@ async function checks(label, fetchIt, env) {
     r = await w.fetch(new Request('https://test.doodledoggo.app/__gate', { method: 'POST', body: 'password=', headers: { 'content-type': 'application/x-www-form-urlencoded' } }), {});
     ok(r.status === 503 && !r.headers.get('set-cookie'), 'no TEST_PASSWORD: an empty password does not get in');
     await merchChecks('in Node: the merch page (zones)', gate, CSP, env, w);
+    await openChecks('in Node: the open copy (makeOpen, no secret)', gate.makeOpen({ files: Object.assign({}, FILES, { '/index.html': [GAME_OPEN, 'text/html; charset=utf-8'] }), hashed: /^\/(lang\/[\w-]+|photo_fonts|world_[a-z])\.[0-9a-f]{8}\.js$|^\/fonts\/i18n\//, csp: CSP }), (wo) => (u, o) => wo.fetch(new Request(u, o)));
     ok(!/TEST_PASSWORD\s*[:=]\s*['"]/.test(fs.readFileSync(path.join(ROOT, 'tools', 'test_gate.mjs'), 'utf8') + fs.readFileSync(path.join(ROOT, 'tools', 'cf_test_deploy.sh'), 'utf8')), 'no password is written in the gate or the deploy script');
 
     sec('tools/cf_test.js: the generated Worker');
@@ -109,6 +114,10 @@ async function checks(label, fetchIt, env) {
       g = run(['--from', build, '--out', path.join(tmp, 'cf2')]); ok(g.status === 1 && /password screen/.test(g.stderr), 'cf_test.js refuses a build with the GitHub Pages password screen');
       fs.writeFileSync(path.join(build, 'index.html'), GAME);
       const merchOut = await cfMerchChecks(run, tmp, build, out);
+      const openOut = cfOpenChecks(run, tmp);
+      const PH = closePlaceholder(tmp);
+      sec('CLOSE=1: the placeholder (in Node)');
+      if (PH) { const m = await import(PH.file); const r1 = await m.default.fetch(new Request('https://test.doodledoggo.app/')); ok(r1.status === 503 && /not set up yet/.test(await r1.text()) && r1.headers.get('x-robots-tag') === 'noindex, nofollow' && r1.headers.get('cache-control') === 'private, no-store', 'the placeholder answers 503 "not set up yet", noindex, private no-store'); }
       const MF = findMiniflare();
       if (!MF) console.log('--- Miniflare: not installed here (npm i -g miniflare); the generated Worker is not run');
       else {
@@ -120,6 +129,28 @@ async function checks(label, fetchIt, env) {
           const b = Buffer.from(await r2.arrayBuffer());
           ok(r2.status === 200 && r2.headers.get('content-type') === 'image/png' && b.length === 4 && b[0] === 137, 'a picture comes back byte for byte (a Data module)');
         } finally { await mf.dispose(); }
+        if (openOut) { // the open Worker with no bindings at all
+          const om = mfWorker(openOut, {});
+          let m3; try { m3 = new MF.Miniflare(om); } catch (e) { m3 = new MF.Miniflare({ workers: [om] }); }
+          try { await openChecks('Miniflare (workerd): the generated OPEN Worker, no secret bound', null, () => (u, o) => m3.dispatchFetch(u, o)); } finally { await m3.dispose(); }
+        }
+        { // the gated Worker without its secret: still 503 (fails closed)
+          const gm = mfWorker(out, {});
+          let m4; try { m4 = new MF.Miniflare(gm); } catch (e) { m4 = new MF.Miniflare({ workers: [gm] }); }
+          try {
+            sec('Miniflare (workerd): the gated Worker with no TEST_PASSWORD');
+            const r4 = await m4.dispatchFetch('https://test.doodledoggo.app/', { redirect: 'manual' });
+            ok(r4.status === 503 && !/the game/.test(await r4.text()) && r4.headers.get('x-robots-tag') === 'noindex, nofollow', 'workerd: the gated Worker without the secret answers 503, never the game');
+          } finally { await m4.dispose(); }
+        }
+        if (PH) { // the CLOSE placeholder in workerd
+          const pm = { name: 'doodle-doggo-test', modules: [{ type: 'ESModule', path: PH.file, contents: PH.js }], modulesRoot: path.dirname(PH.file), compatibilityDate: '2026-08-01' };
+          let m5; try { m5 = new MF.Miniflare(pm); } catch (e) { m5 = new MF.Miniflare({ workers: [pm] }); }
+          try {
+            sec('Miniflare (workerd): the CLOSE placeholder');
+            for (const u of ['/', '/index.html', '/robots.txt']) { const r5 = await m5.dispatchFetch('https://test.doodledoggo.app' + u); ok(r5.status === 503 && r5.headers.get('cache-control') === 'private, no-store', 'workerd: the placeholder: ' + u + ' 503'); }
+          } finally { await m5.dispose(); }
+        }
         if (merchOut) { // the generated Worker with --merch --merch-cfg: the game checks again, then the merch rules, in workerd
           const mm = mfWorker(merchOut);
           let m2; try { m2 = new MF.Miniflare(mm); } catch (e) { m2 = new MF.Miniflare({ workers: [mm] }); }
@@ -156,6 +187,17 @@ async function checks(label, fetchIt, env) {
         const h = fs.readFileSync(path.join(o, 'index.html'), 'utf8');
         ok(g.status === 0 && /<script>window\.__ddNoPay=1<\/script>/.test(h) && !/id="ddGate"|dd_gate_v1/.test(h) && /<meta name="robots" content="noindex,nofollow"><\/head>/.test(h) && /__ddFrTest=1/.test(h), 'the real test build: payments off, no in-page gate, noindex in <head>, the test flags on');
         ok(/id="devBtn"|devBtn/.test(h), 'and the dev button is there');
+        ok(!/itchNoDev/.test(h), 'and the gated test build has no dev strip (unchanged)');
+        const g2 = cp.spawnSync('node', [path.join(ROOT, 'tools', 'pages.js'), '--test', '--open', '--out', o], { encoding: 'utf8' });
+        const h2 = fs.readFileSync(path.join(o, 'index.html'), 'utf8');
+        ok(g2.status === 0 && /OPEN test copy/.test(g2.stdout), 'pages.js --test --open builds (minified, as deployed)');
+        ok(/<script>window\.__ddNoPay=1;?\s*<\/script>/.test(h2) && /<meta name="robots" content="noindex,nofollow">/.test(h2) && !/id="ddGate"|dd_gate_v1/.test(h2), 'the open build: payments off, noindex, no in-page password screen');
+        ok(!/<script>window\.__dd(Fr|Yue|Ms2|Next)Test=1/.test(h2), 'the open build: none of the test flags (Friends, Cantonese, Missions v2, next releases)');
+        const itch = fs.readFileSync(path.join(ROOT, 'tools', 'itch.js'), 'utf8');
+        const hideDev = (itch.match(/const HIDE_DEV = '([^']+)'/) || [])[1], stripDev = (itch.match(/const STRIP_DEV = '([^']+)'\s*\+\s*'([^']+)'/) || []).slice(1).join('');
+        ok(hideDev && stripDev && h2.includes(hideDev + '</head>') && h2.includes(stripDev + '</body>'), 'the open build: no dev button or panel, exactly the tools/itch.js strip (the style in <head>, the script last in <body>)');
+        const g3 = cp.spawnSync('node', [path.join(ROOT, 'tools', 'cf_test.js'), '--open', '--from', o, '--out', path.join(o, 'cf')], { encoding: 'utf8' });
+        ok(g3.status === 0 && /OPEN: no password/.test(g3.stdout) && /export default makeOpen\(/.test(fs.readFileSync(path.join(o, 'cf', 'worker.js'), 'utf8')), 'cf_test.js --open takes the real open build');
       } finally { fs.rmSync(o, { recursive: true, force: true }); }
     } else console.log('--- no _split/ build here (node game/build.js publish): the real test build is not checked');
   } catch (e) { fails++; console.log('  CRASH', e && e.stack || e); }
@@ -163,12 +205,12 @@ async function checks(label, fetchIt, env) {
   if (!fails) console.log('ALL OK');
   process.exit(fails ? 1 : 0);
 })();
-function mfWorker(out) { // the generated Worker in _cftest form, as Miniflare modules (the upload's parts.txt types)
+function mfWorker(out, bindings) { // the generated Worker in _cftest form, as Miniflare modules (the upload's parts.txt types)
   const parts = fs.readFileSync(path.join(out, 'parts.txt'), 'utf8').trim().split('\n').map((l) => l.split(' '));
   const modules = [{ type: 'ESModule', path: path.join(out, 'worker.js'), contents: fs.readFileSync(path.join(out, 'worker.js'), 'utf8') }].concat(parts.map(([n, ty]) => ({
     type: ty === 'application/javascript+module' ? 'ESModule' : ty === 'text/plain' ? 'Text' : 'Data', path: path.join(out, n),
     contents: ty === 'application/octet-stream' ? fs.readFileSync(path.join(out, n)) : fs.readFileSync(path.join(out, n), 'utf8') })));
-  return { name: 'doodle-doggo-test', modules, modulesRoot: out, compatibilityDate: '2026-08-01', bindings: { TEST_PASSWORD: PW } };
+  return { name: 'doodle-doggo-test', modules, modulesRoot: out, compatibilityDate: '2026-08-01', bindings: bindings || { TEST_PASSWORD: PW } };
 }
 
 // G2 in Node: the gate with the merch zone, as tools/cf_test.js --merch writes it
@@ -311,6 +353,65 @@ async function cfMerchChecks(run, tmp, build, out) {
   ok(argsOf({}) === '' && argsOf({ MERCH_PAGE: '' }) === '' && argsOf({ MERCH_TEST_CFG: '/c.json' }) === '<--merch-cfg></c.json>' && argsOf({ MERCH_PAGE: '/m s' }) === '<--merch></m s>' && argsOf({ MERCH_PAGE: '/m', MERCH_TEST_CFG: '/c.json' }) === '<--merch></m><--merch-cfg></c.json>',
     'that line in bash (set -u): nothing without MERCH_PAGE, --merch <dir> with it (cf_test.js refuses --merch-cfg alone)');
   return mo;
+}
+
+// the open copy: makeOpen in Node (mk(w) -> fetch) or the generated Worker in workerd (mk() -> fetch)
+async function openChecks(label, w, mk) {
+  sec(label);
+  const f = mk(w), go = (p, o) => f('https://test.doodledoggo.app' + p, Object.assign({ redirect: 'manual' }, o || {}));
+  let r = await go('/'); let t = await r.text();
+  ok(r.status === 200 && /the game/.test(t) && /<script>window\.__ddNoPay=1<\/script>/.test(t) && /text\/html/.test(r.headers.get('content-type')), 'no cookie, no secret: the game (200), payments off');
+  ok(!/action="\/__gate"|Password, please/.test(t) && !r.headers.get('set-cookie'), 'no password page, no cookie');
+  ok(r.headers.get('x-robots-tag') === 'noindex, nofollow' && r.headers.get('cache-control') === 'private, no-store', 'the page: X-Robots-Tag noindex, private no-store (never cached publicly)');
+  ok(/connect-src 'self' https:\/\/api\.doodledoggo\.app/.test(r.headers.get('content-security-policy') || '') && /frame-ancestors 'none'/.test(r.headers.get('content-security-policy') || ''), 'the page: the game\'s CSP, as gated');
+  r = await go('/index.html'); ok(r.status === 200 && r.headers.get('cache-control') === 'private, no-store', '/index.html: 200, private no-store');
+  r = await go('/lang/ja.0123abcd.js'); t = await r.text(); ok(r.status === 200 && t === 'window.ja=1' && r.headers.get('cache-control') === 'private, max-age=31536000, immutable', 'a hashed file: 200, cached privately for a year');
+  r = await go('/brand.svg'); ok(r.status === 200 && r.headers.get('cache-control') === 'private, max-age=3600' && r.headers.get('x-robots-tag') === 'noindex, nofollow', 'other files: private, an hour, noindex');
+  r = await go('/robots.txt'); t = await r.text(); ok(r.status === 200 && /Disallow: \//.test(t), 'robots.txt disallows everything');
+  r = await go('/__gate'); ok(r.status === 404 && !r.headers.get('set-cookie'), '/__gate is just a missing path (404)');
+  r = await go('/__gate', { method: 'POST', body: 'password=x', headers: { 'content-type': 'application/x-www-form-urlencoded' } }); ok(r.status === 405 && !r.headers.get('set-cookie'), 'POST /__gate: 405, no cookie');
+  r = await go('/nope.js'); ok(r.status === 404 && /private/.test(r.headers.get('cache-control')), 'a missing file: 404, private');
+  r = await f('http://test.doodledoggo.app/?a=1', { redirect: 'manual' }); ok(r.status === 301 && r.headers.get('location') === 'https://test.doodledoggo.app/?a=1', 'http -> 301 https');
+}
+
+// cf_test.js --open on made-up builds. Returns the --open out folder for Miniflare.
+function cfOpenChecks(run, tmp) {
+  sec('tools/cf_test.js --open');
+  const b = path.join(tmp, 'open-build'), o = path.join(tmp, 'open-cf');
+  fs.mkdirSync(path.join(b, 'lang'), { recursive: true });
+  fs.writeFileSync(path.join(b, 'lang', 'ja.0123abcd.js'), 'window.ja=1'); fs.writeFileSync(path.join(b, 'brand.svg'), '<svg/>');
+  fs.writeFileSync(path.join(b, 'index.html'), GAME);
+  let g = run(['--open', '--from', b, '--out', o]); ok(g.status === 1 && /not the open build/.test(g.stderr) && !fs.existsSync(path.join(o, 'worker.js')), '--open refuses a build with the dev button still in');
+  fs.writeFileSync(path.join(b, 'index.html'), GAME_OPEN.replace('</body>', '<script>window.__ddFrTest=1</script></body>'));
+  g = run(['--open', '--from', b, '--out', o]); ok(g.status === 1 && /not the open build/.test(g.stderr), '--open refuses a build with a test flag');
+  fs.writeFileSync(path.join(b, 'index.html'), GAME_OPEN.replace('<script>window.__ddNoPay=1</script>', ''));
+  g = run(['--open', '--from', b, '--out', o]); ok(g.status === 1 && /not the test build/.test(g.stderr), '--open refuses a build with payments on');
+  fs.writeFileSync(path.join(b, 'index.html'), GAME_OPEN);
+  g = run(['--open', '--from', b, '--out', o, '--merch', tmp]); ok(g.status === 1 && /never goes with --merch/.test(g.stderr), '--open with --merch: refused');
+  g = run(['--open', '--from', b, '--out', o]);
+  const w = g.status === 0 ? fs.readFileSync(path.join(o, 'worker.js'), 'utf8') : '';
+  ok(g.status === 0 && /import \{ makeOpen \} from '\.\/gate\.js';/.test(w) && /\nexport default makeOpen\(\{ files: FILES, hashed: \/.+\/, csp: "[^"]+" \}\);\n$/.test(w) && !/makeGate|zones|merch/.test(w), '--open writes a Worker that calls makeOpen (no gate, no zones)');
+  return g.status === 0 ? o : null;
+}
+
+// the CLOSE placeholder, as the deploy script has it (PLACEHOLDER_JS); and the script's refusals and dry runs (no network: refused before it,
+// or DRY_RUN=1 / BUILD_ONLY=1 with CLOSE=1, which builds nothing)
+function closePlaceholder(tmp) {
+  sec('tools/cf_test_deploy.sh: OPEN=1 / CLOSE=1');
+  const SH = path.join(ROOT, 'tools', 'cf_test_deploy.sh'), src = fs.readFileSync(SH, 'utf8');
+  const js = (src.match(/^PLACEHOLDER_JS="([^"]+)"$/m) || [])[1];
+  ok(!!js && /status: 503/.test(js) && (src.match(/\bput_placeholder\b/g) || []).length === 3, 'the 503 placeholder is one line, used for the first run and for CLOSE=1');
+  const sh = (env, args) => cp.spawnSync('bash', [SH].concat(args || []), { encoding: 'utf8', env: Object.assign({ PATH: process.env.PATH, HOME: process.env.HOME || '/tmp', CLOUDFLARE_API_TOKEN: 'proxy-injected', http_proxy: 'http://127.0.0.1:9', https_proxy: 'http://127.0.0.1:9', HTTPS_PROXY: 'http://127.0.0.1:9' }, env) });
+  let r = sh({ OPEN: '1', MERCH_PAGE: tmp, DRY_RUN: '1' }); ok(r.status === 2 && /never goes on an open copy/.test(r.stderr) && !/building|wrote/.test(r.stdout), 'OPEN=1 with MERCH_PAGE: refused before anything is built');
+  r = sh({ OPEN: '1', MERCH_TEST_CFG: path.join(tmp, 'x.json'), BUILD_ONLY: '1' }); ok(r.status === 2 && /never goes on an open copy/.test(r.stderr), 'OPEN=1 with MERCH_TEST_CFG: refused');
+  r = sh({ OPEN: '1', CLOSE: '1', DRY_RUN: '1' }); ok(r.status === 2 && /choose one/.test(r.stderr), 'OPEN=1 and CLOSE=1 together: refused');
+  r = sh({ CLOSE: '1', DRY_RUN: '1' }, ['main']); ok(r.status === 2 && /builds nothing/.test(r.stderr), 'CLOSE=1 with a git ref: refused');
+  r = sh({ CLOSE: '1', BUILD_ONLY: '1' }); ok(r.status === 0 && /BUILD_ONLY: CLOSE=1 builds nothing/.test(r.stdout), 'CLOSE=1 BUILD_ONLY=1: builds nothing, sends nothing');
+  r = sh({ CLOSE: '1', DRY_RUN: '1' });
+  ok(r.status === 0 && /DRY_RUN: PUT \S+\/workers\/scripts\/doodle-doggo-test {2}multipart: .*keep_bindings secret_text.*the 503 placeholder/.test(r.stderr) && /subdomain/.test(r.stderr) && !/TEST_PASSWORD|workers\/domains/.test(r.stderr) && /DRY_RUN: then the check on .*503/.test(r.stdout), 'CLOSE=1 DRY_RUN=1: the placeholder upload (secrets kept, workers.dev off), no build, no password check, no domain change');
+  if (!js) return null;
+  const file = path.join(tmp, 'placeholder.mjs'); fs.writeFileSync(file, js + '\n');
+  return { file, js };
 }
 
 function findMiniflare() {

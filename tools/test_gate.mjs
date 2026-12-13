@@ -17,6 +17,7 @@
 // - zones (optional, the merch page of the sandbox run, SANDBOX.md part F G2): [{ prefix, csp, noStore }]: every answer under prefix carries
 //   that CSP instead of the game's, and the paths noStore matches (e.g. /merch/test_cfg.json, /merch/*.js) are private, no-store. No zone
 //   path is ever let past the password: /merch/test_cfg.json without the cookie is the gate page like any other path.
+// - makeOpen (below): the open copy, the same files and headers with no password at all (tools/cf_test.js --open).
 const COOKIE = 'dd_test', MAX_AGE = 30 * 86400, FAILS = 10, FAIL_WINDOW = 600000;
 const enc = new TextEncoder();
 const b64url = (buf) => { let s = ''; new Uint8Array(buf).forEach((x) => { s += String.fromCharCode(x); }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -70,8 +71,8 @@ export function makeGate({ files, hashed, csp, zones }) {
   return {
     async fetch(req, env) {
       const url = new URL(req.url), p = url.pathname, now = Date.now();
-      if (url.protocol === 'http:') return new Response(null, { status: 301, headers: Object.assign({}, BASE, { location: 'https://' + url.host + p + url.search, 'cache-control': 'private, no-store' }) });
-      if (p === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: Object.assign({}, BASE, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'private, max-age=3600' }) });
+      if (url.protocol === 'http:') return toHttps(url);
+      if (p === '/robots.txt') return robots();
       if (!env || !env.TEST_PASSWORD) return new Response('The test copy is not set up yet (no TEST_PASSWORD).', { status: 503, headers: Object.assign({}, BASE, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'private, no-store' }) });
       if (p === '/__gate/out') return new Response(null, { status: 303, headers: Object.assign({}, BASE, { location: '/', 'cache-control': 'private, no-store', 'set-cookie': `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax` }) });
       if (p === '/__gate') {
@@ -85,16 +86,38 @@ export function makeGate({ files, hashed, csp, zones }) {
         return new Response(null, { status: 303, headers: Object.assign({}, BASE, { location: safeNext(next), 'cache-control': 'private, no-store',
           'set-cookie': `${COOKIE}=${await makeToken(env, now)}; Path=/; Max-Age=${MAX_AGE}; HttpOnly; Secure; SameSite=Lax` }) });
       }
-      if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: Object.assign({}, BASE, { allow: 'GET, HEAD' }) });
+      if (req.method !== 'GET' && req.method !== 'HEAD') return notAllowed();
       if (!(await tokenOk(env, cookieOf(req), now))) return page(401, p + url.search);
-      const key = p.endsWith('/') ? p + 'index.html' : p, hit = files[key];
-      if (!hit && files[p + '/index.html']) return new Response(null, { status: 301, headers: Object.assign({}, BASE, { location: p + '/' + url.search, 'cache-control': 'private, no-store' }) });
-      if (!hit) return new Response('Not found', { status: 404, headers: Object.assign({}, BASE, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'private, no-store' }) });
-      const html = hit[1].startsWith('text/html'), zone = (zones || []).find((z) => key.startsWith(z.prefix));
-      const headers = Object.assign({}, BASE, { 'content-type': hit[1], 'cache-control': html || (zone && zone.noStore && zone.noStore.test(key)) ? 'private, no-store' : hashed && hashed.test(key) ? 'private, max-age=31536000, immutable' : 'private, max-age=3600' });
-      if (zone) headers['content-security-policy'] = zone.csp;
-      else if (html && csp) headers['content-security-policy'] = csp;
-      return new Response(req.method === 'HEAD' ? null : hit[0], { headers });
+      return serve(req, url, files, hashed, csp, zones);
+    }
+  };
+}
+const toHttps = (url) => new Response(null, { status: 301, headers: Object.assign({}, BASE, { location: 'https://' + url.host + url.pathname + url.search, 'cache-control': 'private, no-store' }) });
+const robots = () => new Response('User-agent: *\nDisallow: /\n', { headers: Object.assign({}, BASE, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'private, max-age=3600' }) });
+const notAllowed = () => new Response('Method not allowed', { status: 405, headers: Object.assign({}, BASE, { allow: 'GET, HEAD' }) });
+// one file of the copy (after the password, in makeGate; for everyone, in makeOpen)
+function serve(req, url, files, hashed, csp, zones) {
+  const p = url.pathname, key = p.endsWith('/') ? p + 'index.html' : p, hit = files[key];
+  if (!hit && files[p + '/index.html']) return new Response(null, { status: 301, headers: Object.assign({}, BASE, { location: p + '/' + url.search, 'cache-control': 'private, no-store' }) });
+  if (!hit) return new Response('Not found', { status: 404, headers: Object.assign({}, BASE, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'private, no-store' }) });
+  const html = hit[1].startsWith('text/html'), zone = (zones || []).find((z) => key.startsWith(z.prefix));
+  const headers = Object.assign({}, BASE, { 'content-type': hit[1], 'cache-control': html || (zone && zone.noStore && zone.noStore.test(key)) ? 'private, no-store' : hashed && hashed.test(key) ? 'private, max-age=31536000, immutable' : 'private, max-age=3600' });
+  if (zone) headers['content-security-policy'] = zone.csp;
+  else if (html && csp) headers['content-security-policy'] = csp;
+  return new Response(req.method === 'HEAD' ? null : hit[0], { headers });
+}
+
+// The open copy (OPEN=1 bash tools/cf_test_deploy.sh, the owner's explicit choice each time): the same files with the same headers (noindex,
+// nothing cached publicly, the game's CSP), but no password page, no cookie and no TEST_PASSWORD. It never takes zones (no merch page on an open
+// copy). /__gate and /__gate/out are plain missing paths here (404).
+export function makeOpen({ files, hashed, csp }) {
+  return {
+    async fetch(req) {
+      const url = new URL(req.url);
+      if (url.protocol === 'http:') return toHttps(url);
+      if (url.pathname === '/robots.txt') return robots();
+      if (req.method !== 'GET' && req.method !== 'HEAD') return notAllowed();
+      return serve(req, url, files, hashed, csp, null);
     }
   };
 }
