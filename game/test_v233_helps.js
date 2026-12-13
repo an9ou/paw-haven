@@ -81,15 +81,24 @@ run('v233_helps', async (t) => {
     const bare = JSON.parse(JSON.stringify(raw)); window.__paw.hp.fields(bare);
     const broken = { hp: { day: 5, bond: 'x', gotB: 99, bowls: 99, n: -3, thx: 2.5, host: 4, ids: 'no', slDay: 'yesterday', sl: [null, 3, { day: '2026-11-01', my: 'a' }, { day: 'x' }], gu: {} } };
     window.__paw.hp.fields(broken);
-    const many = { hp: { ids: Array.from({ length: 120 }, (_, i) => i + 1), sl: Array.from({ length: 14 }, (_, i) => ({ day: '2026-11-' + String(i + 1).padStart(2, '0') })), gu: [{ day: '2026-11-20' }, { day: '2026-11-21' }, { day: '2026-11-22' }] } };
+    // guests shaped like the ones HP_DO.sleep makes (60b_sleep.js): the act's number is the guest's id
+    const guest = (id, day) => ({ id, fid: 'sunnybiscuitxxxxxxxxxx', f: [0, 0], dog: { b: 2, c: null, o: -1, a: 'adult', s: 'm', sp: 0, n: 2 }, day, pet: 0, pl: 0, t: 1764000000000 + id });
+    const many = { hp: { ids: Array.from({ length: 120 }, (_, i) => i + 1), sl: Array.from({ length: 14 }, (_, i) => ({ day: '2026-11-' + String(i + 1).padStart(2, '0') })), gu: [guest(500, '2026-11-20'), guest(501, '2026-11-21'), guest(502, '2026-11-22')] } };
     window.__paw.hp.fields(many);
-    return { bare: bare.hp, broken: broken.hp, many: { ids: many.hp.ids.length, first: many.hp.ids[0], sl: many.hp.sl.length, gu: many.hp.gu.length }, json: JSON.stringify(raw), v: raw.v };
+    // the save cleaner at the top of migrate() (V224.md 4.5) keeps real guests and sleepover recipes exactly as the game made them
+    const card = { b: 1, c: null, o: -1, a: 'adult', s: 'f', sp: 0, n: 1 }, dogId = raw.dogs && raw.dogs[0] ? raw.dogs[0].id : 'd_abc1234';
+    const realHp = { ids: [7, 500, 501], sl: [{ day: '2026-11-21', fid: 'sunnybiscuitxxxxxxxxxx', my: dogId, n: 'Mochi', k: 'shiba', me: card, f: [0, 0], h: 2, s: 'winter', de: -1, ld: Object.assign({}, card, { b: 3 }), home: 0 }], gu: [guest(500, '2026-11-21'), guest(501, '2026-11-21')] };
+    const real = JSON.parse(JSON.stringify(raw)); real.hp = JSON.parse(JSON.stringify(realHp));
+    window.__paw.fw.migrate(real);
+    const kept = ['ids', 'sl', 'gu'].every((k) => JSON.stringify(real.hp[k]) === JSON.stringify(realHp[k]));
+    return { bare: bare.hp, broken: broken.hp, many: { ids: many.hp.ids.length, first: many.hp.ids[0], sl: many.hp.sl.length, gu: many.hp.gu.length, guIds: many.hp.gu.map((g) => g.id) }, kept, keptHp: kept ? '' : JSON.stringify(real.hp), json: JSON.stringify(raw), v: raw.v };
   });
   const b = planted.bare;
   ok(b && b.day === '' && b.bond === 0 && b.gotB === 0 && b.bowls === 0 && b.n === 0 && b.thx === 0 && b.host === 0 && b.slDay === '' && Array.isArray(b.ids) && Array.isArray(b.sl) && Array.isArray(b.gu), 'a save with no S.hp gets the defaults: ' + JSON.stringify(b));
   const k = planted.broken;
   ok(k.day === '' && k.bond === 0 && k.gotB === 5 && k.bowls === 3 && k.n === 0 && k.thx === 0 && k.host === 4 && k.slDay === '' && Array.isArray(k.ids) && !k.ids.length && k.sl.length === 1 && k.sl[0].my === 'a' && Array.isArray(k.gu) && !k.gu.length, 'a broken S.hp: wrong types get defaults, counters their caps: ' + JSON.stringify(k));
-  ok(planted.many.ids === 90 && planted.many.first === 31 && planted.many.sl === 10 && planted.many.gu === 2, 'arrays are cut to their caps (ids 90, the newest; sl 10; gu 2): ' + JSON.stringify(planted.many));
+  ok(planted.many.ids === 90 && planted.many.first === 31 && planted.many.sl === 10 && planted.many.gu === 2 && planted.many.guIds.join() === '501,502', 'arrays are cut to their caps (ids 90, the newest; sl 10; gu 2, the newest): ' + JSON.stringify(planted.many));
+  ok(planted.kept, 'migrate() (with the save cleaner) keeps real guests, recipes and act ids exactly: ' + planted.keptHp);
   ok(planted.v === 1, 'the save stays v: 1');
   await t.ctx.close();
   await start(t, { hp: true, test: true, storage: { pawhaven_proto_v1: planted.json } });
@@ -986,8 +995,11 @@ async function sleepTags(t, lang) {
   await ev(() => window.__paw.go('yard')); await t.untilMode('yard'); await t.sleep(600);
   await sleepActs(t, 2, 500, true, ['dane', 'chihuahua']);
   ok(await t.until(() => document.querySelectorAll('#hpGuests .hp-guest').length === 2, null, 5000), lang + ': two guests drawn');
-  await t.sleep(900); // the camera settles (a pan home may still be on); the meeting lasts about 3 s
+  // the camera settles (a pan home may still be on; the meeting lasts about 3 s): wait for the first guest in the view, not a fixed time
+  const inHome = () => { const d = window.__paw.hp.sl.drawn(), g = d[0], v = document.querySelector('#view > svg.world').getAttribute('viewBox').split(' ').map(Number); return !!g && g.box[0] >= v[0] - 1 && g.box[2] <= v[0] + v[2] + 1; };
+  await t.until(inHome, null, 4000);
   const meet = await ev(() => ({ d: window.__paw.hp.sl.drawn(), vb: document.querySelector('#view > svg.world').getAttribute('viewBox') }));
+  await shot(t, 'tags_meet_' + lang + '_360x640');
   const g0 = meet.d[0], vb0 = meet.vb.split(' ').map(Number);
   ok(!!g0 && g0.box[0] >= vb0[0] - 1 && g0.box[2] <= vb0[0] + vb0[2] + 1 && meet.d.every((o) => !o.hush || !o.shown), lang + ' 360x640: the first guest meets my leader in the home view (review S8), a tag waits while the meeting plays: ' + JSON.stringify({ d: meet.d.map((o) => [o.name, o.tier, o.box.map(Math.round), o.hush, o.shown]), vb: meet.vb }));
   if (lang === 'en') { await t.sleep(3600); ok(await ev(() => window.__paw.hp.sl.drawn().every((o) => !o.hush)), lang + ': the tags come back after the meeting'); } // the next sizes draw again (no second meeting)
