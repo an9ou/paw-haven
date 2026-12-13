@@ -84,7 +84,7 @@ run('v236_draw', async (t) => {
   await fresh();
   const c0 = await coins0();
   const A0 = await ev(() => { const P = window.__paw, d = P.S.dw; return { d: JSON.parse(JSON.stringify(d)), fresh: P.dw.fresh(), on: P.dw.on() }; });
-  const DEF = JSON.stringify({ pg: [null, null, null, null, null, null, null, null], band: {}, flag: -1, n: 0, sh: 0, got: 0, gift: '' });
+  const DEF = JSON.stringify({ pg: [null, null, null, null, null, null, null, null], band: {}, flag: -1, n: 0, sh: 0, got: 0, gift: '', fr: 0 });
   ok(A0.on && JSON.stringify(A0.d) === DEF && JSON.stringify(A0.fresh) === DEF, 'a new save and freshState hold the defaults: ' + JSON.stringify(A0.d));
   const A1 = await ev(() => {
     const P = window.__paw; P.saveNow(); const raw = JSON.parse(localStorage.getItem('pawhaven_proto_v1')); const before = JSON.parse(JSON.stringify(raw)); delete raw.dw;
@@ -103,6 +103,7 @@ run('v236_draw', async (t) => {
     const b = cl({ pg: [{ c: HEART, k: 0, f: 0 }], band: { [id]: 0, d_nothere: 0, [id + 'x']: 0, d_empty: 1 }, flag: 12, n: 'x', sh: 2e6, got: -3, gift: '2026-12-09', later: { a: 1 } });
     r.band = b.band; r.flag = b.flag; r.n = [b.n, b.sh, b.got]; r.gift = b.gift; r.later = b.later;
     const b2 = cl({ pg: [{ c: HEART, k: 0, f: 0 }, null], band: { [id]: 1 }, flag: 1, gift: 'soon', n: 3.5 }); r.b2 = [JSON.stringify(b2.band), b2.flag, b2.gift, b2.n];
+    r.fr = [cl({ fr: 1 }).fr, cl({ fr: 2 }).fr, cl({ fr: '1' }).fr, cl({}).fr]; // playtest P2b: the "Show a friend" chip, 0 or 1
     const deep = cl({ pg: [{ c: HEART, k: 0, f: 0 }], band: { [id]: { x: 1 } }, flag: { a: 1 }, n: { a: 1 } }); r.deep = [JSON.stringify(deep.band), deep.flag, deep.n];
     // through the whole migrate(): a page with < in it is cleaned by the security round first, then dropped by dwClean
     P.saveNow(); const raw = JSON.parse(localStorage.getItem('pawhaven_proto_v1')); raw.dw = { pg: [{ c: HEART.slice(1) + '<', k: 0, f: 0 }, { c: HEART, k: 0, f: 0 }], band: { [id]: 1 }, flag: 1 };
@@ -110,6 +111,7 @@ run('v236_draw', async (t) => {
     return r;
   }, HEART);
   ok([A2.str, A2.arr, A2.nul].every((d) => JSON.stringify(d) === DEF), 'S.dw as a string, an array or null becomes the default');
+  ok(A2.fr.join() === '1,0,0,0', 'S.dw.fr (playtest P2b) is 1 or 0: ' + A2.fr.join());
   ok(A2.nine === 8, '9 pages are cut to 8');
   ok(JSON.stringify(A2.pgs) === JSON.stringify([null, null, null, null, null, 'ckf11', null, null]), 'a page of 63 digits, with an 8 or a <, k: 5, nested objects, a text or a number becomes null; a good page keeps c, k, f only: ' + JSON.stringify(A2.pgs));
   ok(Object.keys(A2.band).length === 1 && A2.flag === -1 && A2.n.join() === '0,0,0' && A2.gift === '2026-12-09' && A2.later && A2.later.a === 1, 'band keeps my dog only (not a dog that is not in the save, not an empty page), flag 12 is -1, n "x", sh 2e6, got -3 are 0, a date is kept, an unknown key is kept as it is');
@@ -418,6 +420,14 @@ run('v236_draw', async (t) => {
   await closeAll(); await ev(() => { const P = window.__paw; P.S.guide.done = true; P.dw.tour(false); });
   ok(await t.until(() => !!document.querySelector('#modal .dw-codepop') && document.getElementById('dwLine').dataset.ok === '1', null, 9000) && (await ev(() => document.querySelector('#modal .panel h2').textContent.includes('Type a drawing code') && !window.__paw.dw.wait())), 'once the tour is over the code sheet opens with it (its own title, not the friend\'s link one)');
   await closeAll();
+  // playtest P4: a guest (no account) gets a way to type a drawing code in Have a code?; gift codes stay for the free account; nothing is sent
+  const n4 = await ev(() => { window.__ddPromoMode = 'guest'; window.__paw.pm.open(); return window.__dwReq.length; });
+  ok(await t.until(() => !!document.getElementById('pmDraw') && !document.getElementById('pmCode') && !!document.getElementById('pmAcct'), null, 3000), 'a guest: "Type a drawing code" next to Make the free account, no gift code field');
+  await t.p.click('#pmDraw');
+  ok(await t.until(() => !!document.querySelector('#modal .dw-codepop #dwCodeIn'), null, 3000), 'it opens the code sheet');
+  await t.p.fill('#dwCodeIn', hc); await t.sleep(400);
+  ok((await ev(() => !!document.getElementById('dwKeep'))) && (await ev((n) => !window.__dwReq.slice(n).some((r) => /promo/.test(r.url)), n4)), 'the drawing opens on the device, nothing goes to the server');
+  await closeAll(); await ev(() => { delete window.__ddPromoMode; });
   // code review 1: an older yard Worker steps down one release at a time; one Doodle Flag leaves out the flag alone, and Dog Cards keep every look
   const EO = await ev(async () => {
     const P = window.__paw, fr = P.fr, S = P.S, srv = window.__frSrv, list = fr.lists().decor, names = (y) => y.decor.map((d) => list[d.i]), out = {};
@@ -506,15 +516,29 @@ run('v236_draw', async (t) => {
   ok(G2.lead.startsWith(G2.name + ' tries it on') && G2.band && G2.flag && G2.gift, 'the new dog tries the friend\'s drawing on, and the blanks are given then');
   await t.p.click('#dwKeep');
   ok(await t.until(() => (window.__paw.S.dw.pg[0] || {}).f === 1, null, 3000), 'Keep it: page 1, from a code');
+  // playtest P3: kept from a friend's link with a bare neck, the new dog wears it straight away; Take it off is one tap
+  ok(await t.until(() => { const S = window.__paw.S; return S.dw.band[S.dog.id] === 0 && S.dog.outfit.neck === 'Doodle Bandana' && /is wearing your drawing/.test((document.querySelector('#modal .dw-menupop .dw-said') || {}).textContent || ''); }, null, 3000), 'Keep it from a link with a free neck: the dog wears the friend\'s drawing at once, the menu says so');
+  await ev(() => { const S = window.__paw.S, b = document.querySelector(`#modal [data-dwwear="${S.dog.id}"][data-dwoff]`); if (b) b.click(); }); await t.sleep(300);
+  ok(await ev(() => { const S = window.__paw.S; return S.dw.band[S.dog.id] === undefined && !S.dog.outfit.neck; }), 'and Take it off is one tap');
   await closeAll();
+  const P3 = await ev((H) => { const P = window.__paw, S = P.S; S.dog.outfit.neck = 'Red Bandana'; const c = P.dw.enc(H.replace(/5/g, '4'), 0); P.dw.open(P.dw.show(c), { sent: true }); return c; }, HEART);
+  await t.until(() => !!document.getElementById('dwKeep'), null, 3000); await t.p.click('#dwKeep'); await t.until(() => !!document.querySelector('#modal .dw-menupop'), null, 3000);
+  ok(await ev(() => { const S = window.__paw.S; return S.dog.outfit.neck === 'Red Bandana' && S.dw.band[S.dog.id] === undefined && /Kept on page 2/.test((document.querySelector('#modal .dw-said') || {}).textContent || ''); }), 'with the neck taken: nothing is changed, the page menu says where it was kept: ' + P3);
+  await closeAll(); await ev(() => { window.__paw.S.dog.outfit.neck = null; });
   await ev(() => { window.__paw.S.daysPlayed = 2; }); await t.sleep(4200);
   ok(!(await ev(() => (window.__paw.S.mail || []).some((m) => m.id === 'dw_crayons'))), 'a player who came through a link gets no crayon letter later (the blanks came with the drawing)');
   // the letter: not on day 1, on the 2nd day played, once
   await fresh();
   await t.until(() => window.__paw.S.daysPlayed === 1, null, 5000); await t.sleep(4200); // today is the first day played (53_welcome.js counts it)
   ok((await ev(() => window.__paw.S.daysPlayed)) === 1 && !(await ev(() => (window.__paw.S.mail || []).some((m) => m.id === 'dw_crayons'))) && !(await ev(() => window.__paw.S.inv.clothes.includes('Doodle Bandana'))), 'no letter and no blanks on the first day played');
-  await ev(() => { window.__paw.S.daysPlayed = 2; });
-  ok(await t.until(() => (window.__paw.S.mail || []).some((m) => m.id === 'dw_crayons'), null, 9000), 'Gerald\'s letter on the 2nd day played');
+  // playtest P1: on the 2nd day played the letter is in the mailbox at load, with the morning mail: no calm yard to wait for (a sheet open, too)
+  await ev(() => { window.__paw.dw.mail(); }); await t.until(() => !document.getElementById('modal').hidden, null, 3000);
+  await ev(() => { window.__paw.dw.ready(Date.now()); window.__paw.S.daysPlayed = 2; });
+  ok(await t.until(() => (window.__paw.S.mail || []).some((m) => m.id === 'dw_crayons'), null, 1500), 'Gerald\'s letter on the 2nd day played, at load (within a second, with a sheet open)');
+  await closeAll();
+  await ev(() => { const b = document.querySelector('[data-act="wardrobe"]'); if (b) b.click(); }); await t.until(() => !!document.querySelector('#modal .wd-pop'), null, 3000);
+  ok(await ev(() => !!document.querySelector('#modal [data-dw="open"]')), 'a day-2 Wardrobe visit shows the Draw your own tile (the letter brought the blanks)');
+  await closeAll();
   await t.sleep(4000);
   ok((await ev(() => window.__paw.S.mail.filter((m) => m.id === 'dw_crayons').length)) === 1 && (await ev(() => window.__paw.dw.letters)) === 1, 'once');
   await ev(() => window.__paw.go('yard'));
@@ -525,10 +549,18 @@ run('v236_draw', async (t) => {
     ok(await t.until(() => !!document.querySelector('#modal .dw-bookpop'), null, 3000), 'the letter\'s Draw button opens the Sketchbook');
     await closeAll();
   } else ok(await ev(() => window.__paw.S.mail.some((m) => m.id === 'dw_crayons')), 'the letter is in the mailbox');
-  // an old save: after What's new
+  // playtest P1: later in a session (the Japan day turned while playing) the letter lands with a toast whose Draw button opens the Sketchbook
+  await fresh();
+  await t.until(() => window.__paw.S.daysPlayed === 1, null, 5000);
+  await ev(() => { document.getElementById('toasts').innerHTML = ''; window.__paw.dw.ready(Date.now() - 60000); window.__paw.S.daysPlayed = 2; });
+  ok(await t.until(() => !!document.querySelector('#toasts .dw-ltoast [data-dwgo]'), null, 3000) && (await ev(() => window.__paw.S.mail.filter((m) => m.id === 'dw_crayons').length === 1)), 'a late letter: one toast with a Draw button, the letter in the mailbox once');
+  await t.p.click('#toasts .dw-ltoast [data-dwgo]');
+  ok(await t.until(() => !!document.querySelector('#modal .dw-bookpop'), null, 3000), 'the toast\'s Draw button opens the Sketchbook');
+  await closeAll();
+  // an old save: the letter is in the mailbox at load, What's new still comes, and nothing comes twice
   await fresh({ prefs: Object.assign({ nwTest: true }, PREFS) }, { daysPlayed: 5, newsSeen: '' });
-  await ev(() => { const S = window.__paw.S; S.newsSeen = ''; S.daysPlayed = 5; S.dw.gift = ''; });
-  ok(await t.until(() => !!document.querySelector('#modal .nw-pop'), null, 9000) && !(await ev(() => window.__paw.S.mail.some((m) => m.id === 'dw_crayons'))), 'an old save: What\'s new comes first, no letter under it');
+  await ev(() => { const S = window.__paw.S; S.newsSeen = ''; S.daysPlayed = 5; });
+  ok(await t.until(() => !!document.querySelector('#modal .nw-pop'), null, 9000) && (await ev(() => window.__paw.S.mail.filter((m) => m.id === 'dw_crayons').length === 1)), 'an old save: the letter is in the mailbox at load and What\'s new comes too');
 
   sec('H. What\'s new');
   const H0 = await ev(() => ({ list: window.__paw.nw.list(), title: (document.querySelector('#modal .nw-page.big h3') || {}).textContent, go: !!document.querySelector('#modal .panel > .foot [data-nwgo]'), lines: document.querySelectorAll('#modal .nw-page.big .nw-list li').length, seen: window.__paw.S.newsSeen }));
@@ -537,7 +569,7 @@ run('v236_draw', async (t) => {
   ok(await t.until(() => !!document.querySelector('#modal .dw-bookpop'), null, 4000), 'the news button opens the Sketchbook');
   await closeAll();
   await t.sleep(4000);
-  ok(!(await ev(() => window.__paw.S.mail.some((m) => m.id === 'dw_crayons'))) && (await ev(() => window.__paw.S.inv.clothes.includes('Doodle Bandana') && !!window.__paw.S.dw.gift)), 'the Sketchbook from the news gave the blanks, so the crayon letter is not sent as well (S.dw.gift)');
+  ok((await ev(() => window.__paw.S.mail.filter((m) => m.id === 'dw_crayons').length === 1)) && (await ev(() => window.__paw.S.inv.clothes.includes('Doodle Bandana') && !!window.__paw.S.dw.gift)) && (await ev(() => window.__paw.dw.letters)) === 1, 'one letter only, the blanks are there (S.dw.gift)');
   await t.sleep(3500); ok(!(await ev(() => !!document.querySelector('#modal .nw-pop'))), 'the news sheet does not come back');
   // off without prefs.dwTest: the older suites see nothing
   if (t.ctx) await t.ctx.close();
@@ -633,10 +665,18 @@ run('v236_draw', async (t) => {
   ok(await t.until(() => { const b = document.getElementById('dwCopy'); return !!b && b.classList.contains('dw-on') && /Copied/.test(b.textContent) && !!b.querySelector('.dw-tk'); }, null, 3000), 'phone review 5: Copy code says "Copied" with a tick on the button');
   ok(await t.until(() => { const b = document.getElementById('dwCopy'); return !!b && !b.classList.contains('dw-on') && /Copy code/.test(b.textContent); }, null, 4000), 'and turns back after 2 s');
   const bid = await ev(() => window.__paw.S.dogs.find((d) => d.name === 'Bartholomew').id);
+  ok(await ev(() => /A friend can type this code to see it/.test((document.querySelector('#modal .dw-chint') || {}).textContent || '')), 'playtest P2a: the line under the code says what it is for');
   await t.p.click(`#modal [data-dwwear="${bid}"]`);
   ok(await t.until(() => /Bartholomew is wearing your drawing/.test((document.querySelector('#modal .dw-said') || {}).textContent || ''), null, 3000) && (await ev((id) => !!document.querySelector(`#modal [data-dwwear="${id}"][data-dwoff]`), bid)), 'Put on Bartholomew: the menu says so in place, and his button is now Take it off');
+  ok(await ev(() => !!document.querySelector('#modal #dwFriend') && window.__paw.S.dw.fr === 1), 'playtest P2b: after the first Put on, a "Show a friend" chip, counted once in S.dw.fr');
+  fp = await FIT(); const fsc = await ev(() => { const b = document.querySelector('#modal .panel-body'); return b.scrollHeight - b.clientHeight; });
+  ok(!fp.underBar && fp.inView && !fp.small.length && !fp.clip.length && !fp.hscroll && fsc <= 1, 'the page menu (two dogs) with the line and the chip fits, nothing scrolls: ' + JSON.stringify([fsc, fp]));
+  await shot('P_menu_friend');
+  await t.p.click('#dwFriend'); ok(await t.until(() => !!document.querySelector('#modal .sh-pop'), null, 4000), 'Show a friend opens the share sheet');
+  await closeAll(); await ev(() => window.__paw.dw.page(0)); await t.until(() => !!document.getElementById('dwFly'), null, 3000);
   await t.p.click('#dwFly');
   ok(await t.until(() => /flying in the yard/.test((document.querySelector('#modal .dw-said') || {}).textContent || '') && !!document.querySelector('#dwFly[data-dwoff]'), null, 3000), 'Fly on the flag: the menu says so in place, the button is now Take it down');
+  ok(!(await ev(() => !!document.querySelector('#modal #dwFriend'))), 'the Show a friend chip comes once per save, not again after Fly');
   await closeAll(); await t.sleep(800);
   ok((await ev(() => document.querySelectorAll('#toasts .toast').length)) <= 1, 'closing the menu brings at most one toast');
   // phone review 13: after Done the first step is obvious, nothing forced

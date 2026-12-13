@@ -169,7 +169,9 @@ const pmErrText = (code) => ({
 function pmBoxHTML(where) {
   const m = pmMode(); if (m === 'off') return '';
   const head = where === 'sheet' ? '' : `<h4 class="clh">${esc(tt('pm.title', 'Have a code?'))}</h4>`;
-  if (m !== 'ok') return `<section class="pmset" id="pmBox" data-pm="guest">${head}<p class="small pm-guest">${esc(pmErrText('login'))}</p><div class="clrow"><button class="btn yes" type="button" id="pmAcct">${esc(tt('pm.make_account', 'Make the free account'))}</button></div></section>`;
+  // v2.36 playtest P4: a guest can still open a drawing code (it stays on the device, 63_draw.js); gift codes stay for the free account
+  const draw = typeof dwOn === 'function' && dwOn() && typeof dwCanOpen === 'function' && dwCanOpen() ? `<button class="btn" type="button" id="pmDraw">${esc(tt('dw.code_title', 'Type a drawing code'))}</button>` : '';
+  if (m !== 'ok') return `<section class="pmset" id="pmBox" data-pm="guest">${head}<p class="small pm-guest">${esc(pmErrText('login'))}</p><div class="clrow"><button class="btn yes" type="button" id="pmAcct">${esc(tt('pm.make_account', 'Make the free account'))}</button>${draw}</div></section>`;
   return `<section class="pmset" id="pmBox" data-pm="ok">${head}<form class="pm-form" id="pmForm" novalidate><label class="clfield pm-field" for="pmCode"><span>${esc(tt('pm.label', 'Gift code'))}</span>`
     + `<input id="pmCode" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="${PM_LEN}" enterkeyhint="go" placeholder="${esc(tt('pm.placeholder', 'ABC123'))}"></label>`
     + `<button class="btn yes pm-go" type="submit" id="pmGo">${esc(tt('pm.use', 'Use code'))}</button></form>`
@@ -182,6 +184,7 @@ function pmBind(p) {
   const cloudTo = (ui) => () => { SFX.click(); if (!modal.hidden) closeModal(); setTimeout(() => { if (typeof cloudOpen === 'function') cloudOpen(); if (typeof clGo === 'function') clGo(ui); }, 60); };
   if (ac) ac.onclick = cloudTo('reg');
   const li = $('#pmLogin', box); if (li) li.onclick = cloudTo('login');
+  const dr = $('#pmDraw', box); if (dr) dr.onclick = () => { SFX.click(); if (!modal.hidden) closeModal(); setTimeout(() => { if (typeof dwCode === 'function') dwCode('', {}); }, 60); };
   const f = $('#pmForm', box); if (!f) return;
   f.onsubmit = (e) => { e.preventDefault(); pmSubmit(box); };
 }

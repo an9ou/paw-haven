@@ -23,7 +23,7 @@ const DW_BLANK = '0'.repeat(64);
 // the four stamps, 3 x 3 cells row by row (1 = the current crayon), placed with their middle on the tapped cell and cut at the edges
 const DW_STAMPS = { heart: '101111010', paw: '101010111', star: '010111101', bone: '101111101' };
 const DW_STAMP_KEYS = Object.keys(DW_STAMPS);
-const DRW = { calm: 0, ed: null, flagOver: null, letters: 0, keyOn: false, exposed: false, prev: {}, off: {} }; // prev, off: Put on / Take it off in this visit (memory only)
+const DRW = { calm: 0, ed: null, flagOver: null, letters: 0, keyOn: false, exposed: false, prev: {}, off: {}, readyAt: Date.now() }; // prev, off: Put on / Take it off in this visit (memory only)
 
 const dwBits = (v, n) => v.toString(2).padStart(n, '0');
 // FNV-1a 32 over the bits packed into bytes, most significant first, the last byte padded with 0
@@ -123,7 +123,7 @@ function dwKindLine(why) {
 }
 
 /* ---------------- save (V236.md 7): additive, S.v stays 1 ---------------- */
-const dwDefault = () => ({ pg: new Array(DW_PAGES).fill(null), band: {}, flag: -1, n: 0, sh: 0, got: 0, gift: '' });
+const dwDefault = () => ({ pg: new Array(DW_PAGES).fill(null), band: {}, flag: -1, n: 0, sh: 0, got: 0, gift: '', fr: 0 }); // fr: the "Show a friend" chip was shown (playtest P2b)
 const dwWhole = (v) => (Number.isInteger(v) && v >= 0 && v <= DW_MAXN ? v : 0);
 // at the top of migrate(), right after the security round: every field checked, a bad one gets its default; keys S.dw does not know are kept as they are
 function dwClean(s) {
@@ -138,6 +138,7 @@ function dwClean(s) {
   o.flag = Number.isInteger(o.flag) && o.flag >= 0 && o.flag < DW_PAGES && pg[o.flag] ? o.flag : -1;
   o.n = dwWhole(o.n); o.sh = dwWhole(o.sh); o.got = dwWhole(o.got);
   o.gift = typeof o.gift === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.gift) ? o.gift : '';
+  o.fr = o.fr === 1 ? 1 : 0;
   return s;
 }
 // from migrate() (after v235Fields) and freshState(): defaults, then the bandana pages of dogs that are not in the save go
@@ -282,8 +283,12 @@ function dwPage(i, o) {
   const flyTop = hl === 'fly' && !fly, top = lead ? dogBtn(lead, true) : flyTop ? flyBtn(true) : '';
   const share = `<button class="btn dw-mb${o.first ? (top ? ' dw-first' : ' yes dw-first') : ''}" type="button" id="dwShare"><span class="dw-bic">${typeof shIcon === 'function' ? shIcon() : ''}</span><span>${esc(o.first ? tt('dw.share_this', 'Share this drawing') : tt('dw.share', 'Share'))}</span></button>`;
   const said = o.said ? `<p class="dw-said" role="status"><span class="dw-tk">${DW_IC.tick}</span><span>${esc(o.said)}</span></p>` : '';
-  const body = `<div class="dw-menu"><div class="dw-mprev"><span class="dw-mpic">${dwSVG(pg.c, 150)}${pg.f ? `<span class="dw-clip">${DW_IC.clip}</span>` : ''}</span><p class="dw-code" id="dwMCode">${esc(dwShow(code))}</p></div>`
-    + `<div class="dw-mbtns" id="dwMBtns">${said}${top}${o.first ? share : ''}<button class="btn dw-mb" type="button" id="dwRedraw"><span class="dw-bic">${DW_IC.draw}</span><span>${esc(tt('dw.draw', 'Draw'))}</span></button>${dogs}`
+  // playtest P2b: once per save, after the first Put on or Fly, a "Show a friend" chip (the "Share this moment" look) opens the share sheet; the first
+  // drawing ever already leads with Share this drawing, so there it only counts as shown
+  let friend = '';
+  if (o.worn && !S.dw.fr) { S.dw.fr = 1; markDirty(); if (!o.first) friend = `<div class="sh-mrow dw-friend"><button class="btn sh-moment" type="button" id="dwFriend"><span class="sh-ic">${typeof shIcon === 'function' ? shIcon() : ''}</span>${esc(tt('dw.show_friend', 'Show a friend'))}</button></div>`; }
+  const body = `<div class="dw-menu"><div class="dw-mprev"><span class="dw-mpic">${dwSVG(pg.c, 150)}${pg.f ? `<span class="dw-clip">${DW_IC.clip}</span>` : ''}</span><div class="dw-mcode"><p class="dw-code" id="dwMCode">${esc(dwShow(code))}</p><p class="small dw-chint">${esc(tt('dw.code_hint', 'A friend can type this code to see it.'))}</p></div></div>`
+    + `<div class="dw-mbtns" id="dwMBtns">${said}${friend}${top}${o.first ? share : ''}<button class="btn dw-mb" type="button" id="dwRedraw"><span class="dw-bic">${DW_IC.draw}</span><span>${esc(tt('dw.draw', 'Draw'))}</span></button>${dogs}`
     + `${flyTop ? '' : flyBtn(false)}${o.first ? '' : share}<button class="btn dw-mb" type="button" id="dwCopy"><span class="dw-bic">${DW_IC.copy}</span><span>${esc(tt('dw.copy', 'Copy code'))}</span></button>`
     + `<button class="btn dw-mb" type="button" id="dwOver"><span class="dw-bic">${DW_IC.start}</span><span>${esc(tt('dw.start_over', 'Start over'))}</span></button></div></div>`;
   const p = openModal(esc(tt('dw.page_title', 'Page {n}', { n: i + 1 })), body, { cls: 'dw-pop dw-menupop', foot: `<button class="btn" type="button" id="dwBack">${esc(tt('dw.back', 'Sketchbook'))}</button>` });
@@ -292,9 +297,10 @@ function dwPage(i, o) {
   p.querySelectorAll('[data-dwwear]').forEach((b) => { b.onclick = () => {
     SFX.click(); const id = b.dataset.dwwear, d = dogById(id);
     if (b.dataset.dwoff) { if (dwTakeOff(id, i)) dwPage(i, { first: o.first }); return; }
-    if (dwWear(id, i, true)) dwPage(i, { first: o.first, said: tt('dw.worn', '{name} is wearing your drawing!', { name: d ? d.name : NAME() }) });
+    if (dwWear(id, i, true)) dwPage(i, { first: o.first, worn: 1, said: tt('dw.worn', '{name} is wearing your drawing!', { name: d ? d.name : NAME() }) });
   }; });
-  $('#dwFly', p).onclick = () => { SFX.click(); if (fly) { if (dwFlyOff(i)) dwPage(i, { first: o.first }); return; } if (dwFly(i, true)) dwPage(i, { first: o.first, said: tt('dw.flying', 'Your drawing is flying in the yard!') }); };
+  $('#dwFly', p).onclick = () => { SFX.click(); if (fly) { if (dwFlyOff(i)) dwPage(i, { first: o.first }); return; } if (dwFly(i, true)) dwPage(i, { first: o.first, worn: 1, said: tt('dw.flying', 'Your drawing is flying in the yard!') }); };
+  const fb = $('#dwFriend', p); if (fb) fb.onclick = () => { SFX.click(); closeModal(); setTimeout(() => dwShare(i, { back: () => dwPage(i) }), 60); };
   $('#dwShare', p).onclick = () => { SFX.click(); closeModal(); setTimeout(() => dwShare(i, { back: () => dwPage(i) }), 60); };
   $('#dwCopy', p).onclick = () => { SFX.click(); dwCopy(code, $('#dwCopy', p)); };
   $('#dwOver', p).onclick = () => { SFX.click(); dwAskOver(p, i); };
@@ -487,7 +493,7 @@ function dwDone() {
   const go = dwAfterDone(i, E.item === 1 ? 1 : 0);
   DRW.ed = null; closeModal();
   if (worn) dwDogsRedraw(); if (flown) dwYardRedraw();
-  setTimeout(() => dwPage(i, { first: firstEver, said: go.said, hl: go.hl }), 40);
+  setTimeout(() => dwPage(i, { first: firstEver, said: go.said, hl: go.hl, worn: go.said ? 1 : 0 }), 40);
   return true;
 }
 function dwAfterDone(i, item) {
@@ -575,7 +581,7 @@ function dwCode(text, o) {
     line.dataset.ok = r.ok ? '1' : ''; line.textContent = r.ok ? tt('dw.code_ok', 'This code opens a drawing.') : dwKindLine(r.why);
     if (!r.ok) { st.code = ''; res.innerHTML = ''; dwCodeFoot(p, ''); dwCodeFit(p); return; }
     if (r.code === st.code) { dwCodeFit(p); return; }
-    st.code = r.code; st.item = o.item === 0 || o.item === 1 ? o.item : r.item; st.cells = r.cells; dwCodeRes(p, st);
+    st.code = r.code; st.item = o.item === 0 || o.item === 1 ? o.item : r.item; st.cells = r.cells; st.sent = !!o.sent; dwCodeRes(p, st);
   };
   inp.addEventListener('input', live);
   inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); live(); const k = $('#dwKeep', p); if (k) k.focus(); } });
@@ -610,23 +616,32 @@ function dwCodeRes(p, st) {
     + `<p class="dw-lead">${esc(tt('dw.code_lead', '{name} tries it on. Keep it in your sketchbook to wear it, fly it, or draw on it.', { name: NAME() }))}</p>`;
   dwCodeFoot(p, `<button class="btn yes" type="button" id="dwKeep">${esc(tt('dw.keep', 'Keep it'))}</button><button class="btn" type="button" id="dwTryOther">${esc(st.item === 1 ? tt('dw.try_band', 'Try on the bandana') : tt('dw.try_flag', 'Try on the flag'))}</button><button class="btn" type="button" id="dwNotNow">${esc(tt('dw.not_now', 'Not now'))}</button>`);
   dwCodeFit(p); setTimeout(() => dwCodeFit(p), 350); // again once the sheet's pop-in and the fonts have settled
-  $('#dwKeep', p).onclick = () => { SFX.click(); const i = dwKeep(st.code, st.item); if (i === null) dwPickPage(st.code, st.item); else if (i >= 0) setTimeout(() => dwPage(i), 40); };
+  $('#dwKeep', p).onclick = () => {
+    SFX.click(); const had = S.dw.pg.findIndex((pg) => pg && pg.c === st.cells), i = dwKeep(st.code, st.item, undefined, true);
+    if (i === null) { dwPickPage(st.code, st.item); return; }
+    if (i < 0) return;
+    // playtest P3: a friend's drawing kept from their link goes straight on the leader when its neck is free (bare or the blank Doodle Bandana), or on
+    // the flag when no page flies (the Done rule, dwAfterDone); a taken neck keeps the plain page menu. The kept line is said in the menu, not a toast
+    const go = st.sent && had < 0 ? dwAfterDone(i, st.item) : {};
+    const kept = had >= 0 ? tt('dw.have', 'That drawing is already on page {n}.', { n: i + 1 }) : tt('dw.kept', 'Kept on page {n} of your sketchbook.', { n: i + 1 });
+    setTimeout(() => dwPage(i, { said: go.said || kept, worn: go.said ? 1 : 0 }), 40);
+  };
   $('#dwTryOther', p).onclick = () => { SFX.click(); st.item = st.item === 1 ? 0 : 1; dwCodeRes(p, st); };
   $('#dwNotNow', p).onclick = () => { SFX.click(); closeModal(); };
 }
 // Keep: the first empty page; null when the sketchbook is full (then the page picker asks which page). at: a page picked to draw over
-function dwKeep(code, item, at) {
+function dwKeep(code, item, at, quiet) {
   const r = dwRead(code), D0 = dwS(); if (!r.ok || !D0) return -1;
   const it = item === 0 || item === 1 ? item : r.item;
   const had = D0.pg.findIndex((pg) => pg && pg.c === r.cells);
-  if (had >= 0 && !Number.isInteger(at)) { toast(tt('dw.have', 'That drawing is already on page {n}.', { n: had + 1 })); return had; }
+  if (had >= 0 && !Number.isInteger(at)) { if (!quiet) toast(tt('dw.have', 'That drawing is already on page {n}.', { n: had + 1 })); return had; }
   let i = Number.isInteger(at) && at >= 0 && at < DW_PAGES ? at : D0.pg.findIndex((pg) => !pg);
   if (i < 0) return null;
   if (D0.pg[i]) dwClear(i);
   dwGiveBlanks();
   D0.pg[i] = { c: r.cells, k: it, f: 1 }; D0.got = Math.min(DW_MAXN, D0.got + 1);
   markDirty(); saveNow();
-  toast(tt('dw.kept', 'Kept on page {n} of your sketchbook.', { n: i + 1 }), 'good');
+  if (!quiet) toast(tt('dw.kept', 'Kept on page {n} of your sketchbook.', { n: i + 1 }), 'good');
   return i;
 }
 function dwPickPage(code, item) {
@@ -687,15 +702,24 @@ function dwShareParts(o, d, W) {
 function dwShareCount() { const D0 = dwS(); if (D0) { D0.sh = Math.min(DW_MAXN, D0.sh + 1); markDirty(); } }
 
 /* ---------------- Gerald's crayon letter (V236.md 8) and a friend's link code ---------------- */
-function dwLetter(force) {
+// late: the letter comes later in a session (the Japan day turned while playing): it lands quietly and its own toast carries a Draw button
+function dwLetter(force, late) {
   if (!S || !dwOn() || typeof mailPush !== 'function') return false; dwS();
   if (S.dw.gift && !force) return false;
   if (!force && (S.daysPlayed | 0) < 2) return false;
   if (force && Array.isArray(S.mail)) { const k = S.mail.findIndex((m) => m && m.id === 'dw_crayons'); if (k >= 0) S.mail.splice(k, 1); }
   S.dw.gift = ''; dwGiveBlanks(); S.dw.gift = jstISO(); markDirty();
-  mailPush({ kind: 'news', id: 'dw_crayons', from: tt('dd.news_from', 'Gerald'), title: tt('dw.l_title', 'Crayons for you'),
+  mailPush({ kind: 'news', id: 'dw_crayons', quiet: !!late, from: tt('dd.news_from', 'Gerald'), title: tt('dw.l_title', 'Crayons for you'),
     text: tt('dw.l_text', 'Dear friend,\nI found a box of crayons in the post office, far too many for one duck. Here is a Doodle Bandana and a Doodle Flag for {name}, both blank and waiting for your drawing.\nOpen the Sketchbook from the Wardrobe or with the button below. Every drawing gets its own code, so a friend can type it and see it too.\nWith a happy waddle,\nGerald', { name: NAME() }) });
-  DRW.letters++; saveNow(); return true;
+  DRW.letters++; saveNow();
+  if (late) dwLetterToast();
+  return true;
+}
+// playtest P1: a letter that lands late in a session says so with a toast that is also a way in: its Draw button opens the Sketchbook
+function dwLetterToast() {
+  const tl = toast(tt('mail.new_mail', 'New mail: {title}', { title: tt('dw.l_title', 'Crayons for you') }), 'gold dw-ltoast'); if (!tl) return null;
+  try { tl.insertAdjacentHTML('beforeend', `<button class="btn dw-tgo" type="button" data-dwgo="1">${esc(tt('dw.l_go', 'Draw'))}</button>`); } catch (e) { /* toast gone */ }
+  return tl;
 }
 // the letter's button (07b_mailbox.js letterBody)
 function dwLetterAct(m) { return m && m.id === 'dw_crayons' && dwOn() ? `<div class="mb-acts"><button class="btn yes" type="button" data-dwgo="1"><span class="dw-bic">${DW_IC.draw}</span>${esc(tt('dw.l_go', 'Draw'))}</button></div>` : ''; }
@@ -732,13 +756,15 @@ function dwCalm() {
 function dwTick() {
   if (!S || !dwOn() || !titleEl.hidden || ['title', 'adopt'].includes(cur.mode)) { DRW.calm = 0; return; }
   const wait = dwWaitGet(); if (!S.dw || typeof S.dw !== 'object') dwS(); // review: dwClean runs in migrate() and on actions, not twice a second
-  if (!wait && (S.dw.gift || (S.daysPlayed | 0) < 2)) { DRW.calm = 0; return; }
+  // playtest P1: Gerald's crayon letter is in the mailbox at load on the 2nd day played, with the morning mail (no calm yard to wait for); later in a
+  // session (the day turned while playing) it lands with a toast that opens the Sketchbook. Once: S.dw.gift. A friend's link waiting gives the blanks
+  if (!wait && !S.dw.gift && (S.daysPlayed | 0) >= 2) { DRW.calm = 0; dwLetter(false, Date.now() - DRW.readyAt > 30000); return; }
+  if (!wait) { DRW.calm = 0; return; }
   if (!dwCalm() || (wait && !dwCanOpen())) { DRW.calm = 0; return; }
   if (!DRW.calm) DRW.calm = Date.now();
   if (Date.now() - DRW.calm < 3000) return;
   DRW.calm = 0;
-  if (wait) { delete prefs.dwWait; savePrefs(); if (!wait.bad) dwGiveBlanks(); saveNow(); dwCode(wait.c, { sent: !wait.h }); return; } // h: typed in Have a code? while the Sketchbook could not open
-  dwLetter();
+  delete prefs.dwWait; savePrefs(); if (!wait.bad) dwGiveBlanks(); saveNow(); dwCode(wait.c, { sent: !wait.h }); // h: typed in Have a code? while the Sketchbook could not open
 }
 setInterval(() => { try { dwTick(); } catch (e) { console.warn('dw tick', e); } }, 500);
 
@@ -780,11 +806,11 @@ function dwExpose() {
     ed: () => (DRW.ed ? { i: DRW.ed.i, cells: DRW.ed.cells, item: DRW.ed.item, tool: DRW.ed.tool, stamp: DRW.ed.stamp, crayon: DRW.ed.crayon, undo: DRW.ed.undo.length, guide: DRW.ed.guide, tryOn: DRW.ed.tryOn } : null),
     done: () => dwDone(), undo: () => dwUndo(), tool: (k) => dwTool(k), pick: (k) => dwPick(k), stampKey: (k) => { if (DRW.ed) { DRW.ed.tool = 'stamp'; DRW.ed.stamp = k; dwEdSync(); } },
     cellsOf: (id) => { const d = S && dogById(id); return d ? dwDogCells(d) : null; }, key: (id) => { const d = S && dogById(id); return d ? dwKey(d) : ''; }, flagCells: () => dwFlagCells(), tryHTML: (c, it) => dwTryHTML(c, it),
-    shareText: (i) => dwShareTextOf(i), promo: (t, box) => dwPromoCatch(t, box), drafts: () => JSON.parse(JSON.stringify(dwDrafts())), canOpen: () => dwCanOpen(), optsDw: (d) => dogOpts(d, { outfit: d.outfit }).dw || null, frFlag: () => (typeof frDecorArt === 'function' ? frDecorArt('Doodle Flag') : ''), flagArt: (c) => dwFlagArt(c || null), tour: (v) => { prefs.gdTest = !!v; }, mail: (id) => openMailbox(id),
+    shareText: (i) => dwShareTextOf(i), promo: (t, box) => dwPromoCatch(t, box), drafts: () => JSON.parse(JSON.stringify(dwDrafts())), canOpen: () => dwCanOpen(), optsDw: (d) => dogOpts(d, { outfit: d.outfit }).dw || null, frFlag: () => (typeof frDecorArt === 'function' ? frDecorArt('Doodle Flag') : ''), flagArt: (c) => dwFlagArt(c || null), tour: (v) => { prefs.gdTest = !!v; }, mail: (id) => openMailbox(id), ready: (t) => { DRW.readyAt = t; },
     consts: { PAL: DW_HEX.slice(), ALPH: DW_ALPH, LENS: DW_LENS.slice(), BAND: DW_BAND, FLAG: DW_FLAG, LINK: DW_LINK, STAMPS: Object.assign({}, DW_STAMPS), UNDO: DW_UNDO }
   };
 }
 dwLinkRead();
-on('game:ready', () => { DRW.calm = 0; if (S) dwS(); setTimeout(dwExpose, 0); });
+on('game:ready', () => { DRW.calm = 0; DRW.readyAt = Date.now(); if (S) dwS(); setTimeout(dwExpose, 0); });
 on('yard:enter', () => { if (window.__paw && !window.__paw.dw) dwExpose(); });
 setTimeout(dwExpose, 0);

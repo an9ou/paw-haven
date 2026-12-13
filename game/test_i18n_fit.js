@@ -388,7 +388,7 @@ async function worker(job) {
       };
       const codeBtns = '#dwKeep, #dwTryOther, #dwNotNow, #dwCodeIn, #dwPaste, .x';
       await ev(() => window.__paw.dw.book()); await modalUp(); await sleep(300); await measure('dw: sketchbook'); await dwFold('dw: sketchbook', '#dwType, [data-dwpage], .x');
-      await ev(() => window.__paw.dw.page(0)); await modalUp(); await sleep(300); await measure('dw: page menu');
+      await ev(() => window.__paw.dw.page(0)); await modalUp(); await sleep(300); await measure('dw: page menu'); await dwFold('dw: page menu', '.dw-mb, #dwBack, .x');
       await ev(() => window.__paw.dw.draw(0)); await modalUp(); await sleep(300); await measure('dw: drawing screen'); await dwFold('dw: drawing screen', '#dwTryBtn, #dwDone, [data-dwitem], [data-dwcr], .dw-tools [data-dwtool], .x');
       await ev(() => window.__paw.dw.tool('mirror')); await sleep(200); await measure('dw: drawing screen, mirror on'); await ev(() => window.__paw.dw.tool('mirror'));
       await ev(() => { const b = document.getElementById('dwTryBtn'); if (b) b.click(); }); await sleep(500); await measure('dw: try on');
