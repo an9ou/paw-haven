@@ -10,6 +10,10 @@
 //   3. v2.34 Nice City, the crowded yard (owner, 2 Dec 2026): all 42 out draws every yard decoration at 90% about its foot, its saved spot unchanged;
 //      a normal yard (20, the six Nice City ones) at full size; one by one the size changes once; four put away, back to full size, still 60% in
 //      sight; a friend's visit to a yard with 42 out draws the same 90% at the same spots
+//   4. v2.36 the Doodle Flag (V236.md 18.5, the week-long playtest): given into a near-empty and a full yard at 390x844 and 1280x720, it lands where it
+//      covers no other yard thing, the dog house, the mailbox, the bowl or a place button (or waits put away in a full yard, still owned), and no
+//      decoration moves for it; a flag an older build put over two things steps off them (or waits) on the next yard visit; a waiting flag comes back
+//      out when things are put away; a friend's yard view leaves out a flag that stands over another of their things
 // node game/run_tests.js yard_spacing      (YS_SHOTS=<dir> writes screenshots at deviceScaleFactor 2)
 const { run, URL } = require('./test_lib'); const { devices } = require('playwright'); const path = require('path'); const fs = require('fs');
 const SHOTS = process.env.YS_SHOTS || '', SAVE = 'pawhaven_proto_v1';
@@ -81,8 +85,8 @@ run('yard_spacing', async (t) => {
     P.saveNow();
   }, [names, mode]);
   const ALL = await (async () => { await t.newGame({ prefs: PREFS, map215: true, ground: true }); const l = await ev(() => { const P = window.__paw, H = P.ho.specs; return Object.keys(H).filter((n) => P.ho.room(n) === 'yard'); }); await t.ctx.close(); return l; })();
-  const MAX = D20.concat(ALL.filter((n) => !D20.includes(n)));
-  ok(MAX.length === ALL.length && MAX.length >= 30, 'every yard decoration: ' + MAX.length);
+  const MAX = D20.concat(ALL.filter((n) => !D20.includes(n) && n !== 'Doodle Flag')); // v2.36: the Doodle Flag goes out by its own rule (never over a thing), section 4
+  ok(MAX.length === ALL.length - 1 && MAX.length >= 30, 'every yard decoration but the Doodle Flag: ' + MAX.length);
 
   sec('1. 0, 10, 20 and all ' + MAX.length + ' decorations out, through each path, at four sizes');
   for (const [sz, dev] of SIZES) {
@@ -157,7 +161,7 @@ run('yard_spacing', async (t) => {
   // copy of the yard shows the same size
   sec('3. the crowded yard: every decoration at 90% when the yard is full, full size otherwise, the same on a friend visit');
   const NC6 = ['Neon Palm Sign', 'Sunset Deckchair', 'Felt Palm Tree', 'Little Boombox', 'Plastic Flamingo Pair', 'Coconut Water Bowl'];
-  ok(NC6.every((n) => ALL.includes(n)) && ALL.length === 42, 'the six Nice City decorations are in the yard lists (' + ALL.length + ' yard decorations)');
+  ok(NC6.every((n) => ALL.includes(n)) && ALL.length === 43, 'the six Nice City decorations are in the yard lists (' + ALL.length + ' yard decorations, the v2.36 Doodle Flag among them)');
   // in the page: each decoration drawn at its catalogue size times s, about its foot (bottom centre) or a hung one's top centre, from its saved spot
   const SIZE = (sel) => {
     const P = window.__paw, bad = [], got = [];
@@ -225,6 +229,52 @@ run('yard_spacing', async (t) => {
     const diff = fb.filter(([n, b]) => !boxes[n] || b.some((v, i) => Math.abs(v - boxes[n][i]) > 0.01)).map(([n]) => n);
     ok(mine.s.join() === '0.9' && theirs.n === 40 && theirs.s.join() === '0.9' && !diff.length, `a friend's visit draws them at the same 90% (theirs ${theirs.s}, mine ${mine.s}), each where I see it` + (diff.length ? ': differs ' + diff.join(', ') : ''));
     await shot('s1280_friend_d42');
+    await t.ctx.close();
+  }
+
+  sec('4. the Doodle Flag never covers another thing: a near-empty and a full yard, phone and desktop');
+  // in the page: the flag's drawn ink box against every other decoration's, the dog house's, the mailbox's, the bowl's and the place buttons'
+  const FLAGM = () => {
+    const ink = (svg) => { let b = null; [...svg.children].forEach((c) => { if (c.tagName === 'defs' || c.tagName === 'title') return; const r = c.getBoundingClientRect(); if (!r.width && !r.height) return; b = b ? [Math.min(b[0], r.left), Math.min(b[1], r.top), Math.max(b[2], r.right), Math.max(b[3], r.bottom)] : [r.left, r.top, r.right, r.bottom]; }); return b && [b[0], b[1], b[2] - b[0], b[3] - b[1]]; };
+    const ovA = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
+    const R = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }, vis = (e) => e && !e.hidden && e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none';
+    const g = document.querySelector('#view #decorG > [data-decor="Doodle Flag"]'); if (!g) return { drawn: false };
+    // on: an ink box overlapped by more than 6% of the smaller of the two (a box's empty corners touching is not covering; the flag keeps 4% by its boxes)
+    const f = ink(g.querySelector(':scope > svg')), on = [], over = (b) => ovA(f, b) > 0.06 * Math.min(f[2] * f[3], b[2] * b[3]);
+    document.querySelectorAll('#view #decorG > [data-decor]').forEach((o) => { if (o === g) return; const b = ink(o.querySelector(':scope > svg')); if (b && over(b)) on.push(o.dataset.decor); });
+    ['#houseG', '#mailboxG', '#bowlG'].forEach((q) => { const e = document.querySelector('#view ' + q); if (vis(e)) { const s = e.querySelector('svg'), b = (s && ink(s)) || R(e); if (over(b)) on.push(q); } });
+    [...document.querySelectorAll('#placeBtns .btn')].filter(vis).forEach((e) => { if (ovA(f, R(e)) > 4) on.push('button ' + e.textContent.trim()); });
+    return { drawn: true, on };
+  };
+  const DWP = Object.assign({ dwTest: true }, PREFS), D42 = MAX.filter((n) => n !== 'Doodle Flag');
+  for (const [sz, dev] of SIZES.filter(([k]) => k === 's390' || k === 's1280')) {
+    await t.newGame({ device: dev, prefs: DWP, map215: true, ground: true }, { coins: 5000 });
+    for (const [lab, names] of [['empty', []], ['near-empty (3 out)', D42.slice(0, 3)], ['20 out', D42.slice(0, 20)], ['full (42 out)', D42]]) {
+      await putOut(names, 'buy'); const at0 = await ev(() => JSON.stringify(Object.fromEntries(Object.entries(window.__paw.S.decor).map(([n, r]) => [n, r.at]))));
+      await ev(() => window.__paw.dw.give()); await toYard();
+      const F = await ev(() => { const r = window.__paw.S.decor['Doodle Flag']; return { out: !!r.out, at: r.at || null, owned: !!r }; }), m = await ev(FLAGM);
+      const at1 = await ev(() => JSON.stringify(Object.fromEntries(Object.entries(window.__paw.S.decor).filter(([n]) => n !== 'Doodle Flag').map(([n, r]) => [n, r.at]))));
+      ok(F.owned && (F.out ? m.drawn && !m.on.length : !m.drawn) && at1 === at0, `${sz} ${lab}: the gifted flag ${F.out ? 'stands at ' + JSON.stringify(F.at) + ' over nothing' : 'waits put away (no clear spot), still owned'}, and no decoration moved` + (m.on && m.on.length ? ': on ' + m.on.join(', ') : ''));
+      if (lab === 'empty') ok(F.out && JSON.stringify(F.at) === '[292,494]', `${sz} ${lab}: on its catalogue spot at the front of the lawn`);
+    }
+    // an older build put the flag over the Felt Palm Tree and the Red Wooden Sled (the playtest's full yard): the next visit takes only the flag off them
+    await putOut(D42, 'buy');
+    const fixedAt = await ev(() => { const S = window.__paw.S; S.decor['Doodle Flag'] = { got: '2026-12-01', out: true, at: [380, 410] }; window.__paw.saveNow(); return JSON.stringify(Object.fromEntries(Object.entries(S.decor).filter(([n]) => n !== 'Doodle Flag').map(([n, r]) => [n, r.at]))); });
+    await toYard();
+    const F2 = await ev(() => { const r = window.__paw.S.decor['Doodle Flag']; return { out: !!r.out, at: r.at }; }), m2 = await ev(FLAGM), now2 = await ev(() => JSON.stringify(Object.fromEntries(Object.entries(window.__paw.S.decor).filter(([n]) => n !== 'Doodle Flag').map(([n, r]) => [n, r.at]))));
+    ok((F2.out ? m2.drawn && !m2.on.length && JSON.stringify(F2.at) !== '[380,410]' : !m2.drawn) && now2 === fixedAt, `${sz}: a flag left over other things steps off them on the next visit (${F2.out ? 'to ' + JSON.stringify(F2.at) : 'put away to wait'}), nothing else moves`);
+    // room again: most put away, the waiting flag comes back out over nothing
+    await ev((ns) => { const S = window.__paw.S; ns.forEach((n) => { S.decor[n].out = false; }); }, D42.slice(6)); await toYard();
+    const F3 = await ev(() => !!window.__paw.S.decor['Doodle Flag'].out), m3 = await ev(FLAGM);
+    ok(F3 && m3.drawn && !m3.on.length, `${sz}: with room again the flag is out, over nothing` + (m3.on && m3.on.length ? ': on ' + m3.on.join(', ') : ''));
+    if (sz === 's390') await shot(`${sz}_flag_room_again`);
+    await t.ctx.close();
+  }
+  // a friend's yard (frDecorSVG): a flag standing over another of their things is left out, one on clear grass is drawn
+  {
+    await t.newGame({ prefs: DWP, map215: true, ground: true });
+    const k = await ev(() => ({ over: window.__paw.dw.frKeep([{ n: 'Felt Palm Tree', x: 380, y: 420 }, { n: 'Doodle Flag', x: 380, y: 410 }]), clear: window.__paw.dw.frKeep([{ n: 'Felt Palm Tree', x: 700, y: 420 }, { n: 'Doodle Flag', x: 292, y: 494 }]) }));
+    ok(k.over.join() === 'Felt Palm Tree' && k.clear.join() === 'Felt Palm Tree,Doodle Flag', "a friend's yard view leaves out a flag over another of their things, and draws one on clear grass: " + JSON.stringify(k));
     await t.ctx.close();
   }
 }, { timeout: 1200000 });

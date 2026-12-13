@@ -211,14 +211,22 @@ function flag(b,c){
 const flagSvg=c=>serve('p:dwflag:'+(c||''),()=>{const b=mk('prop','dwflag');flag(b,c);return b.svg('0 0 110 170',c?' data-dw="1"':'','Doodle Flag')});
 function fitCard(b,svg,crop,mw){const [x,y,w,h]=crop,k=Math.min((mw||60)/w,54/h),W=w*k,H=h*k,t=svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');
   b.raw(`<svg x="${R1(32-W/2)}" y="${R1(34-H/2)}" width="${R1(W)}" height="${R1(H)}" viewBox="${crop.join(' ')}" overflow="hidden">${t}</svg>`)}
+// a crayon lying on the card (art review, 13 Dec 2026: the blank cards say "draw on me"): its butt at (x, y), pointing along a (degrees), len long;
+// a wax body, a paper wrapper with two pencil rings, a pointed tip of the same wax
+function crayonOn(b,x,y,a,len,col){const c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180),P=(u,v)=>[R1(x+u*c-v*s),R1(y+u*s+v*c)];
+  b.sh([P(0,-2.9),P(len,-2.9),P(len,2.9),P(0,2.9)],col,{k:0,hatch:0,hl:0,lw:.7,base:mix(col,'#FFFFFF',.2),marks:[{pts:[P(len*.2,-3.4),P(len*.72,-3.4),P(len*.72,3.4),P(len*.2,3.4)],fill:'#FFFBF2',k:0,op:.7}],top:1});
+  b.sh([P(len-.4,-2.9),P(len+6.2,-.3),P(len+6.2,.3),P(len-.4,2.9)],col,{k:0,hatch:0,hl:0,lw:.7,base:col,top:1});
+  b.ln([P(len*.2,-2.9),P(len*.2,2.9)],{w:.6,top:1,op:.7});b.ln([P(len*.72,-2.9),P(len*.72,2.9)],{w:.6,top:1,op:.7})}
 const ITEM={
-  // the Red Bandana's card in cream: the two tie ends, the triangle, a slightly darker hem band and a dashed pencil hem
+  // the Red Bandana's card in cream: the two tie ends, the triangle, a slightly darker hem band and a dashed pencil hem; still blank, with a few faint
+  // crayon tries on the cloth and a red crayon lying across its corner, waiting
   'Doodle Bandana'(b){const CR='#FFF6E4',CD='#EADBC2',PC='#B39C80';
     b.sh([[3,12],[8,16],[3,19]],CD,{k:0,hatch:0,hl:0,lw:.7});b.sh([[61,12],[56,16],[61,19]],CD,{k:0,hatch:0,hl:0,lw:.7});
-    b.sh([[6,15],[58,15],[32,57]],CR,{k:.05,sh:'#CDBB9C',ho:.5,base:'#FFFBF2',marks:[{pts:[[0,10],[64,10],[64,21],[0,21]],fill:CD,k:0,op:.6}],inner:`<path d="M9 19.5H55" stroke="${PC}" stroke-width="1.1" stroke-dasharray="2.4 2"/>`});
-    b.ex('spark',55,44,3.2)},
-  // the plain flag itself
-  'Doodle Flag'(b){fitCard(b,flagSvg(null),[4,6,106,124]);b.ex('spark',56,10,3,'#FFE07A')}
+    b.sh([[6,15],[58,15],[32,57]],CR,{k:.05,sh:'#CDBB9C',ho:.5,base:'#FFFBF2',marks:[{pts:[[0,10],[64,10],[64,21],[0,21]],fill:CD,k:0,op:.6}],
+      inner:`<path d="M9 19.5H55" stroke="${PC}" stroke-width="1.1" stroke-dasharray="2.4 2"/><path d="M20 27l3-3 3 3 3-3 3 3" fill="none" stroke="${DWP[1]}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/><path d="M33 35q3-2.4 6-.2" fill="none" stroke="${DWP[5]}" stroke-width="2.2" stroke-linecap="round" opacity=".75"/><circle cx="27" cy="36.5" r="1.8" fill="${DWP[3]}" opacity=".9"/>`});
+    crayonOn(b,58.5,57.5,-148,17,DWP[2]);b.ex('spark',55,40,3)},
+  // the plain flag itself, a blue crayon lying in the grass by its stick
+  'Doodle Flag'(b){fitCard(b,flagSvg(null),[4,6,106,124]);crayonOn(b,58,58,-160,16,DWP[5]);b.ex('spark',56,10,3,'#FFE07A')}
 };
 const itemSvg=n=>serve('i:'+n,()=>{const b=mk('item','dw:'+n);ITEM[n](b);return b.svg('0 0 64 64','',n)});
 {const _p=PA.prop,_i=PA.item;

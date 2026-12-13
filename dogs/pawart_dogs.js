@@ -2388,16 +2388,20 @@ BODY2['Palm Bomber Jacket']=function(h,s,L,B,p){const b=s.body,f=s.fluff?1.12:1.
 
 [HAT2,NECK2,BODY2,EYES2].forEach(R=>['Pastel Blazer','Aviator Shades','Gold Chain Collar','Palm Bucket Hat','Palm Bomber Jacket'].forEach(n=>{const fn=R[n];if(fn)R[n]=function(h,...a){const st=h.r.st();fn(h,...a);h.r.st(st)}}));
 
-/* ---------- v2.36 "Draw your own" (V236.md 9, docs/design/draw-your-own.md): the Doodle Bandana, the player's own 8 x 8 crayon page ----------
+/* ---------- v2.36 "Draw your own" (V236.md 9, 16; docs/design/draw-your-own.md): the Doodle Bandana, the player's own 8 x 8 crayon page ----------
    neck 'Doodle Bandana': the Tokyo bandanas' crude triangle and knot (tkBand). PA.dog(key, { dw: '<64 digits 0-7>' }) draws a page on it (the game's
-   crayons, DW_PAL's order, row by row from the top left): the cloth (and the knot) is the page's most used colour; every other cell is the page laid
-   flat over the triangle's box (the top row on the top edge, the bottom middle at the tip), cells of one colour side by side in a row as one shape,
-   cut to the triangle pulled in by half its line width (a plain polygon cut, no clipPath), a fill with no line of its own (famp .15); then the ink
-   edge and the knot over them. Bold cells, no fine texture: at play size the page reads as its colours. No dw (or not 64 digits 0-7): the plain
-   bandana, cream with a dashed pencil hem. Like every bandana it hangs under the chin in every pose (tkBand's tip folds up for howl, roll over and
-   play dead). New name only (dog option dw is read by nothing else), and the draw hands the dog back its random stream (the v2.18.1 rule). */
-const DWP=['#FFF6E4','#F47C9C','#E8322B','#FFD84A','#3FA45A','#4FA8E6','#A98BE3','#5B3D32'],DW_RE=/^[0-7]{64}$/;
-let DW_C=null;// dog() sets it round the frames: the page the Doodle Bandana shows (null: the plain bandana)
+   crayons, DWP's order, row by row from the top left). Two looks, picked by the page's outer ring of 28 cells (art review, 13 Dec 2026):
+   - the sewn patch (a picture on a background: one colour holds 18 or more of the 28 ring cells): the cloth (and the knot) takes that colour and the
+     whole page is drawn undistorted in a square under the top edge, about half the bandana wide, with a thin pencil edge, like a patch sewn on;
+   - the pattern (stripes, checks, a test card: no ring colour that strong): the whole page laid over the triangle, each row narrower toward the tip;
+   - a blank page (or no dw, or not 64 digits 0-7): the plain bandana, cream with a dashed pencil hem.
+   Facing left the whole dog is mirrored, so each row is read backwards there: the drawing always reads the same way round (letters, arrows).
+   Cells of one colour side by side in a row are one shape, cut to the triangle pulled in by half its line width (a plain polygon cut, no clipPath), a fill
+   with no line of its own (famp .15); then the ink edge and the knot over them. Like every bandana it hangs under the chin in every pose (tkBand's tip
+   folds up for howl, roll over and play dead). New name only (dog option dw is read by nothing else), and the draw hands the dog back its random stream
+   (the v2.18.1 rule). */
+const DWP=['#FFF6E4','#F47C9C','#E8322B','#FFD84A','#3FA45A','#4FA8E6','#A98BE3','#5B3D32'],DW_RE=/^[0-7]{64}$/,DW_RING=18;
+let DW_C=null,DW_L=false;// dog() sets them round the frames: the page the Doodle Bandana shows (null: the plain bandana) and whether the dog faces left
 // a convex polygon P cut to the convex polygon K (Sutherland-Hodgman; both counter-clockwise or both clockwise)
 function dwCut(P,K){let out=P;const n=K.length,sg=Math.sign(K.reduce((a,p,i)=>{const q=K[(i+1)%n];return a+p[0]*q[1]-q[0]*p[1]},0))||1;
   for(let i=0;i<n&&out.length;i++){const a=K[i],b=K[(i+1)%n],side=p=>((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]))*sg,inp=out;out=[];
@@ -2409,18 +2413,37 @@ function dwIn(T,d){const n=T.length,sg=Math.sign(T.reduce((a,p,i)=>{const q=T[(i
   L=T.map((p,i)=>{const q=T[(i+1)%n],ex=q[0]-p[0],ey=q[1]-p[1],m=Math.hypot(ex,ey)||1,nx=-ey/m*sg,ny=ex/m*sg;return[[p[0]+nx*d,p[1]+ny*d],[ex,ey]]});
   return L.map((A,i)=>{const B=L[(i+n-1)%n],cr=B[1][0]*A[1][1]-B[1][1]*A[1][0];if(Math.abs(cr)<1e-9)return A[0];
     const t=((A[0][0]-B[0][0])*A[1][1]-(A[0][1]-B[0][1])*A[1][0])/cr;return[B[0][0]+B[1][0]*t,B[0][1]+B[1][1]*t]})}
+// which look a page gets: {k:'plain'} (blank), {k:'patch', bg} (one colour holds DW_RING or more of the 28 ring cells), else {k:'pattern', bg} (bg: the most used colour)
+function dwLook(c){if(!c||/^0{64}$/.test(c))return{k:'plain'};const R=[0,0,0,0,0,0,0,0],N=[0,0,0,0,0,0,0,0];
+  for(let i=0;i<64;i++){const x=i%8,y=i>>3,k=+c[i];N[k]++;if(x===0||x===7||y===0||y===7)R[k]++}
+  let rb=0,bg=0;for(let k=1;k<8;k++){if(R[k]>R[rb])rb=k;if(N[k]>N[bg])bg=k}
+  return R[rb]>=DW_RING?{k:'patch',bg:rb}:{k:'pattern',bg}}
 NECK2['Doodle Bandana']=function(h,s,L,HT){
-  const c=DW_C&&DW_RE.test(DW_C)?DW_C:null;
-  if(!c){tkBand(h,s,L,HT,DWP[0],(Q,z)=>{const w=Math.max(1.1,z*.24);for(let i=0;i<9;i++){const u=.1+i*.094;h.line([Q(u,.14),Q(u+.05,.14)],w,'#B39C80',.15)}});return}
-  const N=[0,0,0,0,0,0,0,0];for(let i=0;i<64;i++)N[+c[i]]++;let bg=0;for(let k=1;k<8;k++)if(N[k]>N[bg])bg=k;
-  tkBand(h,s,L,HT,DWP[bg],Q=>{
-    const l=Q(0,0),r=Q(1,0),t=Q(0,1),m=[(l[0]+r[0])/2,(l[1]+r[1])/2],U=[r[0]-l[0],r[1]-l[1]],V=[t[0]-m[0],t[1]-m[1]],
-      lu=Math.hypot(U[0],U[1])||1,lv=Math.hypot(V[0],V[1])||1,eu=.3/lu,ev=.3/lv,P=(u,v)=>[l[0]+U[0]*u+V[0]*v,l[1]+U[1]*u+V[1]*v],K=dwIn([l,r,t],2);
-    for(let y=0;y<8;y++)for(let x=0;x<8;){const k=+c[y*8+x];let x1=x;while(x1<7&&+c[y*8+x1+1]===k)x1++;
-      if(k!==bg){const u0=x/8-eu,u1=(x1+1)/8+eu,v0=y/8-ev,v1=(y+1)/8+ev,q=dwCut([P(u0,v0),P(u1,v0),P(u1,v1),P(u0,v1)],K);
-        if(q.length>2)h.shape(q,DWP[k],{noline:1,step:30,ox:0,oy:0,sc:1,famp:.15})}
-      x=x1+1}})};
-OUT.neck.push('Doodle Bandana');
+  const c=DW_C&&DW_RE.test(DW_C)?DW_C:null,lk=dwLook(c);
+  if(lk.k==='plain'){tkBand(h,s,L,HT,DWP[0],(Q,z)=>{const w=Math.max(1.1,z*.24);for(let i=0;i<9;i++){const u=.1+i*.094;h.line([Q(u,.14),Q(u+.05,.14)],w,'#B39C80',.15)}});return}
+  const cell=(x,y)=>+c[y*8+(DW_L?7-x:x)];// facing left the frame is mirrored: read the row backwards so the drawing keeps its way round
+  tkBand(h,s,L,HT,DWP[lk.bg],Q=>{
+    const l=Q(0,0),r=Q(1,0),t=Q(0,1),K=dwIn([l,r,t],2),fill=q=>q.length>2;
+    if(lk.k==='pattern'){// the whole page over the triangle: row y between v = y/8 and (y+1)/8, each row across the width at its depth
+      for(let y=0;y<8;y++)for(let x=0;x<8;){const k=cell(x,y);let x1=x;while(x1<7&&cell(x1+1,y)===k)x1++;
+        if(k!==lk.bg){const u0=Math.max(0,x/8-.01),u1=Math.min(1,(x1+1)/8+.01),v0=Math.max(0,y/8-.01),v1=Math.min(1,(y+1)/8+.01),q=dwCut([Q(u0,v0),Q(u1,v0),Q(u1,v1),Q(u0,v1)],K);
+          if(fill(q))h.shape(q,DWP[k],{noline:1,step:30,ox:0,oy:0,sc:1,famp:.15})}
+        x=x1+1}
+      return}
+    // the patch: a true square in the frame of the top edge (e1 along it, e2 toward the tip), its top on the inside of the ink, centred where it fits best
+    const W=Math.hypot(r[0]-l[0],r[1]-l[1])||1,e1=[(r[0]-l[0])/W,(r[1]-l[1])/W],sn=((t[0]-l[0])*e1[1]-(t[1]-l[1])*e1[0])>0?-1:1,e2=[-e1[1]*sn,e1[0]*sn],
+      loc=p=>[(p[0]-l[0])*e1[0]+(p[1]-l[1])*e1[1],(p[0]-l[0])*e2[0]+(p[1]-l[1])*e2[1]],wd=(x,y)=>[l[0]+e1[0]*x+e2[0]*y,l[1]+e1[1]*x+e2[1]*y],
+      kl=loc(K[0]),kr=loc(K[1]),kt=loc(K[2]),y0=kl[1],Hk=Math.max(1,kt[1]-y0),Wk=Math.max(1,kr[0]-kl[0]),fit=Wk*Hk/(Wk+Hk),S=Math.min(W*.5,fit*1.3),
+      at=y=>{const f=Math.min(1,(y-y0)/Hk);return[kl[0]+(kt[0]-kl[0])*f,kr[0]+(kt[0]-kr[0])*f]},ex=at(y0+S),x0=(ex[0]+ex[1])/2-S/2,g=S/8,e=.25;
+    for(let y=0;y<8;y++)for(let x=0;x<8;){const k=cell(x,y);let x1=x;while(x1<7&&cell(x1+1,y)===k)x1++;
+      if(k!==lk.bg){const a=x0+x*g-e,b=x0+(x1+1)*g+e,p=y0+y*g-e,q2=y0+(y+1)*g+e,q=dwCut([wd(a,p),wd(b,p),wd(b,q2),wd(a,q2)],K);
+        if(fill(q))h.shape(q,DWP[k],{noline:1,step:30,ox:0,oy:0,sc:1,famp:.15})}
+      x=x1+1}
+    // the pencil edge: the square's sides and bottom (its top is under the ink edge), the parts inside the cut triangle (so it never runs over the ink edge)
+    const sk=Math.sign((K[1][0]-K[0][0])*(K[2][1]-K[0][1])-(K[1][1]-K[0][1])*(K[2][0]-K[0][0]))||1,inK=p=>K.every((a,i)=>{const b=K[(i+1)%3];return((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]))*sk>=0}),sq=[[x0,y0+.6],[x0+S,y0+.6],[x0+S,y0+S],[x0,y0+S]];
+    for(let i=1;i<4;i++){const A=sq[i],B=sq[(i+1)%4];let run=[];for(let j=0;j<=10;j++){const p=wd(A[0]+(B[0]-A[0])*j/10,A[1]+(B[1]-A[1])*j/10);if(inK(p))run.push(p);else{if(run.length>1)h.line(run,1.1,'#5B3D32',.12);run=[]}}
+      if(run.length>1)h.line(run,1.1,'#5B3D32',.12)}})};
+OUT.neck.push('Doodle Bandana');PA.dwLook=c=>dwLook(typeof c==='string'&&DW_RE.test(c)?c:null);// the game's drawing screen shows the same look (63_draw.js dwBandSVG)
 {const fn=NECK2['Doodle Bandana'];NECK2['Doodle Bandana']=function(h,...a){const st=h.r.st();fn(h,...a);h.r.st(st)}}
 function drawEyewear(h,s,L,HT,e){if(EYES2[e])return EYES2[e](h,s,L,HT);(e==='Explorer Goggles'?drawGoggles:drawGlasses)(h,s,L,HT)}
 
@@ -2872,7 +2895,7 @@ function dog(key,o={}){
   const ex=exOk(o.expr,pose,lk.age);// v2.13: a face expression over the pose (null = none: the render is exactly the old one)
   const seed=hashS('pa'+key+pose)*5+3;
   const fr=[];const bb=[1e9,1e9,-1e9,-1e9];
-  DW_C=typeof o.dw==='string'&&DW_RE.test(o.dw)?o.dw:null;// v2.36: the Doodle Bandana's page (read only by NECK2['Doodle Bandana'])
+  DW_C=typeof o.dw==='string'&&DW_RE.test(o.dw)?o.dw:null;DW_L=left;// v2.36: the Doodle Bandana's page and the facing (read only by NECK2['Doodle Bandana'])
   for(let k=0;k<nF;k++){const f=frame(key,s,pose,o.outfit,k,seed,ex);fr.push(f);const b=f.h.bb;bb[0]=Math.min(bb[0],b[0]);bb[1]=Math.min(bb[1],b[1]);bb[2]=Math.max(bb[2],b[2]);bb[3]=Math.max(bb[3],b[3])}
   DW_C=null;
   // keep everything inside the canvas: shrink around the feet anchor if anything pokes out (puppies: scale to size first)
