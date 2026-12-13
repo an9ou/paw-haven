@@ -733,6 +733,27 @@ run('v236_draw', async (t) => {
     await t.sleep(7000);
     const R4 = await ev(() => ({ same: !!window.__dd0 && window.__paw.dw.ddDefs() === window.__dd0, pages: window.__paw.dw.stk().pages.join() === window.__pg0 }));
     ok(R4.same && R4.pages && (await byKey()) === G1, 'the book\'s tick changes nothing when nothing changed: the sticker definitions are not rebuilt, no page moves, no gift moves: ' + JSON.stringify(R4));
+    // the missions suite round (V236.md 20): a badge burst with the Sketchbook page in the book is still one toast. The Sketchbook stickers it finds come
+    // quietly, a full Sketchbook page's gift is named in the badge toast, and the soft dot it lights clears once the Badges tab is seen
+    await t.until(() => Object.keys((window.__paw.S.dd && window.__paw.S.dd.cnt) || {}).some((k) => /^s_/.test(k)), null, 8000); // the book's tick has counted the season
+    await ev(() => window.__paw.dd.stickers()); await t.sleep(1500); await closeAll();
+    const BU = await ev((H) => {
+      const P = window.__paw, S = P.S, D = S.dw, i = P.dw.stk().pages.indexOf('draw'), L = S.missions.life, pre = !P.msb.tier('walker') && !P.msb.tier('bath');
+      for (let k = 0; k < 8; k++) D.pg[k] = { c: H, k: 0, f: 0 }; D.n = 8; D.sh = 1; D.got = 1; D.flag = 0;
+      if (!S.inv.clothes.includes('Doodle Bandana')) S.inv.clothes.push('Doodle Bandana'); S.dog.outfit.neck = 'Doodle Bandana'; D.band[S.dog.id] = 0;
+      ['first', 'band', 'flag', 'share', 'pal', 'full'].forEach((k) => delete S.dd.st['dw_' + k]); delete S.dd.pg[i];
+      S.walks = P.msb.tiers('walker')[0]; L.bath = P.msb.tiers('bath')[0]; window.__toasts = [];
+      const got = P.msb.check(false).map((g) => g.id + ':' + g.t).sort().join();
+      return { pre, got, st: ['first', 'band', 'flag', 'share', 'pal', 'full'].every((k) => !!S.dd.st['dw_' + k]), gift: !!S.dd.pg[i], dot: P.msb.dot() };
+    }, HEART);
+    ok(BU.pre && BU.got === 'bath:b,walker:b' && BU.st && BU.gift && BU.dot, 'a badge burst gives the six Sketchbook stickers and the page gift with it, and lights the soft dot: ' + JSON.stringify(BU));
+    await t.until(() => (window.__toasts || []).some((x) => /^2 new badges\./.test(x)), null, 6000); await t.sleep(1300);
+    const BT = await ev(() => (window.__toasts || []).filter((x) => /new badges|^New badge|^New title|full sticker page|^New sticker|Sketchbook page now/i.test(x)));
+    ok(BT.length === 1 && /A full sticker page: Sketchbook!/.test(BT[0]), 'still one toast, the Sketchbook page\'s gift named in it (no sticker or page toasts of its own): ' + JSON.stringify(BT));
+    await ev(() => window.__paw.ms2.open('badges')); await t.until(() => document.querySelectorAll('#modal .ms-pop .msb-row').length === 17, null, 4000);
+    const BD = await t.until(() => { const b = document.querySelector('#msBtn'); return !!b && !window.__paw.msb.dot() && !b.classList.contains('dot'); }, null, 2000);
+    ok(BD, 'the Badges tab seen: the soft dot clears (' + JSON.stringify(await ev(() => ({ msb: window.__paw.msb.dot(), btn: (document.querySelector('#msBtn') || { className: 'none' }).className }))) + ')');
+    await closeAll();
   }
 
   }
