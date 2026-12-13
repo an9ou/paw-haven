@@ -377,9 +377,9 @@ run('v236_draw', async (t) => {
     const P = window.__paw, y = P.fr.clean({ v: 1, name: [0, 0], house: 2, season: 'summer', dogs: [{ b: 0, c: null, o: 75, a: 'adult', s: 'f', sp: 0, n: 0 }], decor: [{ i: 42, x: 300, y: 450 }] });
     const friendDog = { id: 'd_friend1', key: 'shiba', outfit: { head: null, eyes: null, neck: 'Doodle Bandana', body: null, feet: null } };
     // the friend's view of a Doodle Flag never depends on my pages: the same with my flag on the heart, on another page, and on none
-    const f0 = P.dw.frFlag(), stripes = '1111111100000000111111110000000011111111000000001111111100000000'; P.S.dw.pg[1] = { c: stripes, k: 1, f: 0 }; P.S.dw.flag = 1; const f1 = P.dw.frFlag(); P.S.dw.flag = -1; const f2 = P.dw.frFlag(); P.S.dw.flag = 0;
-    const mineArt = P.dw.flagArt(HEART) !== P.dw.flagArt(null);
-    return { neck: P.dc.lists.outfits[y.dogs[0].o], decor: y.decor[0] && y.decor[0].n, noDw: P.dw.optsDw(friendDog) === null, plainFlag: f0.length > 100 && f0 === f1 && f1 === f2 && mineArt, mine: P.S.dw.pg[0].c === HEART };
+    const nf = () => P.dw.frFlag().replace(/pww[0-9a-z]+/g, 'id') /* the art gives every copy fresh ids (world W), so they are set aside */, ni = (x) => String(x).replace(/pww[0-9a-z]+/g, 'id'), f0 = nf(), stripes = '1111111100000000111111110000000011111111000000001111111100000000'; P.S.dw.pg[1] = { c: stripes, k: 1, f: 0 }; P.S.dw.flag = 1; const f1 = nf(); P.S.dw.flag = -1; const f2 = nf(); P.S.dw.flag = 0;
+    const mineArt = ni(P.dw.flagArt(HEART)) !== ni(P.dw.flagArt(null));
+    return { neck: P.dc.lists.outfits[y.dogs[0].o], decor: y.decor[0] && y.decor[0].n, noDw: P.dw.optsDw(friendDog) === null, plainFlag: f0.length > 100 && f0 === f1 && f1 === f2 && mineArt && !f0.includes('#E8322B') && !/data-dw="1"/.test(f0), mine: P.S.dw.pg[0].c === HEART };
   }, HEART);
   ok(E2.neck === 'Doodle Bandana' && E2.decor === 'Doodle Flag' && E2.noDw && E2.plainFlag && E2.mine, 'a friend\'s yard reads 75 as the Doodle Bandana and 42 as the Doodle Flag, and draws them plain (no page)');
   // the Have a code box: a drawing code opens the code sheet here and is never sent
