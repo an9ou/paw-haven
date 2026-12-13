@@ -224,6 +224,30 @@ async function worker(job) {
         if (lbl == null) break; await sleep(250); await measure(`${pre}: ${lbl}`);
       }
     };
+    // the open sticker book, every page from the first (fit, Dec 2026: at 360 x 640 it scrolled by up to 145 px in Thai and Japanese, so a player scrolled to
+    // reach Back / Next): Back and Next on screen and above the phone bar, and the sheet does not scroll (1 px for rounding). A miss is an `escape` finding
+    const bookFits = async (pre) => {
+      if (!want(pre)) return;
+      for (let k = 0; k < 40 && await ev(() => { const b = document.querySelector('#modal .dd-sbook .dd-flip .btn:first-child'); if (!b || b.disabled) return false; b.click(); return true; }); k++) await sleep(60);
+      const n = await ev(() => document.querySelectorAll('#modal .dd-sdots i').length), f0 = findings.length;
+      for (let i = 0; i < n; i++) {
+        await settle();
+        const r = await ev(() => {
+          const body = document.querySelector('#modal .panel-body'), bar = document.getElementById('bar'), br = bar && !bar.hidden && bar.getClientRects().length ? bar.getBoundingClientRect() : null;
+          const lim = document.documentElement.dataset.layout === 'phone' && br && br.top > 0 && br.top < innerHeight ? br.top : innerHeight;
+          const bs = [...document.querySelectorAll('#modal .dd-sbook .dd-flip .btn')], R = (q) => ({ x: q.left, y: q.top, w: q.width, h: q.height });
+          const out = bs.map((b) => b.getBoundingClientRect()).find((q) => q.top < 0 || q.left < 0 || q.right > innerWidth + 1 || q.bottom > lim + 1);
+          const h3 = document.querySelector('#modal .dd-spage h3');
+          return { sc: body ? body.scrollHeight - body.clientHeight : 0, br: body ? R(body.getBoundingClientRect()) : null, out: out ? R(out) : null, low: out ? Math.round(out.bottom - lim) : 0, n: bs.length, t: h3 ? h3.textContent.trim() : '' };
+        });
+        const f = (how, sel, num, sev, rect) => findings.push({ lang, size, screen: `${pre} ${i + 1}`, kind: 'escape', how, sel, text: r.t, num, sev, rect, states: 1, screens: [`${pre} ${i + 1}`] });
+        if (r.n !== 2) unreached.push(`${lang} ${size} ${pre} ${i + 1}: no Back / Next`);
+        if (r.sc > 1) f('sheet-scroll', '#modal .panel-body', { scroll: r.sc }, Math.min(10, r.sc / 10), r.br);
+        if (r.out) f('button-off-screen', '#modal .dd-flip .btn', { below: r.low }, Math.min(10, Math.max(1, r.low / 10)), r.out);
+        if (i < n - 1) await ev((j) => { const b = document.querySelector(`#modal [data-ddsp="${j}"]`); if (b) b.click(); }, i + 1);
+      }
+      states.push({ screen: pre + ' (every page)', n, f: findings.length - f0 });
+    };
 
     // ---------------------------------------------------------------- title, account (later), adoption ----------------------------------------------------------------
     await p.goto(URL); await p.waitForSelector('#tNew, #tContinue');
@@ -296,6 +320,7 @@ async function worker(job) {
       await modalUp(); await measure('dd: diary'); await closeAll();
       await ev(() => { const S = window.__paw.S; S.dd.st = { w1: 1, k_walk: 1, k_ball: 1, v_park: 1 }; window.__paw.dd.book(); }); await modalUp(); await measure('dd: sticker book');
       await ev(() => { const b = document.querySelector('[data-ddsp="1"]'); if (b) b.click(); }); await sleep(300); await measure('dd: sticker book page 2'); await closeAll();
+      await ev(() => { window.__paw.ff.test(true); window.__paw.dd.book(); }); await modalUp(); await bookFits('dd: sticker book fits, page'); await closeAll(); await ev(() => window.__paw.ff.test(false)); // with the Fun Fair pages
       await ev(() => { const S = window.__paw.S; S.dd.lt = { day: '', wk: '', fam: '', gi: 5, fi: 0 }; window.__paw.dd.letters(); window.__paw.dd.mail(); }); await modalUp(); await measure('dd: Gerald\'s letter'); await closeAll();
       if (phone) { await ev(() => document.querySelector('#bar .act[data-act="more"]').click()); await waitSel('#bar .barpop[data-pop="more"]', 3000); await measure('dd: phone More tray with Stickers'); await ev(() => document.querySelector('#bar .act[data-act="more"]').click()); }
       await ev(() => { const P = window.__paw; P.S.dogs[0].bond = { level: 10, pts: 3300 }; P.dd.test(false); P.saveNow(); });
@@ -667,7 +692,7 @@ async function worker(job) {
       const pi = await ev(() => window.__paw.hp.pgLoad().indexOf('pals'));
       await ev(() => window.__paw.dd.book()); await modalUp();
       for (let k = 0; k < 40; k++) { const at = await ev((i) => { const pg = document.querySelector('#modal .dd-spage'); if (!pg || +pg.dataset.pg === i) return true; const bs = [...document.querySelectorAll('#modal [data-ddsp]')].filter((b) => !b.disabled); const nx = bs.sort((a, b) => Math.abs(+a.dataset.ddsp - i) - Math.abs(+b.dataset.ddsp - i))[0]; if (nx) nx.click(); return false; }, pi); if (at) break; await sleep(80); }
-      await measure('hp: sticker page'); await closeAll();
+      await measure('hp: sticker page'); await bookFits('hp: sticker book fits, page'); await closeAll();
       await ev((d) => { window.__paw.nw.v233(d); window.__paw.nw.open(); }, today); await modalUp(); await measure('hp: what\'s new'); await closeAll();
       await t.ctx.close();
     }, 120000);
